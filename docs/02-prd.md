@@ -1,0 +1,144 @@
+# Product Requirements Document — CP-M2
+
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.0, 2026-09-27 · **Status.** Living — revised as the build teaches us things.
+
+**Inputs.** 01-concept-brief.md · research/interview-01.md, research/interview-02.md · backlog.md (stories US01–US10, MoSCoW, MVP slice).
+
+Every section below opens with the question it decides. A section that decides nothing isn't here.
+
+## 1 · Problem and user
+
+*Decides: who is this for, and what job are they hiring it to do?*
+
+The user is the recreational golfer — someone who plays once or twice a week, knows how to score themselves, and wants to improve their score through better decision-making. Classmate plays matches and second-guesses club choices afterward (I1). Scott uses a rangefinder but misjudges carry distance and doesn't have a systematic approach to off-fairway shots (I2). Different styles, same problem: they make decisions by asking a friend or by feel, then regret them.
+
+The job. When I'm playing, I want to know what club or shot to hit so I stop relying on hunches and make decisions I won't regret later.
+
+What they do today. They ask a friend (I1-#1), they drop down a club without a rule (I2-#1), they replay the decision in their head after the round (I1-#3, I2-#2). Neither has a reference for their own carry distances — they feel confident with clubs that have worked recently, not clubs that match the distance (I1-#1).
+
+## 2 · Goals and success measures
+
+*Decides: how will we know, following next golf season (October), whether it worked?*
+
+| # | Goal | Measure — observable in the DD demo or the live app |
+| --- | --- | --- |
+| G1 | Golfers make better decisions and lower their score | Users who get recommendations and follow them score lower than they did without the app. Measured through before/after handicap comparison next season. Demo shows a decision sequence where the app's recommendation is demonstrably better than the golfer's initial instinct. |
+| G2 | Golfers stop second-guessing themselves | Golfers who use the app report fewer "I should have hit a different club" regrets (I1-#3, I2-#2). The app replaces hunch-based decisions with logic. |
+| G3 | The app is trusted over asking a friend | A golfer pulls out the phone instead of asking. Trust is earned through personalization — the app knows *their* distances, not a generic table. |
+| G4 | The golfer can play a full round in the app | The DD recording walks a round end to end — sign in, set up clubs, start a round, get recommendations for at least 3 holes, record scores — with no step narrated as "imagine this saves." |
+| G5 | The system is fast enough to use on the course | Pulling out the phone, getting a recommendation, and putting it away takes under 15 seconds. If it's slower, golfers go back to rangefinder (I2-#1). |
+
+**The DD defense sentence:** "It worked because a golfer used the app to make decisions they were confident in, and those decisions were provably better than what they would have guessed — club selection based on *their* distances, shot approach based on their lie — and the round ran end to end."
+
+## 3 · Non-goals
+
+*Decides: what are we refusing to build, and what does each refusal protect?*
+
+| Non-goal | What it protects |
+| --- | --- |
+| Swing mechanics or instruction. No form tips, no video analysis, no "here's how to fix your swing." | Both interviews framed their problem as decisions ("what club"), not mechanics. Protects scope and keeps the product in lane. |
+| Detailed hole-by-hole strategy guides or wind/conditions analysis. | The app needs yardage and hazard data to make recommendations, but it doesn't pre-analyze every hole's strategy. Golfers still make the final call on shot selection. Protects from becoming a planning tool instead of a decision-support tool. |
+| Real-time multiplayer or group play. | Both golfers play solo or vs. one opponent at the same location. Live scoring or spectator features are not MVP needs. Protects from real-time infrastructure. |
+| Fitness tracking or step counting. | Not asked for and outside the decision-making mission. Protects scope. |
+| Integration with other golf apps. | MVP is standalone. Other integrations can come later. |
+| Voice-only interface or hands-free recommendations. | Phone screen works; voice adds complexity. Apple Watch provides quick access without requiring voice. |
+| Coaching or comparison to pro/tour data. | Out of scope. The app is about the golfer's own decisions, not PGA benchmarks. |
+
+These are refusals for this semester, not features on a waiting list. Anything moved back into scope gets a decision record in docs/decisions/ and a line in the change log.
+
+## 4 · Requirements
+
+*Decides: what must it do? Which of those must it do first?*
+
+Requirements are the stories in backlog.md; this section does not restate their acceptance criteria. It fixes priority and names the slice.
+
+The MVP slice — build these, in this order, and nothing else until they all work:
+
+| Story | Requirement | Why this order |
+| --- | --- | --- |
+| US01 | Golfer signs in | Everything else saves data; writes need a gate. |
+| US02 | Set up handicap and club distances | Personalization; must exist before recommendations make sense. |
+| US03 | Start a round and select course | Context for every recommendation. Must work before club selection. |
+| US04 | Request a club recommendation | The core of the product. G1 and G2 live here. |
+| US05 | Short game guidance | The second most-cited pain point (I1-#2, I1-#3). G4 lives here. |
+| US08 | Record score and track statistics | Closes the loop. Data for future learning (US09). |
+
+Should — after the slice is demonstrable end to end, in this order: US06 (putting guidance), US07 (competitive match mode).
+
+Could: US09 (shot learning), US10 (public read-only summary). Built only if the Shoulds are done and tested.
+
+Won't: swing coaching, hole-by-hole strategy guides, real-time multiplayer.
+
+Acceptance criteria are the ones in the backlog, verbatim. The agent builds from those; the test plan (CP-M4) maps to them by story and AC number.
+
+## 5 · Constraints on how it works
+
+*Decides: what must be true of the product regardless of which stories are built?*
+
+| Constraint | Requirement | Traces to |
+| --- | --- | --- |
+| Phone-first | Every screen in the MVP slice is usable at 375 px wide with no horizontal scrolling. Desktop is a wider phone, not a different layout. | I2-#4, I2-#10 |
+| Recommendations under 10 seconds | From "I need a club recommendation" to seeing the suggestion takes under 10 seconds. No loading spinners that make the golfer doubt it. | G5, I1-#1 |
+| No internet required for core recommendations | The app can suggest a club while out of cell service. (Course data and learning can be online.) | Golfers play in remote areas. |
+| Club distance ranges are the source of truth | The app never suggests a club outside the golfer's input range. Carry distance ≠ rangefinder distance — the app must respect the golfer's own data. | I2-#1, I2-#2 |
+| Lie affects the recommendation | Short game and approach recommendations change based on fairway vs. rough vs. sand. Not the same suggestion every time. | I1-#2, I2-#1 |
+| Empty and error states everywhere | Every screen has a defined empty state ("Start a round first") and every form has a defined error message. Listed per story in the backlog. | Course convention; CLAUDE.md |
+| Runs from the repo | Someone else can clone the repo and run it from the README in under ten minutes. | CP-M4 definition of "working" |
+| Data survives restarts | Handicap, clubs, round history, and scores persist across app restarts. | US02, US08, G3 |
+
+**Deliberately not constrained here:** which language, framework, database or host. Those are architecture decisions and belong in 03-architecture.md. This document has to be true for every implementation under src/.
+
+## 6 · The golfer's path through the MVP
+
+*Decides: what does the person actually do, in what order, and what do they see?*
+
+1. **Sign in.** Email + password. Wrong password → same page, one message, nothing leaked. (US01)
+2. **Club setup.** Add handicap (whole number). Add clubs by name, input carry distance range (min–max yards). Validation errors inline. (US02)
+3. **Start round.** Select course by name (search). App defaults to hole 1, but golfer can change it. (US03)
+4. **Request club recommendation.** On hole 1, golfer taps "Recommend club". App uses GPS to detect distance to pin and lie and shows it on screen. App suggests a club from their bag with reasoning (e.g., "6 Iron — 155 yds mid-range for fairway"). Golfer can override and choose a different club. (US04)
+5. **Short game guidance.** Within 30 yards, golfer taps "Short game", sees bird's-eye map, marks ball position, sees recommended approach (chip, pitch, pitch-and-run) based on lie and distance. (US05)
+6. **Record score.** After finishing hole, golfer enters strokes and taps Save. App advances to next hole. (US08)
+7. **Repeat steps 4–6** for every hole in the round.
+
+Wireframes for steps 4, 5, and 6 land in docs/design/wireframes/ by Lab 6.
+
+## 7 · What the product must remember
+
+*Decides: what are the things, and how do they relate? (Shape only — the storage technology is a CP-M3 decision.)*
+
+- **Golfer** — email, password (hashed, never stored plain). Owns rounds.
+- **Handicap** — one value per golfer; used to calibrate recommendations.
+- **Club** — belongs to one golfer; has name (e.g., "7 Iron") and carry distance range (min, max). Golfer may own 14 clubs or 6.
+- **Round** — golfer, course, starting hole, date. A round is 9 or 18 holes.
+- **Score** — round, hole number, number of strokes. Empty until played.
+- **Recommendation** — not stored. Computed from (golfer's clubs, distance, lie, handicap, current hole).
+
+Later stories add: Round.opponent_score (US07), Round.learning_history (US09). None of them change the five above.
+
+## 8 · Open questions
+
+*Decides: what don't we know, who answers it, and by when?*
+
+| Question | Why it matters | Resolve by |
+| --- | --- | --- |
+| Should course selection be a searchable list or free text? | A list enables course-specific data (hazards, slope); free text keeps MVP light. Current lean: searchable list of top 1000 courses, optional. | CP-M3 — defer if time-constrained. Free text + "course not found" is the fallback. |
+| How precise does lie selection need to be (fairway/rough/sand) or should it be more fine-grained (deep rough, hardpan, etc.)? | Affects recommendation accuracy. Too many options paralyzes the golfer; too few misses the situation. Current lean: three categories (fairway, rough, sand). | Before Lab 5. Test with one golfer. |
+| Should the app suggest a *club* or a *shot*? (E.g., "7 Iron" vs. "3/4 swing with a 6 Iron"?) | Current design suggests a club. Suggesting a shot (with swing length) is more precise but requires more input. | CP-M3. Lean: club only for MVP. |
+| When a golfer enters a club distance range, how do we know it's honest? | Garbage in, garbage out. If they say "7 Iron: 200–220 yards" when it's actually 150–165, recommendations will be wrong. | After MVP. Suggest a validation round where the golfer records actual distances, or offer a PGA table as a baseline. |
+| Should "putting guidance" (US06) be in MVP or Should? | Both interviews mentioned putting as hard (I1-#5), but it requires elevation data and GPS accuracy. Current lean: Should. | CP-M3 — confirm data availability. If elevation data is trivial to integrate, move to MVP. |
+
+## 9 · What "done" means
+
+*Decides: what is being handed in, when?*
+
+**CP-M4 (Sun Nov 22).** The six MVP stories work end to end from a fresh clone, every MVP acceptance criterion has a test or a written reason it doesn't, the suite has been shown to go red when a covered path is broken, and docs/test-plan.md says which is which.
+
+**CP + DD (Fri Dec 11).** The same, deployed at a live URL, with a 5–8 minute recording that walks §6 start to finish on the live site, and a written defense that names what was cut (§3) and why.
+
+Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs more than one that was never started.
+
+## Change log
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-09-27 | v1.0 — first complete draft after Workshop 2 peer review | CP-M2 |

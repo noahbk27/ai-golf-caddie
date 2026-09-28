@@ -1,0 +1,200 @@
+# Backlog — Golf Decision System
+
+## Stories
+
+### US01 · Golfer signs in
+
+**Story.** As a golfer, I want to sign in with an email and password so that my club distances and round history are saved.
+
+**Acceptance criteria**
+
+- Given I am on the sign-in page, when I enter a registered email and the correct password, then I land on my dashboard.
+- Given I enter a registered email and the wrong password, when I submit, then I stay on the sign-in page, see "Email or password is incorrect", and no dashboard is shown. (negative)
+- Given I am not signed in, when I open any page that saves data (start round, enter score, edit clubs), then I am redirected to sign in.
+
+**Evidence.** CB — account needed to persist personalized data (handicap, clubs, history).
+
+---
+
+### US02 · Set up handicap and club distances
+
+**Story.** As a golfer, I want to input my handicap and club distances so that the system can provide personalized recommendations based on my skill and equipment.
+
+**Acceptance criteria**
+
+- Given I am signed in for the first time, when I complete setup, then I can enter a handicap as a whole number and add clubs from a list.
+- Given I've added a club to my bag, when I tap on it, then I can input a distance range with minimum and maximum yards (e.g., "7 Iron: 140–165 yards").
+- Given I leave the minimum distance blank, when I submit, then the club is not saved and I see "Minimum distance is required". (negative)
+- Given I enter a minimum greater than the maximum, when I submit, then I see "Minimum cannot exceed maximum". (negative)
+
+**Evidence.** I2-#1 — "I use a rangefinder to look at the distance."
+
+---
+
+### US03 · Start a round and select course
+
+**Story.** As a golfer, I want to select a course and starting hole before I begin so that the system is ready with course-specific data and recommendations.
+
+**Acceptance criteria**
+
+- Given I am signed in, when I tap "Start Round", then I can search for a course by name and select it.
+- Given I've selected a course, when I view the starting hole screen, then it defaults to hole 1, but I can change it if needed.
+- Given I start a round at hole 7, when I proceed to hole 8, then the app auto-advances without asking for confirmation.
+- Given the course does not exist in the system, when I search for it, then I see "Course not found" with an option to contact support. (negative)
+
+**Evidence.** CB — course data includes yardage, par, hazards, and slope (for putting).
+
+---
+
+### US04 · Request a club recommendation
+
+**Story.** As a golfer unsure which club to hit, I want the system to suggest an appropriate club based on distance so that I don't rely on hunches or asking friends.
+
+**Acceptance criteria**
+
+- Given I'm unsure which club to hit, when I request a recommendation, then the system displays a recommended club (e.g., "7 Iron").
+- Given I haven't provided enough information (e.g., no distance input), when I request a recommendation, then it asks clarifying questions like "Distance to pin?" or "Are you in the fairway?".
+- Given the system recommended a 7 Iron, when I believe a different club is better, then I can select a different club from my bag.
+- Given I only have certain clubs in my bag, when I request a recommendation, then it only recommends clubs I actually own. (negative)
+- Given I'm off the fairway, when I request a recommendation, then the suggestion accounts for my lie (fairway, rough, sand) in the club choice.
+
+**Evidence.** I1-#1 "ask a friend… if I've been hitting a certain club well"; I2-#1 "use a rangefinder… usually drop down a club"; I1-#2 "chose the wrong club… [led to] bad position for the next shot."
+
+---
+
+### US05 · Short game guidance
+
+**Story.** As a golfer around the green, I want to know what shot approach is best based on my lie and distance so that I make better short game decisions.
+
+**Acceptance criteria**
+
+- Given I'm within 30 yards of the green, when I open the short game feature, then it displays a bird's-eye view of the area around the green.
+- Given the map is displayed, when I tap where my ball is located, then the app marks my ball position and calculates distance to the hole using GPS.
+- Given I've selected my ball position, when I request guidance, then it displays recommended approach options (e.g., "Pitch and run", "Chip", "Pitch").
+- Given I'm in the fairway vs. in rough vs. in sand, when I request short game guidance, then the recommended approach changes based on my lie.
+
+**Evidence.** I1-#2 "made some bad decisions around the green"; I1-#3 "I should've taken a different approach with my short game."
+---
+
+### US06 · Putting guidance with slope and line
+
+**Story.** As a golfer standing over a putt, I want to see the line and speed guidance for my putt so that I can make better read decisions instead of guessing on the green.
+
+**Acceptance criteria**
+
+- Given I'm on the green and ready to putt, when I open the putting guidance feature, then it displays a bird's-eye view of the green.
+- Given the bird's-eye view is displayed, when I tap on the map where my ball is located, then it marks my ball position.
+- Given I've selected my ball position, when the map displays, then it shows arrows indicating the slope direction and where the ball will break.
+- Given the slope is displayed, when I look at the map, then it shows the optimal putting line from my ball to the hole.
+- Given I've received the putting line, when I view the recommendation, then it displays how hard to hit the putt (soft, medium, firm).
+- Given I selected my ball position incorrectly, when I tap the ball marker, then I can move it to the correct position. (undo)
+
+**Evidence.** I1-#5 "putting is probably the hardest part."
+
+---
+
+### US07 · Competitive match mode
+
+**Story.** As a golfer in a match against an opponent, I want to know if I should play safe or aggressive based on the score so that I can make better strategic decisions.
+
+**Acceptance criteria**
+
+- Given I'm about to play a match against an opponent, when I select "Start Competitive Match" before the round, then I can invite my opponent to the match.
+- Given my opponent accepts the invitation, when they use the app, then our scores automatically sync and I don't need to manually enter their scores.
+- Given my opponent doesn't use the app, when the hole is complete, then I can manually enter their score for that hole.
+- Given I'm viewing a shot recommendation, when I toggle "Competitive Match" on, then a toggle option is visible to switch between match and standard mode.
+- Given I'm down in the match, when I toggle "Competitive Match" on, then the recommendation changes to a more aggressive option.
+- Given I toggle "Competitive Match" off, when I view the recommendation, then it shows the standard recommendation, ignoring whether I'm winning or losing. (negative)
+
+**Evidence.** I1-#4 "depends on how my opponent is playing… sometimes I have to try risky shots."
+
+---
+
+### US08 · Record score and track statistics
+
+**Story.** As a golfer finishing a hole, I want to enter my score so that it is tracked accurately throughout the round.
+
+**Acceptance criteria**
+
+- Given I've finished a hole, when I open the app or navigate to scoring, then it prompts me to enter my score for that hole.
+- Given I'm entering scores, when I view the scoring screen, then it displays hole number, par, my score, and opponent's score (if in match mode).
+- Given I've entered my score, when I submit, then the app records it and the standing is updated.
+- Given I enter a negative score, when I submit, then I see "Score must be 0 or greater". (negative)
+- Given I've entered a score already, when I enter a different score, then the new score replaces the old one (mistakes get fixed).
+
+**Evidence.** CB — score tracking enables learning and statistics.
+
+---
+
+### US09 · Shot learning and pattern detection
+
+**Story.** As a golfer, I want the app to learn from my actual shot results so that recommendations improve over time based on my real performance.
+
+**Acceptance criteria**
+
+- Given I request a club recommendation, when I hit a shot, then it logs both the recommended club and the club I actually used.
+- Given I've hit a shot, when I mark my ball position or its location is recorded, then it logs how far I am from the hole after the shot.
+- Given I've used a club multiple times with unexpected results, when the app detects a pattern, then it may adjust future recommendations for that club distance.
+- Given the app has logged 3+ shots with a club, when I view that club's details, then I can see my actual distance range vs. my input range.
+
+**Evidence.** I2-#2 "misjudged how far I thought the shot would go."
+
+---
+
+### US10 · Public read-only summary page (without sign-in)
+
+**Story.** As a player, I want a link I can open and see the current round and standings without signing in so that I don't need to download the app.
+
+**Acceptance criteria**
+
+- Given a round's public link, when I open it signed out, then I see the current hole, my score, my opponent's score, and standings, with no sign-in prompt.
+- Given the public link, when I view it, then there is no control that creates, edits or deletes anything. (negative)
+- Given the public link on a 375-px-wide screen, when I open it, then the current hole and scores are visible above the fold without horizontal scrolling.
+- Given a round that does not exist, when I open its link, then I see "Round not found", not an error page. (negative)
+
+**Evidence.** CB — read-only public links for spectators and casual players.
+
+---
+
+## Cut in the edit pass
+
+| Was | Why it's gone |
+| --- | --- |
+| Real-time competitor sync without invite | Both interviews played alone or vs. known opponents. No evidence of pickup games needing live broadcast. |
+| Injury or fatigue warning system | Neither interview mentioned physical limitations. Out of scope for MVP. |
+| Pro golfer comparison (vs. PGA Tour stats) | Beyond the scope of recreational league decision-making. |
+
+---
+
+## MoSCoW
+
+| Must | Should | Could | Won't (and why) |
+| --- | --- | --- | --- |
+| US01 sign in | US06 putting guidance | US09 shot learning | In-app payment processing. Neither organizer wanted it (out of scope for MVP). |
+| US02 club setup | US07 competitive mode | US10 public link | Live scoring broadcast. No evidence of demand; group chat already handles this. |
+| US03 start round | | | Notifications (email/SMS). Group chat does it; not a blocker. |
+| US04 club recommendation | | | Voice commands or hands-free interaction. Feasible but not essential for MVP. |
+| US05 short game guidance | | | Wearable integration. Nice-to-have; not required for core experience. |
+| US08 score entry | | | |
+
+### Why Should isn't Must
+
+US06 (putting) is the most technically complex but is a "nice-to-have" — the MVP works without it. US07 (competitive mode) is valuable but the core decision-making system (US04–US05) is the priority. US09 (learning) requires historical data; the MVP establishes the baseline first.
+
+---
+
+## MVP slice
+
+**US01 → US02 → US03 → US04 → US05 → US08.**
+
+Same as the Must column. The demo: sign in, set up handicap and clubs, start a round, request a club recommendation, use short game guidance, enter a score. Nothing in that recording requires "imagine it saves."
+
+
+---
+
+## Break-test results
+
+_Partner ran the literal-reader attack on US04 and US06:_
+
+- **US04, original AC 3** said "can select a different club." A golfer selecting a club not in their bag satisfied it. Fixed: "select a different club **from my bag**."
+- **US06, original AC 5** said "how hard to hit the putt." Ambiguous units (soft/hard ≠ numbers). Fixed: "displays how hard to hit the putt (soft, medium, firm)" with examples on the page.
