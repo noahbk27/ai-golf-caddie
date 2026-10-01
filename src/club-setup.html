@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Set up your bag — Caddie</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <main class="card wide">
+    <div class="panel-head">
+      <p class="wordmark">Caddie</p>
+      <button class="signout" id="signout">Sign out</button>
+    </div>
+
+    <h1>Set up your bag</h1>
+    <p class="lede">Your handicap and club distances personalize every recommendation.</p>
+
+    <section id="handicap-section">
+      <h2>Handicap</h2>
+      <p class="section-hint">To one decimal place, like 12.4. Better than scratch? Enter it with a plus, like +2.3.</p>
+      <div class="handicap-row">
+        <input
+          type="text"
+          id="handicap"
+          inputmode="decimal"
+          placeholder="18.0"
+          aria-label="Handicap"
+        />
+      </div>
+    </section>
+
+    <section id="clubs-section">
+      <h2>Add a club</h2>
+      <p class="section-hint">Tap a club, then enter the distance it carries.</p>
+
+      <div class="pill-grid" id="pill-grid"></div>
+
+      <div class="distance-editor" id="distance-editor" hidden>
+        <p class="editor-title" id="editor-title"></p>
+
+        <div class="field" id="distance-field">
+          <label for="club-distance">Distance (yards)</label>
+          <input type="number" id="club-distance" inputmode="numeric" placeholder="155" />
+        </div>
+
+        <p class="error-message" id="editor-error" role="alert"></p>
+
+        <div class="editor-actions">
+          <button type="button" class="save-btn" id="save-distance">Save distance</button>
+          <button type="button" class="cancel-link" id="cancel-distance">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="bag-section">
+      <h2>My bag</h2>
+      <p class="bag-empty" id="bag-empty">No clubs added yet. Tap one above to get started.</p>
+      <ul class="bag-list" id="bag-list"></ul>
+    </section>
+
+    <button type="button" class="continue-btn" id="continue">Continue to dashboard</button>
+  </main>
+
+  <script src="assets/auth.js"></script>
+  <script src="assets/profile.js"></script>
+  <script>
+    const session = requireSession();
+    const email = session ? session.email : null;
+
+    document.getElementById('signout').addEventListener('click', signOut);
+    document.getElementById('continue').addEventListener('click', () => {
+      window.location.href = 'dashboard.html';
+    });
+
+    const handicapInput = document.getElementById('handicap');
+    const pillGrid = document.getElementById('pill-grid');
+    const editor = document.getElementById('distance-editor');
+    const editorTitle = document.getElementById('editor-title');
+    const distanceField = document.getElementById('distance-field');
+    const distanceInput = document.getElementById('club-distance');
+    const editorError = document.getElementById('editor-error');
+    const bagList = document.getElementById('bag-list');
+    const bagEmpty = document.getElementById('bag-empty');
+
+    let activeClub = null;
+
+    function profile() {
+      return getProfile(email);
+    }
+
+    function render() {
+      const p = profile();
+
+      // Handicap — don't stomp on what the golfer is mid-typing.
+      if (document.activeElement !== handicapInput) {
+        handicapInput.value = formatHandicap(p.handicap);
+      }
+
+      // Club pills: one per catalog entry, "added" ones get the filled style.
+      pillGrid.innerHTML = '';
+      CLUB_CATALOG.forEach((name) => {
+        const saved = p.clubs.find((c) => c.name === name);
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'pill' + (saved ? ' added' : '') + (activeClub === name ? ' selected' : '');
+        pill.textContent = name;
+        pill.addEventListener('click', () => openEditor(name));
+        pillGrid.appendChild(pill);
+      });
+
+      // My bag list.
+      bagList.innerHTML = '';
+      bagEmpty.hidden = p.clubs.length > 0;
+
+      p.clubs.forEach((club) => {
+        const li = document.createElement('li');
+        li.className = 'bag-row';
+
+        const main = document.createElement('button');
+        main.type = 'button';
+        main.className = 'bag-main';
+        main.innerHTML = `<span class="club-name">${club.name}</span><span class="club-range">${club.distance} yards</span>`;
+        main.addEventListener('click', () => openEditor(club.name));
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'remove-link';
+        remove.textContent = 'Remove';
+        remove.addEventListener('click', () => {
+          removeClub(email, club.name);
+          if (activeClub === club.name) closeEditor();
+          render();
+        });
+
+        li.appendChild(main);
+        li.appendChild(remove);
+        bagList.appendChild(li);
+      });
+    }
+
+    function openEditor(name) {
+      activeClub = name;
+      const existing = profile().clubs.find((c) => c.name === name);
+      editorTitle.textContent = name;
+      distanceInput.value = existing ? existing.distance : '';
+      clearEditorError();
+      editor.hidden = false;
+      render();
+      distanceInput.focus();
+      editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function closeEditor() {
+      activeClub = null;
+      editor.hidden = true;
+      clearEditorError();
+      render();
+    }
+
+    function showEditorError(message) {
+      editorError.textContent = message;
+      editorError.classList.add('visible');
+      distanceField.classList.add('has-error');
+    }
+
+    function clearEditorError() {
+      editorError.textContent = '';
+      editorError.classList.remove('visible');
+      distanceField.classList.remove('has-error');
+    }
+
+    document.getElementById('save-distance').addEventListener('click', () => {
+      clearEditorError();
+      const result = saveClubDistance(email, activeClub, distanceInput.value);
+      if (!result.ok) {
+        showEditorError(result.message);
+        return;
+      }
+      closeEditor();
+    });
+
+    document.getElementById('cancel-distance').addEventListener('click', closeEditor);
+
+    handicapInput.addEventListener('change', () => {
+      const value = parseHandicap(handicapInput.value);
+      saveHandicap(email, value);
+      handicapInput.value = formatHandicap(value);
+    });
+
+    if (email) render();
+  </script>
+</body>
+</html>

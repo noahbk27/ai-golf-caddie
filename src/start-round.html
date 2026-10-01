@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Start a round — Caddie</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <main class="card">
+    <div class="panel-head">
+      <p class="wordmark">Caddie</p>
+      <button class="signout" id="signout">Sign out</button>
+    </div>
+
+    <h1>Start a round</h1>
+    <p class="lede">Course search and starting hole land with US03. This page only proves it's behind sign-in.</p>
+
+    <a class="back-link" href="dashboard.html">Back to dashboard</a>
+  </main>
+
+  <script src="assets/auth.js"></script>
+  <script>
+    requireSession();
+    document.getElementById('signout').addEventListener('click', signOut);
+  </script>
+</body>
+</html>

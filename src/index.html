@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in — Caddie</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <main class="card">
+    <p class="wordmark">Caddie</p>
+    <h1>Sign in</h1>
+    <p class="lede">Your clubs, distances, and rounds, saved to your account.</p>
+
+    <form id="signin-form" novalidate>
+      <div class="field" id="email-field">
+        <label for="email">Email</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          autocomplete="username"
+          placeholder="you@email.com"
+          required
+        />
+      </div>
+
+      <div class="field" id="password-field">
+        <div class="password-row">
+          <label for="password">Password</label>
+          <button type="button" class="toggle-visibility" id="toggle-password" aria-pressed="false">
+            Show
+          </button>
+        </div>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          autocomplete="current-password"
+          placeholder="••••••••"
+          required
+        />
+      </div>
+
+      <p class="error-message" id="error-message" role="alert"></p>
+
+      <button type="submit">Sign in</button>
+    </form>
+
+    <p class="note">
+      <strong>Demo access</strong><br />
+      email <strong>demo@caddie.app</strong> · password <strong>birdie18</strong>
+    </p>
+  </main>
+
+  <script src="assets/auth.js"></script>
+  <script>
+    const form = document.getElementById('signin-form');
+    const emailField = document.getElementById('email-field');
+    const passwordField = document.getElementById('password-field');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const errorMessage = document.getElementById('error-message');
+    const toggleButton = document.getElementById('toggle-password');
+
+    // If already signed in, there's nothing to do here.
+    if (getSession()) {
+      window.location.href = 'dashboard.html';
+    }
+
+    toggleButton.addEventListener('click', () => {
+      const isHidden = passwordInput.type === 'password';
+      passwordInput.type = isHidden ? 'text' : 'password';
+      toggleButton.textContent = isHidden ? 'Hide' : 'Show';
+      toggleButton.setAttribute('aria-pressed', String(isHidden));
+    });
+
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.classList.add('visible');
+      emailField.classList.add('has-error');
+      passwordField.classList.add('has-error');
+    }
+
+    function clearError() {
+      errorMessage.textContent = '';
+      errorMessage.classList.remove('visible');
+      emailField.classList.remove('has-error');
+      passwordField.classList.remove('has-error');
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      clearError();
+
+      const email = emailInput.value;
+      const password = passwordInput.value;
+
+      if (!email || !password) {
+        showError('Email or password is incorrect');
+        return;
+      }
+
+      const success = signIn(email, password);
+
+      if (success) {
+        window.location.href = 'dashboard.html';
+      } else {
+        showError('Email or password is incorrect');
+        passwordInput.value = '';
+        passwordInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard — Caddie</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <main class="card">
+    <div class="panel-head">
+      <p class="wordmark">Caddie</p>
+      <button class="signout" id="signout">Sign out</button>
+    </div>
+
+    <p class="greeting" id="greeting"></p>
+    <h1>Your dashboard</h1>
+    <p class="lede">This is where your bag, your rounds, and your history will live.</p>
+
+    <ul class="next-steps">
+      <li>
+        <a class="back-link" href="club-setup.html" id="bag-link">Set up handicap and clubs</a>
+        <span class="status" id="bag-status">Up next</span>
+      </li>
+      <li>
+        <span>Start a round</span>
+        <span class="status">Not built yet</span>
+      </li>
+      <li>
+        <span>Round history</span>
+        <span class="status">Not built yet</span>
+      </li>
+    </ul>
+
+    <a class="back-link" href="start-round.html">See what a signed-out visitor hits</a>
+  </main>
+
+  <script src="assets/auth.js"></script>
+  <script src="assets/profile.js"></script>
+  <script>
+    const session = requireSession();
+    if (session) {
+      document.getElementById('greeting').textContent = `Signed in as ${session.email}`;
+      const p = getProfile(session.email);
+      if (p.handicap !== null || p.clubs.length > 0) {
+        document.getElementById('bag-status').textContent = `${p.clubs.length} club${p.clubs.length === 1 ? '' : 's'}`;
+      }
+    }
+    document.getElementById('signout').addEventListener('click', signOut);
+  </script>
+</body>
+</html>

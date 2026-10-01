@@ -1,0 +1,108 @@
+/**
+ * Caddie — golfer profile storage (US02)
+ *
+ * Same stand-in pattern as auth.js: no backend exists yet (CP-M3 is not
+ * started), so handicap and club distances live in localStorage, keyed
+ * per signed-in email. Swap this module, not the pages, once a real
+ * backend exists.
+ */
+
+const PROFILE_PREFIX = 'caddie.profile.';
+
+// The clubs a recreational golfer's bag is built from, in the order
+// they'd appear on a yardage book's distance page. No putter — a
+// putting line doesn't need a carry range.
+const CLUB_CATALOG = [
+  'Driver', '3 Wood', '5 Wood', '7 Wood',
+  '3 Hybrid', '4 Hybrid', '5 Hybrid',
+  '2 Iron', '3 Iron', '4 Iron', '5 Iron', '6 Iron', '7 Iron', '8 Iron', '9 Iron',
+  'Pitching Wedge', 'Gap Wedge', 'Sand Wedge', 'Lob Wedge',
+];
+
+function profileKey(email) {
+  return PROFILE_PREFIX + email.toLowerCase();
+}
+
+function getProfile(email) {
+  try {
+    const raw = localStorage.getItem(profileKey(email));
+    return raw ? JSON.parse(raw) : { handicap: null, clubs: [] };
+  } catch {
+    return { handicap: null, clubs: [] };
+  }
+}
+
+function saveProfile(email, profile) {
+  localStorage.setItem(profileKey(email), JSON.stringify(profile));
+}
+
+function saveHandicap(email, handicap) {
+  const profile = getProfile(email);
+  profile.handicap = handicap;
+  saveProfile(email, profile);
+}
+
+const HANDICAP_MAX = 54;
+
+/**
+ * Handicaps are stored as a signed number, one decimal place, where
+ * negative means "plus handicap" (better than scratch). A golfer types
+ * either sign to mean the same thing — "+2.3" and "-2.3" both save as
+ * -2.3 — because nobody types a double negative. Caps at +54.
+ * Returns null if the input doesn't parse.
+ */
+function parseHandicap(raw) {
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+
+  const isPlus = trimmed.startsWith('+') || trimmed.startsWith('-');
+  const magnitude = Math.abs(Number(trimmed.replace(/^[+-]/, '')));
+  if (Number.isNaN(magnitude)) return null;
+
+  let value = isPlus ? -magnitude : magnitude;
+  if (value > HANDICAP_MAX) value = HANDICAP_MAX;
+
+  return Math.round(value * 10) / 10;
+}
+
+/** The reverse of parseHandicap: -2.3 displays as "+2.3", 12 displays as "12.0". */
+function formatHandicap(value) {
+  if (value === null || value === undefined || Number.isNaN(value)) return '';
+  return value < 0 ? `+${Math.abs(value).toFixed(1)}` : value.toFixed(1);
+}
+
+/**
+ * Validates and upserts a club's carry distance.
+ * Returns { ok: true } or { ok: false, message }.
+ */
+function saveClubDistance(email, name, distanceRaw) {
+  const distance = distanceRaw.trim();
+
+  if (!distance) {
+    return { ok: false, message: 'Distance is required' };
+  }
+
+  const yards = Number(distance);
+  if (Number.isNaN(yards)) {
+    return { ok: false, message: 'Enter a distance in yards' };
+  }
+
+  const profile = getProfile(email);
+  const existing = profile.clubs.find((c) => c.name === name);
+  const entry = { name, distance: yards };
+
+  if (existing) {
+    Object.assign(existing, entry);
+  } else {
+    profile.clubs.push(entry);
+  }
+
+  saveProfile(email, profile);
+  return { ok: true };
+}
+
+function removeClub(email, name) {
+  const profile = getProfile(email);
+  profile.clubs = profile.clubs.filter((c) => c.name !== name);
+  saveProfile(email, profile);
+}
