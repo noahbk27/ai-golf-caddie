@@ -468,6 +468,7 @@ h2 {
 .bag-row .remove-link:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
 
 .continue-btn {
+  display: block;
   width: 100%;
   margin-top: 30px;
   background: var(--turf-700);
@@ -477,12 +478,296 @@ h2 {
   font-family: var(--sans);
   font-weight: 600;
   font-size: 15.5px;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
   padding: 13px 16px;
   cursor: pointer;
 }
 
 .continue-btn:hover { background: var(--turf-600); }
 .continue-btn:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 3px; }
+
+.secondary-btn {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  background: transparent;
+  color: var(--turf-700);
+  border: 1.5px solid var(--turf-500);
+  border-radius: 7px;
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 14.5px;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+  padding: 11.5px 16px;
+  cursor: pointer;
+}
+
+.secondary-btn:hover { background: #eef5ea; }
+.secondary-btn:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 3px; }
+
+/* ---- start a round (US03) ---- */
+
+.course-results {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--paper-100);
+}
+
+.course-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--paper-100);
+  text-align: left;
+  padding: 12px 2px;
+  cursor: pointer;
+  font-family: var(--sans);
+}
+
+.course-row:hover .course-name { color: var(--turf-600); }
+.course-row:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
+
+.course-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.course-meta {
+  font-size: 12.5px;
+  color: var(--ink-500);
+}
+
+.not-found {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--pin-050);
+  border-left: 3px solid var(--pin-600);
+  border-radius: 4px;
+}
+
+.not-found-title {
+  margin: 0 0 4px;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: #7e2c20;
+}
+
+.not-found-body {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #7e2c20;
+}
+
+/* ---- round in progress (US03) ---- */
+
+.hole-display {
+  text-align: center;
+  margin: 28px 0 18px;
+}
+
+.hole-label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.hole-number {
+  margin: 2px 0 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 88px;
+  line-height: 1;
+  color: var(--turf-700);
+}
+
+.round-summary { text-align: center; }
+
+.round-done {
+  margin-top: 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-500);
+  text-align: center;
+}
+
+/* ---- club recommendation (US04) ---- */
+
+.handicap-row .unit-label {
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.result-display {
+  text-align: center;
+  margin: 10px 0 24px;
+}
+
+.result-label {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.result-name {
+  margin: 2px 0 0;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 42px;
+  line-height: 1.1;
+  color: var(--turf-700);
+}
+
+.result-reason {
+  margin: 10px auto 0;
+  max-width: 34ch;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-500);
+}
+
+.using-club {
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--turf-600);
+}
+
+/* ---- short game (US05) ---- */
+
+.green-map-wrap {
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--paper-100);
+  line-height: 0;
+}
+
+#green-map {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: crosshair;
+}
+
+.zone-fairway { fill: #c3e0b4; }
+.zone-rough { fill: #74925a; }
+.zone-green { fill: #e7f1da; }
+.zone-sand { fill: #ddc590; stroke: #c3a66d; stroke-width: 1.5; }
+
+.yardage-ring {
+  fill: none;
+  stroke: var(--brass-500);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+  opacity: 0.55;
+}
+
+.hole-marker { fill: var(--ink-900); }
+.flagstick { stroke: var(--ink-900); stroke-width: 1.5; }
+.flag { fill: var(--pin-600); }
+
+.ball-marker {
+  fill: var(--paper-50);
+  stroke: var(--ink-900);
+  stroke-width: 1.5;
+}
+
+.map-legend {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-500);
+}
+
+.map-hint {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  background: var(--pin-050);
+  border-left: 3px solid var(--pin-600);
+  border-radius: 4px;
+  font-size: 13.5px;
+  color: #7e2c20;
+}
+
+.map-hint a { color: inherit; font-weight: 600; }
+
+.map-readout {
+  margin: 16px 0 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+/* ---- putting guidance (US06) ---- */
+
+.slope-arrow {
+  stroke: var(--ink-500);
+  stroke-width: 1.4;
+  opacity: 0.55;
+}
+
+.arrowhead { fill: var(--ink-500); opacity: 0.55; }
+
+.putt-line {
+  fill: none;
+  stroke: var(--pin-600);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+
+#speed-result {
+  text-align: center;
+  margin: 22px 0 0;
+}
+
+.speed-meter {
+  margin: 10px auto 0;
+  max-width: 280px;
+}
+
+.speed-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--paper-100);
+  overflow: hidden;
+}
+
+.speed-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: var(--turf-600);
+  border-radius: 4px;
+  transition: width 200ms ease;
+}
+
+.speed-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: var(--paper-50);
+  z-index: 1;
+}
+
+.speed-zones {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--ink-500);
+}
 
 @media (max-width: 360px) {
   .card { padding: 28px 20px 24px; }

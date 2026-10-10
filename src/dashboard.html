@@ -23,8 +23,8 @@
         <span class="status" id="bag-status">Up next</span>
       </li>
       <li>
-        <span>Start a round</span>
-        <span class="status">Not built yet</span>
+        <a class="back-link" href="start-round.html" id="round-link">Start a round</a>
+        <span class="status" id="round-status">Up next</span>
       </li>
       <li>
         <span>Round history</span>
@@ -32,18 +32,27 @@
       </li>
     </ul>
 
-    <a class="back-link" href="start-round.html">See what a signed-out visitor hits</a>
+    <a class="back-link" href="enter-score.html">See what a signed-out visitor hits</a>
   </main>
 
   <script src="assets/auth.js"></script>
   <script src="assets/profile.js"></script>
+  <script src="assets/rounds.js"></script>
   <script>
     const session = requireSession();
     if (session) {
       document.getElementById('greeting').textContent = `Signed in as ${session.email}`;
+
       const p = getProfile(session.email);
       if (p.handicap !== null || p.clubs.length > 0) {
         document.getElementById('bag-status').textContent = `${p.clubs.length} club${p.clubs.length === 1 ? '' : 's'}`;
+      }
+
+      const active = getActiveRound(session.email);
+      if (active) {
+        document.getElementById('round-link').textContent = 'Continue your round';
+        document.getElementById('round-link').href = 'round.html';
+        document.getElementById('round-status').textContent = `${active.course.name}, hole ${active.currentHole}`;
       }
     }
     document.getElementById('signout').addEventListener('click', signOut);

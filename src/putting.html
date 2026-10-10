@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Read the green — Caddie</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <main class="card wide">
+    <div class="panel-head">
+      <p class="wordmark">Caddie</p>
+      <button class="signout" id="signout">Sign out</button>
+    </div>
+
+    <h1>Read the green</h1>
+    <p class="lede" id="lede-text">Tap where your ball is.</p>
+
+    <div class="green-map-wrap">
+      <svg id="putt-map" viewBox="0 0 300 300" role="img" aria-label="Bird's-eye view of the green, with slope arrows. Tap to mark your ball."></svg>
+    </div>
+
+    <p class="map-legend">Arrows show which way the green falls. The dashed line is the putting line once your ball is marked — tap anywhere again to move it.</p>
+
+    <p class="map-readout" id="map-readout" hidden></p>
+
+    <div id="speed-result" hidden>
+      <p class="result-label">Speed</p>
+      <p class="result-name" id="speed-name"></p>
+
+      <div class="speed-meter">
+        <div class="speed-track">
+          <span class="speed-tick" style="left: 15%"></span>
+          <span class="speed-tick" style="left: 50%"></span>
+          <div class="speed-fill" id="speed-fill"></div>
+        </div>
+        <div class="speed-zones">
+          <span>Soft</span>
+          <span>Medium</span>
+          <span>Firm</span>
+        </div>
+      </div>
+
+      <p class="result-reason" id="speed-reason"></p>
+    </div>
+
+    <a class="back-link" href="round.html">Back to the hole</a>
+  </main>
+
+  <script src="assets/auth.js"></script>
+  <script src="assets/rounds.js"></script>
+  <script src="assets/putting.js"></script>
+  <script>
+    const session = requireSession();
+    const email = session ? session.email : null;
+    document.getElementById('signout').addEventListener('click', signOut);
+
+    const svg = document.getElementById('putt-map');
+    const mapReadout = document.getElementById('map-readout');
+    const speedResult = document.getElementById('speed-result');
+    const speedName = document.getElementById('speed-name');
+    const speedFill = document.getElementById('speed-fill');
+    const speedReason = document.getElementById('speed-reason');
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    let ballMarker = null;
+    let puttLine = null;
+    let ballPoint = null;
+
+    function el(name, attrs) {
+      const node = document.createElementNS(SVG_NS, name);
+      Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+      return node;
+    }
+
+    // Deterministic per hole — the same green reads the same way every visit.
+    const active = email ? getActiveRound(email) : null;
+    const slope = slopeForHole(
+      active ? active.courseId : 'practice',
+      active ? active.currentHole : 1
+    );
+
+    function drawDefs() {
+      const defs = el('defs', {});
+      const marker = el('marker', {
+        id: 'arrowhead', viewBox: '0 0 10 10', refX: 8, refY: 5,
+        markerWidth: 6, markerHeight: 6, orient: 'auto-start-reverse',
+      });
+      marker.appendChild(el('path', { d: 'M 0 0 L 10 5 L 0 10 z', class: 'arrowhead' }));
+      defs.appendChild(marker);
+      svg.appendChild(defs);
+    }
+
+    function drawGreen() {
+      const { green, hole } = PUTT_GEOMETRY;
+
+      svg.appendChild(el('circle', { cx: green.cx, cy: green.cy, r: green.r, class: 'zone-green' }));
+
+      const rad = (slope.angle * Math.PI) / 180;
+      const dx = Math.cos(rad);
+      const dy = Math.sin(rad);
+      const len = 10 + slope.severity * 14;
+      const spacing = 46;
+      const margin = 18;
+
+      for (let gx = green.cx - green.r; gx <= green.cx + green.r; gx += spacing) {
+        for (let gy = green.cy - green.r; gy <= green.cy + green.r; gy += spacing) {
+          const dist2 = (gx - green.cx) ** 2 + (gy - green.cy) ** 2;
+          if (dist2 > (green.r - margin) ** 2) continue;
+          svg.appendChild(el('line', {
+            x1: gx, y1: gy, x2: gx + dx * len, y2: gy + dy * len,
+            class: 'slope-arrow', 'marker-end': 'url(#arrowhead)',
+          }));
+        }
+      }
+
+      svg.appendChild(el('circle', { cx: hole.x, cy: hole.y, r: 3, class: 'hole-marker' }));
+      svg.appendChild(el('line', { x1: hole.x, y1: hole.y, x2: hole.x, y2: hole.y - 22, class: 'flagstick' }));
+      svg.appendChild(el('path', { d: `M ${hole.x} ${hole.y - 22} l 12 4 l -12 4 z`, class: 'flag' }));
+    }
+
+    function toSvgPoint(clientX, clientY) {
+      const pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    function renderLineAndSpeed() {
+      if (puttLine) {
+        svg.removeChild(puttLine);
+        puttLine = null;
+      }
+
+      const { controlPoint, sidePush, forwardPush } = puttingLine(ballPoint, slope);
+      puttLine = el('path', {
+        d: `M ${ballPoint.x} ${ballPoint.y} Q ${controlPoint.x} ${controlPoint.y} ${PUTT_GEOMETRY.hole.x} ${PUTT_GEOMETRY.hole.y}`,
+        class: 'putt-line',
+      });
+      svg.appendChild(puttLine);
+
+      const feet = distanceInFeet(ballPoint);
+      mapReadout.hidden = false;
+      mapReadout.textContent = `${feet} feet from the hole. ${describeBreak(sidePush, slope.severity)}`;
+
+      const { label, intensity, elevationNote } = recommendSpeed(feet, slope.severity, forwardPush);
+      speedName.textContent = label;
+      speedFill.style.width = `${Math.round(intensity * 100)}%`;
+      speedReason.textContent = elevationNote;
+      speedResult.hidden = false;
+    }
+
+    function placeBall(point) {
+      ballPoint = point;
+      if (!ballMarker) {
+        ballMarker = el('circle', { r: 6, class: 'ball-marker' });
+        svg.appendChild(ballMarker);
+      }
+      ballMarker.setAttribute('cx', point.x);
+      ballMarker.setAttribute('cy', point.y);
+      renderLineAndSpeed();
+    }
+
+    // Every tap just moves the ball to that spot — placed a wrong position?
+    // Tap the correct one, no need to pick the marker up first.
+    svg.addEventListener('click', (event) => {
+      placeBall(toSvgPoint(event.clientX, event.clientY));
+    });
+
+    drawDefs();
+    drawGreen();
+  </script>
+</body>
+</html>

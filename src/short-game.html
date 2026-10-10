@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Short game — Caddie</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <main class="card wide">
+    <div class="panel-head">
+      <p class="wordmark">Caddie</p>
+      <button class="signout" id="signout">Sign out</button>
+    </div>
+
+    <h1>Around the green</h1>
+    <p class="lede">Tap where your ball is, and we'll work out the distance and the lie.</p>
+
+    <div class="green-map-wrap">
+      <svg id="green-map" viewBox="0 0 300 260" role="img" aria-label="Schematic map of the green and its surrounds. Tap to mark your ball."></svg>
+    </div>
+
+    <p class="map-legend">Light green is the putting surface. Tan is sand. The darker band is rough. Everything else is fairway.</p>
+
+    <p class="map-hint" id="map-hint" hidden></p>
+    <p class="map-readout" id="map-readout" hidden></p>
+
+    <button type="button" class="continue-btn" id="get-guidance" hidden>Get guidance</button>
+
+    <div id="result" hidden>
+      <div class="result-display">
+        <p class="result-label">Recommended approach</p>
+        <p class="result-name" id="result-approach"></p>
+        <p class="result-reason" id="result-reason"></p>
+      </div>
+    </div>
+
+    <a class="back-link" href="round.html">Back to the hole</a>
+  </main>
+
+  <script src="assets/auth.js"></script>
+  <script src="assets/shortgame.js"></script>
+  <script>
+    const session = requireSession();
+    document.getElementById('signout').addEventListener('click', signOut);
+
+    const svg = document.getElementById('green-map');
+    const mapHint = document.getElementById('map-hint');
+    const mapReadout = document.getElementById('map-readout');
+    const getGuidanceBtn = document.getElementById('get-guidance');
+    const resultView = document.getElementById('result');
+    const resultApproach = document.getElementById('result-approach');
+    const resultReason = document.getElementById('result-reason');
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    let currentPoint = null;
+    let currentLie = null;
+    let ballMarker = null;
+
+    function el(name, attrs) {
+      const node = document.createElementNS(SVG_NS, name);
+      Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+      return node;
+    }
+
+    function drawMap() {
+      const { viewBox, hole, green, bunker, rough, ringYards, scale } = GEOMETRY;
+
+      svg.appendChild(el('rect', {
+        x: 0, y: 0, width: viewBox.width, height: viewBox.height, class: 'zone-fairway',
+      }));
+
+      svg.appendChild(el('rect', {
+        x: rough.x1, y: rough.y1, width: rough.x2 - rough.x1, height: rough.y2 - rough.y1, class: 'zone-rough',
+      }));
+
+      svg.appendChild(el('ellipse', {
+        cx: green.cx, cy: green.cy, rx: green.rx, ry: green.ry, class: 'zone-green',
+      }));
+
+      svg.appendChild(el('ellipse', {
+        cx: bunker.cx, cy: bunker.cy, rx: bunker.rx, ry: bunker.ry, class: 'zone-sand',
+      }));
+
+      svg.appendChild(el('circle', {
+        cx: hole.x, cy: hole.y, r: ringYards * scale, class: 'yardage-ring',
+      }));
+
+      svg.appendChild(el('circle', { cx: hole.x, cy: hole.y, r: 3, class: 'hole-marker' }));
+      svg.appendChild(el('line', { x1: hole.x, y1: hole.y, x2: hole.x, y2: hole.y - 26, class: 'flagstick' }));
+      svg.appendChild(el('path', {
+        d: `M ${hole.x} ${hole.y - 26} l 14 5 l -14 5 z`, class: 'flag',
+      }));
+    }
+
+    function toSvgPoint(clientX, clientY) {
+      const pt = svg.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    function placeBall(point) {
+      if (!ballMarker) {
+        ballMarker = el('circle', { r: 5, class: 'ball-marker' });
+        svg.appendChild(ballMarker);
+      }
+      ballMarker.setAttribute('cx', point.x);
+      ballMarker.setAttribute('cy', point.y);
+    }
+
+    svg.addEventListener('click', (event) => {
+      const point = toSvgPoint(event.clientX, event.clientY);
+      const lie = lieAtPoint(point);
+
+      resultView.hidden = true;
+
+      if (lie === 'green') {
+        mapHint.hidden = false;
+        mapHint.innerHTML = "That's on the green — try <a href=\"putting.html\">putting guidance</a> instead.";
+        mapReadout.hidden = true;
+        getGuidanceBtn.hidden = true;
+        currentPoint = null;
+        return;
+      }
+
+      mapHint.hidden = true;
+      currentPoint = point;
+      currentLie = lie;
+      placeBall(point);
+
+      const yards = distanceInYards(point);
+      mapReadout.hidden = false;
+      mapReadout.textContent = `${yards} yards from the pin, out of the ${lie}.`;
+      getGuidanceBtn.hidden = false;
+    });
+
+    getGuidanceBtn.addEventListener('click', () => {
+      if (!currentPoint) return;
+      const yards = distanceInYards(currentPoint);
+      const { approach, reason } = recommendApproach(yards, currentLie);
+      resultApproach.textContent = approach;
+      resultReason.textContent = reason;
+      resultView.hidden = false;
+    });
+
+    drawMap();
+  </script>
+</body>
+</html>

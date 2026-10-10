@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Club recommendation — Caddie</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <main class="card">
+    <div class="panel-head">
+      <p class="wordmark">Caddie</p>
+      <button class="signout" id="signout">Sign out</button>
+    </div>
+
+    <h1>Club recommendation</h1>
+
+    <div id="empty-bag" hidden>
+      <p class="lede">Your bag is empty, so there's nothing to recommend from.</p>
+      <a class="back-link" href="club-setup.html">Add clubs to your bag</a>
+    </div>
+
+    <div id="question-flow" hidden>
+      <p class="lede" id="lede-text">A couple of quick questions, then a club.</p>
+
+      <section id="distance-section">
+        <h2>Distance to pin?</h2>
+        <div class="handicap-row">
+          <input type="number" id="distance" inputmode="numeric" placeholder="150" aria-label="Distance to pin in yards" />
+          <span class="unit-label">yards</span>
+        </div>
+      </section>
+
+      <section id="lie-section">
+        <h2>What's your lie?</h2>
+        <div class="pill-grid" id="lie-pills">
+          <button type="button" class="pill" data-lie="fairway">Fairway</button>
+          <button type="button" class="pill" data-lie="rough">Rough</button>
+          <button type="button" class="pill" data-lie="sand">Sand</button>
+        </div>
+      </section>
+
+      <p class="error-message" id="ask-error" role="alert"></p>
+
+      <button type="button" class="continue-btn" id="get-recommendation">Get recommendation</button>
+    </div>
+
+    <div id="result" hidden>
+      <div class="result-display">
+        <p class="result-label">Recommended club</p>
+        <p class="result-name" id="result-club"></p>
+        <p class="result-reason" id="result-reason"></p>
+      </div>
+
+      <section id="override-section">
+        <h2>Not this club?</h2>
+        <p class="section-hint">Pick another from your bag.</p>
+        <div class="pill-grid" id="override-pills"></div>
+        <p class="using-club" id="using-club"></p>
+      </section>
+
+      <a class="back-link" href="round.html">Back to the hole</a>
+    </div>
+  </main>
+
+  <script src="assets/auth.js"></script>
+  <script src="assets/profile.js"></script>
+  <script src="assets/recommend.js"></script>
+  <script>
+    const session = requireSession();
+    const email = session ? session.email : null;
+    document.getElementById('signout').addEventListener('click', signOut);
+
+    const emptyBag = document.getElementById('empty-bag');
+    const questionFlow = document.getElementById('question-flow');
+    const resultView = document.getElementById('result');
+
+    const distanceInput = document.getElementById('distance');
+    const liePills = document.querySelectorAll('#lie-pills .pill');
+    const askError = document.getElementById('ask-error');
+
+    const resultClub = document.getElementById('result-club');
+    const resultReason = document.getElementById('result-reason');
+    const overridePills = document.getElementById('override-pills');
+    const usingClub = document.getElementById('using-club');
+
+    let selectedLie = null;
+    let clubs = [];
+
+    function showAskError(message) {
+      askError.textContent = message;
+      askError.classList.add('visible');
+    }
+
+    function clearAskError() {
+      askError.textContent = '';
+      askError.classList.remove('visible');
+    }
+
+    liePills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        selectedLie = pill.dataset.lie;
+        liePills.forEach((p) => p.classList.toggle('selected', p === pill));
+        clearAskError();
+      });
+    });
+
+    function showRecommendation(club, reason) {
+      resultClub.textContent = club.name;
+      resultReason.textContent = reason;
+
+      overridePills.innerHTML = '';
+      clubs.forEach((c) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'pill' + (c.name === club.name ? ' selected' : '');
+        pill.textContent = c.name;
+        pill.addEventListener('click', () => {
+          overridePills.querySelectorAll('.pill').forEach((p) => p.classList.remove('selected'));
+          pill.classList.add('selected');
+          usingClub.textContent = `Using ${c.name}.`;
+        });
+        overridePills.appendChild(pill);
+      });
+
+      usingClub.textContent = `Using ${club.name}.`;
+
+      questionFlow.hidden = true;
+      resultView.hidden = false;
+    }
+
+    document.getElementById('get-recommendation').addEventListener('click', () => {
+      clearAskError();
+
+      const raw = distanceInput.value.trim();
+      if (!raw) {
+        showAskError('Distance to pin?');
+        distanceInput.focus();
+        return;
+      }
+
+      if (!selectedLie) {
+        showAskError('Are you in the fairway?');
+        return;
+      }
+
+      const distance = Number(raw);
+      const recommendation = recommendClub(clubs, distance, selectedLie);
+      showRecommendation(recommendation.club, recommendation.reason);
+    });
+
+    if (email) {
+      clubs = getProfile(email).clubs;
+      if (clubs.length === 0) {
+        emptyBag.hidden = false;
+      } else {
+        questionFlow.hidden = false;
+      }
+    }
+  </script>
+</body>
+</html>

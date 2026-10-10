@@ -106,3 +106,35 @@ function removeClub(email, name) {
   profile.clubs = profile.clubs.filter((c) => c.name !== name);
   saveProfile(email, profile);
 }
+
+/**
+ * Pre-fills the demo account (see auth.js) with a sample bag, so
+ * recommend.html has something to work with right after sign-in
+ * instead of demoing an empty-bag state first. Skips only if the demo
+ * account already has clubs in it — an earlier visit to club-setup.html
+ * (even just touching the handicap field) saves an empty profile, so
+ * checking for a profile at all isn't enough to know there's real data
+ * worth protecting. A bag someone actually built, though, is left alone.
+ */
+function seedDemoProfile() {
+  const email = 'demo@caddie.app';
+  if (getProfile(email).clubs.length > 0) return;
+
+  saveProfile(email, {
+    handicap: 14.0,
+    clubs: [
+      { name: 'Sand Wedge', distance: 80 },
+      { name: 'Pitching Wedge', distance: 100 },
+      { name: '9 Iron', distance: 120 },
+      { name: '8 Iron', distance: 140 },
+      { name: '7 Iron', distance: 160 },
+      { name: '6 Iron', distance: 180 },
+      { name: '5 Iron', distance: 200 },
+      { name: '4 Iron', distance: 220 },
+      { name: '5 Wood', distance: 240 },
+      { name: 'Driver', distance: 260 },
+    ],
+  });
+}
+
+seedDemoProfile();

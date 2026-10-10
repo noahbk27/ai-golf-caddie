@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Your round — Caddie</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <main class="card">
+    <div class="panel-head">
+      <p class="wordmark">Caddie</p>
+      <button class="signout" id="signout">Sign out</button>
+    </div>
+
+    <p class="greeting" id="course-name"></p>
+
+    <div class="hole-display">
+      <p class="hole-label">Hole</p>
+      <p class="hole-number" id="hole-number"></p>
+    </div>
+
+    <p class="section-hint round-summary" id="round-summary"></p>
+
+    <a class="continue-btn" href="recommend.html" id="recommend-link">Recommend a club</a>
+    <a class="secondary-btn" href="short-game.html" id="short-game-link">Short game, within 30 yards</a>
+    <a class="secondary-btn" href="putting.html" id="putting-link">Read the green</a>
+
+    <div class="editor-actions hole-actions">
+      <button type="button" class="cancel-link" id="next-hole">Next hole</button>
+      <a class="back-link" href="dashboard.html" id="end-round">End round</a>
+    </div>
+
+    <p class="round-done" id="round-done" hidden>
+      That's the last hole. Scoring lands with US08 — for now, here's where the round ends.
+    </p>
+  </main>
+
+  <script src="assets/auth.js"></script>
+  <script src="assets/rounds.js"></script>
+  <script>
+    const session = requireSession();
+    const email = session ? session.email : null;
+
+    document.getElementById('signout').addEventListener('click', signOut);
+
+    const holeNumber = document.getElementById('hole-number');
+    const courseName = document.getElementById('course-name');
+    const roundSummary = document.getElementById('round-summary');
+    const nextButton = document.getElementById('next-hole');
+    const roundDone = document.getElementById('round-done');
+
+    function render() {
+      const active = getActiveRound(email);
+      if (!active) {
+        window.location.href = 'start-round.html';
+        return;
+      }
+
+      courseName.textContent = active.course.name;
+      holeNumber.textContent = active.currentHole;
+      roundSummary.textContent = `${active.course.holes} holes, par ${active.course.par}, slope ${active.course.slope}.`;
+
+      const atLastHole = active.currentHole >= active.course.holes;
+      nextButton.hidden = atLastHole;
+      roundDone.hidden = !atLastHole;
+    }
+
+    nextButton.addEventListener('click', () => {
+      advanceHole(email);
+      render();
+    });
+
+    document.getElementById('end-round').addEventListener('click', () => {
+      endRound(email);
+    });
+
+    if (email) render();
+  </script>
+</body>
+</html>

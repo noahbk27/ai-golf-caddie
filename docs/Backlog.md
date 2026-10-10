@@ -22,10 +22,9 @@
 
 **Acceptance criteria**
 
-- Given I am signed in for the first time, when I complete setup, then I can enter a handicap as a whole number and add clubs from a list.
-- Given I've added a club to my bag, when I tap on it, then I can input a distance range with minimum and maximum yards (e.g., "7 Iron: 140–165 yards").
-- Given I leave the minimum distance blank, when I submit, then the club is not saved and I see "Minimum distance is required". (negative)
-- Given I enter a minimum greater than the maximum, when I submit, then I see "Minimum cannot exceed maximum". (negative)
+- Given I am signed in for the first time, when I complete setup, then I can enter a handicap and add clubs from a list.
+- Given I've added a club to my bag, when I tap on it, then I can input the distance it generally travels in yards (e.g., "7 Iron: 150 yards").
+- Given I leave the distance blank, when I submit, then the club is not saved and I see "Enter distance is required". (negative)
 
 **Evidence.** I2-#1 — "I use a rangefinder to look at the distance."
 

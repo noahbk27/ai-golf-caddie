@@ -7,22 +7,149 @@
   <link rel="stylesheet" href="assets/styles.css" />
 </head>
 <body>
-  <main class="card">
+  <main class="card wide">
     <div class="panel-head">
       <p class="wordmark">Caddie</p>
       <button class="signout" id="signout">Sign out</button>
     </div>
 
     <h1>Start a round</h1>
-    <p class="lede">Course search and starting hole land with US03. This page only proves it's behind sign-in.</p>
+    <p class="lede" id="lede">Find your course, then pick where you're teeing off from.</p>
 
-    <a class="back-link" href="dashboard.html">Back to dashboard</a>
+    <section id="search-section">
+      <h2>Course</h2>
+      <div class="field">
+        <label for="course-query">Search by name</label>
+        <input type="text" id="course-query" placeholder="Pine Hollow" autocomplete="off" />
+      </div>
+
+      <ul class="course-results" id="course-results" hidden></ul>
+
+      <div class="not-found" id="not-found" hidden>
+        <p class="not-found-title">Course not found</p>
+        <p class="not-found-body">
+          We don't have <strong id="not-found-query"></strong> yet.
+        </p>
+        <a class="back-link" id="contact-support" href="#">Contact support about this course</a>
+      </div>
+    </section>
+
+    <section id="hole-section" hidden>
+      <h2>Starting hole</h2>
+      <p class="section-hint" id="course-summary"></p>
+
+      <div class="handicap-row">
+        <input
+          type="number"
+          id="starting-hole"
+          inputmode="numeric"
+          min="1"
+          aria-label="Starting hole"
+        />
+      </div>
+      <p class="section-hint">Defaults to hole 1 — change it if you're joining partway through.</p>
+
+      <div class="editor-actions">
+        <button type="button" class="save-btn" id="begin-round">Begin round</button>
+        <button type="button" class="cancel-link" id="change-course">Change course</button>
+      </div>
+    </section>
   </main>
 
   <script src="assets/auth.js"></script>
+  <script src="assets/rounds.js"></script>
   <script>
-    requireSession();
+    const session = requireSession();
+    const email = session ? session.email : null;
+
     document.getElementById('signout').addEventListener('click', signOut);
+
+    const queryInput = document.getElementById('course-query');
+    const resultsList = document.getElementById('course-results');
+    const notFound = document.getElementById('not-found');
+    const notFoundQuery = document.getElementById('not-found-query');
+    const contactSupport = document.getElementById('contact-support');
+
+    const searchSection = document.getElementById('search-section');
+    const holeSection = document.getElementById('hole-section');
+    const courseSummary = document.getElementById('course-summary');
+    const startingHoleInput = document.getElementById('starting-hole');
+
+    let selectedCourse = null;
+
+    // If a round's already in progress, there's nothing to start — go watch it.
+    if (email && getActiveRound(email)) {
+      window.location.href = 'round.html';
+    }
+
+    function renderResults() {
+      const query = queryInput.value;
+      const matches = searchCourses(query);
+
+      resultsList.innerHTML = '';
+
+      if (!query.trim()) {
+        resultsList.hidden = true;
+        notFound.hidden = true;
+        return;
+      }
+
+      if (matches.length === 0) {
+        resultsList.hidden = true;
+        notFound.hidden = false;
+        notFoundQuery.textContent = `"${query.trim()}"`;
+        contactSupport.href =
+          'mailto:support@caddie.app?subject=' +
+          encodeURIComponent('Course not found: ' + query.trim());
+        return;
+      }
+
+      notFound.hidden = true;
+      resultsList.hidden = false;
+
+      matches.forEach((course) => {
+        const li = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'course-row';
+        button.innerHTML = `
+          <span class="course-name">${course.name}</span>
+          <span class="course-meta">${course.holes} holes, par ${course.par}</span>
+        `;
+        button.addEventListener('click', () => selectCourse(course));
+        li.appendChild(button);
+        resultsList.appendChild(li);
+      });
+    }
+
+    function selectCourse(course) {
+      selectedCourse = course;
+      searchSection.hidden = true;
+      holeSection.hidden = false;
+      courseSummary.textContent = `${course.name} — ${course.holes} holes, par ${course.par}, slope ${course.slope}.`;
+      startingHoleInput.value = 1;
+      startingHoleInput.max = course.holes;
+      startingHoleInput.focus();
+    }
+
+    document.getElementById('change-course').addEventListener('click', () => {
+      selectedCourse = null;
+      holeSection.hidden = true;
+      searchSection.hidden = false;
+      queryInput.focus();
+    });
+
+    document.getElementById('begin-round').addEventListener('click', () => {
+      if (!selectedCourse) return;
+      const raw = Math.trunc(Number(startingHoleInput.value));
+      const hole = Math.min(Math.max(raw || 1, 1), selectedCourse.holes);
+      startRound(email, selectedCourse.id, hole);
+      window.location.href = 'round.html';
+    });
+
+    queryInput.addEventListener('input', renderResults);
+
+    if (email) renderResults();
   </script>
 </body>
 </html>
