@@ -24,7 +24,7 @@
 
 - Given I am signed in for the first time, when I complete setup, then I can enter a handicap and add clubs from a list.
 - Given I've added a club to my bag, when I tap on it, then I can input the distance it generally travels in yards (e.g., "7 Iron: 150 yards").
-- Given I leave the distance blank, when I submit, then the club is not saved and I see "Enter distance is required". (negative)
+- Given I leave the distance blank, when I submit, then the club is not saved and I see "Distance is required". (negative)
 
 **Evidence.** I2-#1 — "I use a rangefinder to look at the distance."
 
@@ -73,6 +73,7 @@
 - Given I'm in the fairway vs. in rough vs. in sand, when I request short game guidance, then the recommended approach changes based on my lie.
 
 **Evidence.** I1-#2 "made some bad decisions around the green"; I1-#3 "I should've taken a different approach with my short game."
+
 ---
 
 ### US06 · Putting guidance with slope and line
