@@ -1,120 +1,207 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.1 draft, 2026-10-09 · **Status.** Draft. Describes what is built today and the target stack it is meant to move to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.2, 2026-10-16 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
-**Inputs.** 02-prd.md (§5 constraints, §7 data shape) · Backlog.md · decisions/club-distance-single-value.md · src/README.md (tech stack notes).
+**Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
-The PRD deliberately left language, framework, database, and host open (PRD §5). This document makes those choices.
+The PRD deliberately left language, framework, database, and host open (PRD §5). This document makes those choices, says what each one costs, and covers only the MVP slice (US01–US05, US08). Everything in the PRD's Won't column stays off the map.
 
 ## 1 · Where things stand
 
-The app in `src/` is a **static HTML prototype**: one page per screen, plain JavaScript, no build step, no server. Every "backend" concern is a small module in `src/assets/` that stores data in the browser's `localStorage`. Each module's header comment says it is a stand-in to be swapped for a real backend.
+The app in `src/` is a static HTML prototype: one page per screen, plain JavaScript, no build step, no server. Every "backend" concern is a small module in `src/assets/` that stores data in the browser's localStorage. Each module's header comment says it is a stand-in to be swapped for a real backend.
 
-The **target** stack is Flutter (Dart) on the front end and Firebase on the back end (src/README.md). It is not started. It is still under evaluation.
+The target is Flutter (Dart) on the front end and Firebase on the back end. The decision is made (see §7 and `decisions/stack-flutter-firebase.md`). The port is not started, and it has a tripwire (§7) that sends me back to shipping the web prototype on Firebase Hosting if it falls behind.
 
 | | Built today | Target |
 |---|---|---|
 | UI | HTML pages + `assets/styles.css` | Flutter (Android, iOS, web) |
-| Logic | Plain JS in `src/assets/` | Dart in the Flutter app; Cloud Functions only if needed |
+| Logic | Plain JS in `src/assets/` | Dart in the Flutter app. No Cloud Functions in the MVP |
 | Auth | Mock, one seeded account | Firebase Authentication |
-| Data | `localStorage` per browser | Cloud Firestore |
+| Data | localStorage per browser | Cloud Firestore |
 | Hosting | Open the files locally | Firebase Hosting (web build) |
 
-## 2 · Components
+## 2 · Architecture map
+
+Every box names the requirement it serves. A box with no requirement would not be here.
+
+### Built today (prototype)
 
 ```
- Pages (HTML)                    Modules (src/assets/)              Browser storage
- index.html          ──────────► auth.js        sign-in, session ─► caddie.users, caddie.session
- club-setup.html     ──────────► profile.js     handicap, clubs  ─► caddie.profile.<email>
+ Pages (HTML)                 Modules (src/assets/)           Browser storage
+ ────────────                 ─────────────────────           ───────────────
+ index.html          ───────► auth.js       sign-in, session ─► caddie.users, caddie.session
+ club-setup.html     ───────► profile.js    handicap, clubs  ─► caddie.profile.<email>
  edit-clubs.html
  dashboard.html
- start-round.html   ──────────► rounds.js       course search,   ─► caddie.round.<email>
- round.html                                     active round
- recommend.html     ──────────► recommend.js    club pick (pure function over saved clubs)
- short-game.html    ──────────► shortgame.js    approach pick (fixed geometry)
- putting.html       ──────────► putting.js      line and speed (synthetic slope)
- enter-score.html                               (placeholder, US08 not built)
+ start-round.html    ───────► rounds.js     course search,   ─► caddie.round.<email>
+ round.html                                 active round
+ recommend.html      ───────► recommend.js  club pick (pure function over saved clubs)
+ short-game.html     ───────► shortgame.js  approach pick (fixed geometry)
+ enter-score.html                           placeholder, US08 not built
+ putting.html        ───────► putting.js    outside the MVP slice (US06, Should)
 ```
 
-Rules the code already follows, and the target should keep:
+### Target (MVP slice)
 
-- **Pages call modules, never storage directly.** Replacing a module replaces the backend with no page changes.
-- **Everything is keyed by signed-in email.** Pages that save data call `requireSession()` on load and redirect to `index.html` when signed out (US01).
-- **Recommendation logic is pure.** `recommendClub(clubs, distance, lie)` takes the golfer's own saved clubs and returns a club and a reason. It cannot suggest a club the golfer does not own (US04 negative AC).
+```
+  FLUTTER APP  (Android / iOS / web, one codebase)                    FIREBASE
+ ┌──────────────────────────────────────────────────────────┐    ┌──────────────────────┐
+ │ Screens              Logic                               │    │                      │
+ │ sign-in       ─────► AuthService ────────────────────────┼───►│ Authentication       │
+ │ club setup    ─────► ProfileRepo ──┐                     │    │                      │
+ │ start round   ─────► RoundRepo   ──┼─► Firestore ◄───────┼───►│ Cloud Firestore      │
+ │ enter score   ─────► ScoreRepo   ──┘   local cache       │    │  + security rules    │
+ │ recommend     ─────► recommendClub()   (works offline)   │    │                      │
+ │ short game    ─────► shortGameApproach()                 │    └──────────────────────┘
+ └──────────────────────────────────────────────────────────┘    ┌──────────────────────┐
+   recommendClub and shortGameApproach are pure Dart.            │ Hosting (web build)  │
+   No network call in the recommendation path.                   └──────────────────────┘
+```
+
+### What each box is for
+
+| Component | Requirement it serves |
+|---|---|
+| Screens, shared layout | Phone-first at 375 px (PRD §5); empty and error states on every screen (PRD §5) |
+| AuthService + Firebase Authentication | US01 sign-in gate; passwords never stored by the app (PRD §7) |
+| ProfileRepo (handicap, clubs) | US02; club distances are the source of truth (PRD §5) |
+| RoundRepo + `courses` catalog | US03 start a round and pick a course |
+| ScoreRepo | US08 record score; closes the round loop (G4); data survives restarts (PRD §5) |
+| `recommendClub()` | US04; under 10 seconds and no internet needed (PRD §5); lie changes the answer (PRD §5) |
+| `shortGameApproach()` | US05; lie changes the answer (PRD §5) |
+| Firestore + offline persistence | Data survives restarts; core recommendations work out of cell service (PRD §5) |
+| Firestore security rules | A golfer can only read and write their own data (US01, PRD §7) |
+| Firebase Hosting | Live URL by Dec 11 (PRD §9) |
+| Firebase emulators | Runs from the repo (PRD §5) |
+
+Rules the prototype already follows, and the target keeps:
+
+- Pages call modules, never storage directly. Replacing a module replaces the backend with no page changes.
+- Everything is keyed by the signed-in user. Pages that save data check for a session on load and redirect to sign-in when signed out (US01).
+- Recommendation logic is pure. `recommendClub(clubs, distance, lie)` takes the golfer's own saved clubs and returns a club and a reason. It cannot suggest a club the golfer does not own (US04 negative AC).
+
+**Outside the slice, so not on the target map:** putting (US06, Should), match mode (US07), shot learning (US09), public summary (US10). `putting.js` stays in the prototype only because it was built. It is not ported until the Must stories work.
 
 ## 3 · Data model
 
-Matches PRD §7, with the single-distance change from the decision record.
+Matches PRD §7, with the single-distance change from `decisions/club-distance-single-value.md`.
 
 | Thing | Fields today | Stored in |
 |---|---|---|
 | Golfer | email, password (plain in the mock) | `caddie.users` |
 | Session | email | `caddie.session` |
-| Profile | `handicap` (signed number, one decimal, negative = plus handicap), `clubs[]` | `caddie.profile.<email>` |
-| Club | `name`, `distance` (single carry yardage) | inside Profile |
-| Round | `courseId`, `currentHole`, `startedAt` | `caddie.round.<email>` |
-| Course | `id`, `name`, `holes`, `par`, `slope` | seed catalog in `rounds.js` (8 courses) |
-| Score | round, hole, strokes | **not built** (US08) |
+| Profile | handicap (signed number, one decimal, negative = plus handicap), clubs[] | `caddie.profile.<email>` |
+| Club | name, distance (single carry yardage) | inside Profile |
+| Round | courseId, currentHole, startedAt | `caddie.round.<email>` |
+| Course | id, name, holes, par, slope | seed catalog in `rounds.js` (8 courses) |
+| Score | round, hole, strokes | not built (US08) |
 | Recommendation | computed, never stored | n/a |
 
 Target Firestore shape:
 
 ```
-users/{uid}                     handicap
-users/{uid}/clubs/{clubName}    distance
-users/{uid}/rounds/{roundId}    courseId, startHole, startedAt
-users/{uid}/rounds/{roundId}/scores/{hole}    strokes
-courses/{courseId}              name, holes, par, slope   (read-only to clients)
+users/{uid}                                    handicap
+users/{uid}/clubs/{clubName}                   distance
+users/{uid}/rounds/{roundId}                   courseId, startHole, startedAt
+users/{uid}/rounds/{roundId}/scores/{hole}     strokes
+courses/{courseId}                             name, holes, par, slope   (read-only to clients)
 ```
 
-Firestore security rules limit `users/{uid}/**` to that signed-in user. Passwords are never stored by the app; Firebase Authentication holds the hash (PRD §7).
+Security rules limit `users/{uid}/**` to that signed-in user. Firebase Authentication holds the password hash; the app never sees it (PRD §7).
 
-## 4 · How each recommendation works
+## 4 · Walking two stories across the map
 
-- **Club (US04).** Divide the distance to the pin by a lie factor (fairway 1.0, rough 1.1, sand 0.87), then pick the saved club whose distance is closest. The reason string is shown with the result. The golfer can override from their bag.
-- **Short game (US05).** Ball position is mapped onto a fixed green geometry to get distance and lie, then to a tier: chip, pitch and run, or pitch.
-- **Putting (US06).** Line and speed come from a slope that is seeded by a hash of course and hole. It is synthetic, not real elevation data.
+**US04, request a club (target).** The golfer is signed in and has been online at least once on this device.
 
-## 5 · Constraints from the PRD, and how the architecture meets them
+1. Golfer opens the recommend screen. Flutter reads `users/{uid}/clubs` from the Firestore local cache. No network is needed.
+2. Golfer enters distance to the pin and picks a lie (fairway, rough, sand).
+3. The screen calls `recommendClub(clubs, distance, lie)`, a pure Dart function on the device.
+4. The function returns a club from the golfer's own bag plus a reason string, and the screen shows both.
+5. Golfer accepts or overrides from their bag. The override is not stored (recommendations are computed, not stored).
+
+No hop leaves the phone, which is how the recommendation meets the 10-second and offline constraints.
+
+**US08, record a score (target).**
+
+1. Golfer enters strokes on the score screen and taps Save.
+2. ScoreRepo writes `users/{uid}/rounds/{roundId}/scores/{hole}` to Firestore. The write lands in the local cache immediately.
+3. If there is signal, Firestore syncs it. If not, the write is queued and syncs when signal returns.
+4. The app advances to the next hole without waiting for the sync.
+
+This is the hop most likely to fail on a course with weak signal, so it is the first thing to test offline.
+
+## 5 · How each recommendation works
+
+**Club (US04).** Divide the distance to the pin by a lie factor (fairway 1.0, rough 1.1, sand 0.87), then pick the saved club whose distance is closest. The reason string is shown with the result. The golfer can override from their bag.
+
+**Short game (US05).** Ball position is mapped onto a fixed green geometry to get distance and lie, then to a tier: chip, pitch and run, or pitch.
+
+Both use placeholder values (lie factors, green geometry). Output is illustrative until tuned against real golfers.
+
+## 6 · Constraints from the PRD, and how the architecture meets them
 
 | Constraint (PRD §5) | Today | Target |
 |---|---|---|
 | Phone-first, 375 px | Shared `styles.css`, mobile layout | Flutter responsive layout |
 | Recommendations under 10 s | Local computation, instant | Compute on device in Dart. No network call in the recommendation path |
-| Works without internet | Yes, everything is local | Firestore offline persistence. Recommendation logic runs on device |
-| Data survives restarts | `localStorage` | Firestore |
-| Runs from the repo | Open `src/index.html` | `flutter run -d chrome` plus Firebase emulators |
+| Works without internet | Yes, everything is local | Firestore offline persistence (enabled explicitly for web, which does not turn it on by default). Recommendation logic runs on device. Needs one online session per device first to cache the clubs |
+| Data survives restarts | localStorage | Firestore |
+| Runs from the repo | Open `src/index.html` | `flutter run -d chrome` plus Firebase emulators. Needs the Flutter SDK and Firebase CLI installed, so the ten-minute README target is at risk (§8) |
 | Empty and error states | Present on each page | Port with each screen |
 
-## 6 · Decisions
+## 7 · Decisions
 
-| Decision | Choice | Alternative considered | Why |
-|---|---|---|---|
-| Front end | Flutter | Plain web, React | One codebase for phone and web. A golfer uses this on a phone |
-| Back end | Firebase | Own server (FastAPI, Django) | No server to build or host. Auth, database, and hosting come together |
-| Where recommendation logic runs | On device | Cloud Function | Needs to work offline and return in under 10 s |
-| Prototype storage | `localStorage` behind modules | Mock server | Fastest way to prove the screens. Modules mark the seam for the swap |
-| Club distance | Single yardage | Min–max range | See decisions/club-distance-single-value.md |
+| Decision | Choice | Alternative considered | Why | What it costs |
+|---|---|---|---|---|
+| Front end | Flutter | Plain web, React | One codebase for phone and web. A golfer uses this on a phone | The HTML pages cannot be reused. Dart and Flutter are a learning curve on a five-week clock. Android builds are not set up yet |
+| Back end | Firebase | Own server (FastAPI, Django) | No server to build or host. Auth, database, and hosting come together | Vendor lock-in. Firestore is a document store, so queries across rounds (US08 stats) are less flexible than SQL |
+| Where recommendation logic runs | On device | Cloud Function | Must work offline and return in under 10 s | The rules ship inside the app. Changing them means a new release, not a server edit |
+| Prototype storage | localStorage behind modules | Mock server | Fastest way to prove the screens. Modules mark the seam for the swap | Data is per browser and lost if the browser is cleared |
+| Club distance | Single yardage | Min–max range | See `decisions/club-distance-single-value.md` | Gives up the range the PRD and interviews describe, so the "outside the golfer's range" wording in US04 needs rewording (§9) |
+| Course data | Small seeded catalog in Firestore `courses/`, plus free-text "course not found" | Real course API or database | PRD §8 fallback. Course-specific data is not needed for US04 or US05 | US03 is demo-grade beyond the seeded courses |
+| Distance to pin | Manual yardage entry | GPS | Keeps the recommendation path offline and free of permissions and accuracy problems | PRD §6 step 4 describes GPS. The golfer types a number from their rangefinder instead |
 
-## 7 · Risks
+**Tripwire on the Flutter port.** Flutter is the target, but CP-M4 (Nov 22) needs all six MVP stories working with tests, and a half-finished port cannot deliver that. So the check comes earlier. By **Sun Nov 1**, the Flutter app must have sign-in, club setup, and one working club recommendation running against the Firebase emulators. If it does not, I stop the port, finish US08 and the remaining MVP work in the web prototype, and ship that on Firebase Hosting. Flutter then becomes the later target. The other reasons to switch are in `decisions/stack-flutter-firebase.md`. A switch gets a new decision record, not a silent change.
 
-- **Prototype is not the target.** The HTML pages cannot be reused in Flutter, only the logic and the rules. Mitigation: keep logic in small pure functions so porting is translation, not redesign.
-- **Mock auth stores plain passwords.** Fine for a demo account. Must not ship. Mitigation: Firebase Authentication replaces it before any live URL.
-- **Stack is not final.** The Android toolchain is not installed, so only web builds work today.
-- **Synthetic course data.** Slope and green geometry are placeholders, so putting and short-game output is illustrative, not accurate.
-- **Time.** CP-M4 is Nov 22 and the live URL is due Dec 11. A rewrite in Flutter competes with finishing the MVP stories.
+## 8 · Risks
 
-## 8 · Open questions
+- **Prototype is not the target.** Only the logic and the rules carry over, not the HTML. Mitigation: keep logic in small pure functions so porting is translation, not redesign.
+- **Time.** CP-M4 is Nov 22 and the live URL is due Dec 11. A port competes with finishing US08 and testing. Mitigation: the Nov 1 tripwire in §7.
+- **Mock auth stores plain passwords.** Fine for a demo account, must not ship. Mitigation: Firebase Authentication replaces it before any live URL.
+- **Offline is not free.** Sign-in needs a network the first time, and a new device has no cached clubs until it has been online once. Firestore web persistence has to be switched on. Mitigation: test US04 and US08 with the network off before CP-M4.
+- **Setup time.** The Flutter SDK and Firebase CLI may break the PRD's ten-minute "runs from the repo" target. Mitigation: the README lists exact versions and commands, and I time a clean setup.
+- **Android toolchain not installed.** Only web builds work today. Without a phone target, Flutter's main advantage over plain web shrinks.
+- **Synthetic data.** Short-game geometry and lie factors are placeholders, so output is illustrative, not accurate.
+
+## 9 · Open questions and PRD changes needed
+
+Resolved by this document:
+
+| Question | Answer |
+|---|---|
+| Rewrite in Flutter, or ship the web prototype? | Flutter, with the Nov 1 tripwire (§7) |
+| Which story closes the MVP loop first? | US08, scores. It is in the MVP slice and G4 needs it, so it comes before any Should |
+| Course list or free text (PRD §8)? | Small seeded list plus free-text fallback |
+| Club or shot (PRD §8)? | Club only for MVP |
+| Putting in MVP or Should (PRD §8)? | Should. No real elevation data, so it stays off the map |
+| GPS and elevation? | Manual input for MVP. GPS is not in the slice |
+
+Still open:
 
 | Question | Why it matters | Resolve by |
 |---|---|---|
-| Rewrite in Flutter, or ship the web prototype on Firebase Hosting? | Decides whether the remaining MVP time goes to features or a port | Before CP-M4 |
-| Where does a real course database come from (PRD §8)? | Today's 8-course seed is not enough for US03 beyond a demo | CP-M3 |
-| Real GPS and elevation, or keep manual input and synthetic data? | Affects US04 (distance to pin) and US06 | Before the live URL |
-| Which story closes the MVP loop first, US08 scores? | `enter-score.html` is a placeholder | Next build step |
+| Where does a real course database come from? | The seeded courses are not enough for US03 beyond a demo | After MVP |
+| How precise should lie selection be (PRD §8)? | Affects recommendation accuracy | Before Lab 5, test with one golfer |
+
+The PRD and backlog still say these, and each needs a change-log line or decision record to match this document:
+
+- Club distance is a min–max range (PRD §5, §6, §7; US04 negative AC). The build uses a single yardage.
+- Handicap is a whole number (PRD §6). The build stores a signed number with one decimal.
+- Distance to pin comes from GPS (PRD §6 step 4). The build uses manual entry.
 
 ## Change log
 
 | Date | Change | Why |
 |---|---|---|
 | 2026-10-09 | v0.1 draft | CP-M3 |
+| 2026-10-16 | v0.2: added requirement for every box, target map, two traced stories, costs per decision, Nov 1 tripwire; moved putting off the map; resolved open questions; listed PRD mismatches | Stack decision record, review against the CP-M3 rubric |
