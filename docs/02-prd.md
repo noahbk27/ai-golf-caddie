@@ -1,6 +1,6 @@
 # Product Requirements Document — CP-M2
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.0, 2026-09-27 · **Status.** Living — revised as the build teaches us things.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.1, 2026-10-22 · **Status.** Living — revised as the build teaches us things.
 
 **Inputs.** 01-concept-brief.md · research/interview-01.md, research/interview-02.md · backlog.md (stories US01–US10, MoSCoW, MVP slice).
 
@@ -62,8 +62,9 @@ The MVP slice — build these, in this order, and nothing else until they all wo
 | US04 | Request a club recommendation | The core of the product. G1 and G2 live here. |
 | US05 | Short game guidance | The second most-cited pain point (I1-#2, I1-#3). G4 lives here. |
 | US08 | Record score and track statistics | Closes the loop. Data for future learning (US09). |
+| US06 | Putting guidance with slope and line | Moved from Should to Must — see `decisions/putting-promoted-to-must.md`. |
 
-Should — after the slice is demonstrable end to end, in this order: US06 (putting guidance), US07 (competitive match mode).
+Should — after the slice is demonstrable end to end: US07 (competitive match mode).
 
 Could: US09 (shot learning), US10 (public read-only summary). Built only if the Shoulds are done and tested.
 
@@ -97,10 +98,11 @@ Acceptance criteria are the ones in the backlog, verbatim. The agent builds from
 3. **Start round.** Select course by name (search). App defaults to hole 1, but golfer can change it. (US03)
 4. **Request club recommendation.** On hole 1, golfer taps "Recommend club". App uses GPS to detect distance to pin and lie and shows it on screen. App suggests a club from their bag with reasoning (e.g., "6 Iron — 155 yds mid-range for fairway"). Golfer can override and choose a different club. (US04)
 5. **Short game guidance.** Within 30 yards, golfer taps "Short game", sees bird's-eye map, marks ball position, sees recommended approach (chip, pitch, pitch-and-run) based on lie and distance. (US05)
-6. **Record score.** After finishing hole, golfer enters strokes and taps Save. App advances to next hole. (US08)
-7. **Repeat steps 4–6** for every hole in the round.
+6. **Putting guidance.** On the green, golfer taps "Read the green", sees a bird's-eye view with slope arrows, marks ball position, sees the putting line and a soft/medium/firm speed call. (US06)
+7. **Record score.** After finishing hole, golfer enters strokes and taps Save. App advances to next hole. (US08)
+8. **Repeat steps 4–7** for every hole in the round.
 
-Wireframes for steps 4, 5, and 6 land in docs/design/wireframes/ by Lab 6.
+Wireframes for steps 4, 5, 6, and 7 land in docs/design/wireframes/ by Lab 6.
 
 ## 7 · What the product must remember
 
@@ -125,13 +127,14 @@ Later stories add: Round.opponent_score (US07), Round.learning_history (US09). N
 | How precise does lie selection need to be (fairway/rough/sand) or should it be more fine-grained (deep rough, hardpan, etc.)? | Affects recommendation accuracy. Too many options paralyzes the golfer; too few misses the situation. Current lean: three categories (fairway, rough, sand). | Before Lab 5. Test with one golfer. |
 | Should the app suggest a *club* or a *shot*? (E.g., "7 Iron" vs. "3/4 swing with a 6 Iron"?) | Current design suggests a club. Suggesting a shot (with swing length) is more precise but requires more input. | CP-M3. Lean: club only for MVP. |
 | When a golfer enters a club distance range, how do we know it's honest? | Garbage in, garbage out. If they say "7 Iron: 200–220 yards" when it's actually 150–165, recommendations will be wrong. | After MVP. Suggest a validation round where the golfer records actual distances, or offer a PGA table as a baseline. |
-| Should "putting guidance" (US06) be in MVP or Should? | Both interviews mentioned putting as hard (I1-#5), but it requires elevation data and GPS accuracy. Current lean: Should. | CP-M3 — confirm data availability. If elevation data is trivial to integrate, move to MVP. |
+
+**Resolved:** should putting guidance (US06) be in MVP or Should? Moved to Must on 2026-10-22 — see `decisions/putting-promoted-to-must.md`. The elevation-data concern that kept it in Should is handled with a deterministic placeholder slope (per-hole, not real contour data), the same kind of stand-in already used for lie factors and short-game geometry.
 
 ## 9 · What "done" means
 
 *Decides: what is being handed in, when?*
 
-**CP-M4 (Sun Nov 22).** The six MVP stories work end to end from a fresh clone, every MVP acceptance criterion has a test or a written reason it doesn't, the suite has been shown to go red when a covered path is broken, and docs/test-plan.md says which is which.
+**CP-M4 (Sun Nov 22).** The seven MVP stories work end to end from a fresh clone, every MVP acceptance criterion has a test or a written reason it doesn't, the suite has been shown to go red when a covered path is broken, and docs/test-plan.md says which is which.
 
 **CP + DD (Fri Dec 11).** The same, deployed at a live URL, with a 5–8 minute recording that walks §6 start to finish on the live site, and a written defense that names what was cut (§3) and why.
 
@@ -142,3 +145,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-09-27 | v1.0 — first complete draft after Workshop 2 peer review | CP-M2 |
+| 2026-10-22 | v1.1 — moved US06 (putting) from Should into the MVP slice; added it to §4 and §6; resolved the §8 open question on putting; MVP story count is now seven | `decisions/putting-promoted-to-must.md` |

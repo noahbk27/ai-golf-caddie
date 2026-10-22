@@ -1,10 +1,10 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.2, 2026-10-16 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.3, 2026-10-22 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
-The PRD deliberately left language, framework, database, and host open (PRD §5). This document makes those choices, says what each one costs, and covers only the MVP slice (US01–US05, US08). Everything in the PRD's Won't column stays off the map.
+The PRD deliberately left language, framework, database, and host open (PRD §5). This document makes those choices, says what each one costs, and covers only the MVP slice (US01–US06, US08). Everything in the PRD's Won't column stays off the map.
 
 ## 1 · Where things stand
 
@@ -38,7 +38,7 @@ Every box names the requirement it serves. A box with no requirement would not b
  recommend.html      ───────► recommend.js  club pick (pure function over saved clubs)
  short-game.html     ───────► shortgame.js  approach pick (fixed geometry)
  enter-score.html                           placeholder, US08 not built
- putting.html        ───────► putting.js    outside the MVP slice (US06, Should)
+ putting.html        ───────► putting.js    slope, line, speed (US06, Must)
 ```
 
 ### Target (MVP slice)
@@ -53,9 +53,10 @@ Every box names the requirement it serves. A box with no requirement would not b
  │ enter score   ─────► ScoreRepo   ──┘   local cache       │    │  + security rules    │
  │ recommend     ─────► recommendClub()   (works offline)   │    │                      │
  │ short game    ─────► shortGameApproach()                 │    └──────────────────────┘
- └──────────────────────────────────────────────────────────┘    ┌──────────────────────┐
-   recommendClub and shortGameApproach are pure Dart.            │ Hosting (web build)  │
-   No network call in the recommendation path.                   └──────────────────────┘
+ │ putting       ─────► puttingGuidance()                   │    ┌──────────────────────┐
+ └──────────────────────────────────────────────────────────┘    │ Hosting (web build)  │
+   recommendClub, shortGameApproach, and puttingGuidance are      └──────────────────────┘
+   pure Dart. No network call in the recommendation path.
 ```
 
 ### What each box is for
@@ -69,6 +70,7 @@ Every box names the requirement it serves. A box with no requirement would not b
 | ScoreRepo | US08 record score; closes the round loop (G4); data survives restarts (PRD §5) |
 | `recommendClub()` | US04; under 10 seconds and no internet needed (PRD §5); lie changes the answer (PRD §5) |
 | `shortGameApproach()` | US05; lie changes the answer (PRD §5) |
+| `puttingGuidance()` | US06; bird's-eye green, tap-to-mark ball, slope arrows, a putting line that aims opposite the break, and a soft/medium/firm speed call |
 | Firestore + offline persistence | Data survives restarts; core recommendations work out of cell service (PRD §5) |
 | Firestore security rules | A golfer can only read and write their own data (US01, PRD §7) |
 | Firebase Hosting | Live URL by Dec 11 (PRD §9) |
@@ -80,7 +82,9 @@ Rules the prototype already follows, and the target keeps:
 - Everything is keyed by the signed-in user. Pages that save data check for a session on load and redirect to sign-in when signed out (US01).
 - Recommendation logic is pure. `recommendClub(clubs, distance, lie)` takes the golfer's own saved clubs and returns a club and a reason. It cannot suggest a club the golfer does not own (US04 negative AC).
 
-**Outside the slice, so not on the target map:** putting (US06, Should), match mode (US07), shot learning (US09), public summary (US10). `putting.js` stays in the prototype only because it was built. It is not ported until the Must stories work.
+**Putting (US06) moved from Should to Must on 2026-10-22** — see `decisions/putting-promoted-to-must.md`. It is on the target map above like the other Must stories now, not held back for a later port.
+
+**Outside the slice, so not on the target map:** match mode (US07), shot learning (US09), public summary (US10).
 
 ## 3 · Data model
 
@@ -96,6 +100,7 @@ Matches PRD §7, with the single-distance change from `decisions/club-distance-s
 | Course | id, name, holes, par, slope | seed catalog in `rounds.js` (8 courses) |
 | Score | round, hole, strokes | not built (US08) |
 | Recommendation | computed, never stored | n/a |
+| Putting guidance | computed from a per-hole slope seed, never stored | n/a |
 
 Target Firestore shape:
 
@@ -136,7 +141,9 @@ This is the hop most likely to fail on a course with weak signal, so it is the f
 
 **Short game (US05).** Ball position is mapped onto a fixed green geometry to get distance and lie, then to a tier: chip, pitch and run, or pitch.
 
-Both use placeholder values (lie factors, green geometry). Output is illustrative until tuned against real golfers.
+**Putting (US06).** Slope direction and severity come from a hash of course + hole, not real contour data — the same hole reads the same way every time rather than re-rolling on each visit. The putting line bows opposite the break (aim high, let the slope bring it back), and speed (soft/medium/firm) is picked from distance adjusted for whether the putt plays uphill or downhill along that slope.
+
+All three use placeholder values (lie factors, green geometry, slope seed). Output is illustrative until tuned against real golfers.
 
 ## 6 · Constraints from the PRD, and how the architecture meets them
 
@@ -161,8 +168,6 @@ Both use placeholder values (lie factors, green geometry). Output is illustrativ
 | Course data | Small seeded catalog in Firestore `courses/`, plus free-text "course not found" | Real course API or database | PRD §8 fallback. Course-specific data is not needed for US04 or US05 | US03 is demo-grade beyond the seeded courses |
 | Distance to pin | Manual yardage entry | GPS | Keeps the recommendation path offline and free of permissions and accuracy problems | PRD §6 step 4 describes GPS. The golfer types a number from their rangefinder instead |
 
-**Tripwire on the Flutter port.** Flutter is the target, but CP-M4 (Nov 22) needs all six MVP stories working with tests, and a half-finished port cannot deliver that. So the check comes earlier. By **Sun Nov 1**, the Flutter app must have sign-in, club setup, and one working club recommendation running against the Firebase emulators. If it does not, I stop the port, finish US08 and the remaining MVP work in the web prototype, and ship that on Firebase Hosting. Flutter then becomes the later target. The other reasons to switch are in `decisions/stack-flutter-firebase.md`. A switch gets a new decision record, not a silent change.
-
 ## 8 · Risks
 
 - **Prototype is not the target.** Only the logic and the rules carry over, not the HTML. Mitigation: keep logic in small pure functions so porting is translation, not redesign.
@@ -171,7 +176,7 @@ Both use placeholder values (lie factors, green geometry). Output is illustrativ
 - **Offline is not free.** Sign-in needs a network the first time, and a new device has no cached clubs until it has been online once. Firestore web persistence has to be switched on. Mitigation: test US04 and US08 with the network off before CP-M4.
 - **Setup time.** The Flutter SDK and Firebase CLI may break the PRD's ten-minute "runs from the repo" target. Mitigation: the README lists exact versions and commands, and I time a clean setup.
 - **Android toolchain not installed.** Only web builds work today. Without a phone target, Flutter's main advantage over plain web shrinks.
-- **Synthetic data.** Short-game geometry and lie factors are placeholders, so output is illustrative, not accurate.
+- **Synthetic data.** Short-game geometry, lie factors, and putting slope data are placeholders, so output is illustrative, not accurate. This matters more now that putting is Must, not an extra.
 
 ## 9 · Open questions and PRD changes needed
 
@@ -183,7 +188,7 @@ Resolved by this document:
 | Which story closes the MVP loop first? | US08, scores. It is in the MVP slice and G4 needs it, so it comes before any Should |
 | Course list or free text (PRD §8)? | Small seeded list plus free-text fallback |
 | Club or shot (PRD §8)? | Club only for MVP |
-| Putting in MVP or Should (PRD §8)? | Should. No real elevation data, so it stays off the map |
+| Putting in MVP or Should (PRD §8)? | **Superseded 2026-10-22:** moved to Must — see `decisions/putting-promoted-to-must.md`. The elevation-data gap is covered by the same kind of placeholder already used for lie factors. |
 | GPS and elevation? | Manual input for MVP. GPS is not in the slice |
 
 Still open:
@@ -205,3 +210,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 |---|---|---|
 | 2026-10-09 | v0.1 draft | CP-M3 |
 | 2026-10-16 | v0.2: added requirement for every box, target map, two traced stories, costs per decision, Nov 1 tripwire; moved putting off the map; resolved open questions; listed PRD mismatches | Stack decision record, review against the CP-M3 rubric |
+| 2026-10-22 | v0.3: moved putting (US06) from Should to Must — added it to the target architecture map, the box table, the data model, and §5's algorithm list; MVP slice is now seven stories, not six | `decisions/putting-promoted-to-must.md` |

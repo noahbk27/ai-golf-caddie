@@ -19,8 +19,8 @@ Read these before changing anything. If a request contradicts them, say so rathe
 | `docs/backlog.md` | Stories US01–US10 with acceptance criteria (AC) |
 | `docs/decisions/` | One file per decision that could have gone the other way |
 
-**MVP slice, in order, and nothing else until all work:** US01 sign-in, US02 handicap and clubs, US03 start round and pick course, US04 club recommendation, US05 short game, US08 record score.
-Should: US06 putting, US07 match mode. Could: US09 shot learning, US10 public summary.
+**MVP slice, in order, and nothing else until all work:** US01 sign-in, US02 handicap and clubs, US03 start round and pick course, US04 club recommendation, US05 short game, US08 record score, US06 putting
+Should: US07 match mode. Could: US09 shot learning, US10 public summary.
 **Won't:** swing coaching, hole-by-hole strategy guides, real-time multiplayer, fitness tracking, integrations, voice, pro-tour comparison.
 
 ## Where the build and the PRD disagree (the build wins until the docs are updated)
@@ -48,7 +48,6 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 - **Phone-first:** every MVP screen works at 375 px with no horizontal scrolling.
 - **Every screen has an empty state** ("Start a round first") **and every form has a defined error message**, as listed per story in the backlog.
 - **Firestore web offline persistence must be enabled explicitly** (off by default on web). A new device needs one online session to cache clubs.
-- **Putting (US06) is outside the slice.** `putting.js` exists only because it was built. Don't port it or extend it until the six MVP stories work.
 
 ## Conventions
 

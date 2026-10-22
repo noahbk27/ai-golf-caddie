@@ -170,24 +170,25 @@
 
 | Must | Should | Could | Won't (and why) |
 | --- | --- | --- | --- |
-| US01 sign in | US06 putting guidance | US09 shot learning | In-app payment processing. Neither organizer wanted it (out of scope for MVP). |
-| US02 club setup | US07 competitive mode | US10 public link | Live scoring broadcast. No evidence of demand; group chat already handles this. |
+| US01 sign in | US07 competitive mode | US09 shot learning | In-app payment processing. Neither organizer wanted it (out of scope for MVP). |
+| US02 club setup | | US10 public link | Live scoring broadcast. No evidence of demand; group chat already handles this. |
 | US03 start round | | | Notifications (email/SMS). Group chat does it; not a blocker. |
 | US04 club recommendation | | | Voice commands or hands-free interaction. Feasible but not essential for MVP. |
 | US05 short game guidance | | | Wearable integration. Nice-to-have; not required for core experience. |
 | US08 score entry | | | |
+| US06 putting guidance | | | |
 
 ### Why Should isn't Must
 
-US06 (putting) is the most technically complex but is a "nice-to-have" — the MVP works without it. US07 (competitive mode) is valuable but the core decision-making system (US04–US05) is the priority. US09 (learning) requires historical data; the MVP establishes the baseline first.
+**US06 moved from Should to Must on 2026-10-22** — see `decisions/putting-promoted-to-must.md`. US07 (competitive mode) is valuable but the core decision-making system (US04–US06) is the priority. US09 (learning) requires historical data; the MVP establishes the baseline first.
 
 ---
 
 ## MVP slice
 
-**US01 → US02 → US03 → US04 → US05 → US08.**
+**US01 → US02 → US03 → US04 → US05 → US08 → US06.**
 
-Same as the Must column. The demo: sign in, set up handicap and clubs, start a round, request a club recommendation, use short game guidance, enter a score. Nothing in that recording requires "imagine it saves."
+Same as the Must column. The demo: sign in, set up handicap and clubs, start a round, request a club recommendation, use short game guidance, enter a score, and get putting guidance. Nothing in that recording requires "imagine it saves."
 
 
 ---
