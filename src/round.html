@@ -21,23 +21,22 @@
     </div>
 
     <p class="section-hint round-summary" id="round-summary"></p>
+    <p class="section-hint round-summary" id="standing-line" hidden></p>
 
     <a class="continue-btn" href="recommend.html" id="recommend-link">Recommend a club</a>
     <a class="secondary-btn" href="short-game.html" id="short-game-link">Short game, within 30 yards</a>
     <a class="secondary-btn" href="putting.html" id="putting-link">Read the green</a>
 
+    <a class="continue-btn" href="enter-score.html" id="score-link">Enter score</a>
+
     <div class="editor-actions hole-actions">
-      <button type="button" class="cancel-link" id="next-hole">Next hole</button>
       <a class="back-link" href="dashboard.html" id="end-round">End round</a>
     </div>
-
-    <p class="round-done" id="round-done" hidden>
-      That's the last hole. Scoring lands with US08 — for now, here's where the round ends.
-    </p>
   </main>
 
   <script src="assets/auth.js"></script>
   <script src="assets/rounds.js"></script>
+  <script src="assets/scores.js"></script>
   <script>
     const session = requireSession();
     const email = session ? session.email : null;
@@ -47,8 +46,7 @@
     const holeNumber = document.getElementById('hole-number');
     const courseName = document.getElementById('course-name');
     const roundSummary = document.getElementById('round-summary');
-    const nextButton = document.getElementById('next-hole');
-    const roundDone = document.getElementById('round-done');
+    const standingLine = document.getElementById('standing-line');
 
     function render() {
       const active = getActiveRound(email);
@@ -61,15 +59,13 @@
       holeNumber.textContent = active.currentHole;
       roundSummary.textContent = `${active.course.holes} holes, par ${active.course.par}, slope ${active.course.slope}.`;
 
-      const atLastHole = active.currentHole >= active.course.holes;
-      nextButton.hidden = atLastHole;
-      roundDone.hidden = !atLastHole;
+      const { holesPlayed, totalStrokes, relativeToPar } = standing(email, active, active.course);
+      if (holesPlayed > 0) {
+        const sign = relativeToPar > 0 ? '+' : '';
+        standingLine.textContent = `${totalStrokes} strokes, ${sign}${relativeToPar} through ${holesPlayed} hole${holesPlayed === 1 ? '' : 's'}.`;
+        standingLine.hidden = false;
+      }
     }
-
-    nextButton.addEventListener('click', () => {
-      advanceHole(email);
-      render();
-    });
 
     document.getElementById('end-round').addEventListener('click', () => {
       endRound(email);
