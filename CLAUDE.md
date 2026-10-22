@@ -1,0 +1,93 @@
+# CLAUDE.md
+
+## What this is
+
+AI Golf Caddie (repo: golf-decision-system) — a phone-first app that tells a recreational golfer which club to hit and what short-game shot to play, based on *their own* club distances, the distance to the pin, and the lie. Decision support, not swing coaching. Capstone for IST300. Author: Noah Kallor.
+
+## Who uses it
+
+A recreational golfer: plays once or twice a week, uses a rangefinder, is not a pro. They pull out a phone between shots, get an answer, and put it away. If it takes more than 10 seconds or needs cell signal, they go back to asking a friend.
+
+## Where the truth lives
+
+Read these before changing anything. If a request contradicts them, say so rather than guessing.
+
+| File | What it decides |
+| --- | --- |
+| `docs/02-prd.md` | Goals, non-goals, MVP slice, constraints (§5), golfer's path (§6) |
+| `docs/03-architecture.md` | Stack, data model, how recommendations work, decisions, Nov 1 tripwire |
+| `docs/backlog.md` | Stories US01–US10 with acceptance criteria (AC) |
+| `docs/decisions/` | One file per decision that could have gone the other way |
+
+**MVP slice, in order, and nothing else until all work:** US01 sign-in, US02 handicap and clubs, US03 start round and pick course, US04 club recommendation, US05 short game, US08 record score.
+Should: US06 putting, US07 match mode. Could: US09 shot learning, US10 public summary.
+**Won't:** swing coaching, hole-by-hole strategy guides, real-time multiplayer, fitness tracking, integrations, voice, pro-tour comparison.
+
+## Where the build and the PRD disagree (the build wins until the docs are updated)
+
+The architecture doc (§9) lists these PRD mismatches. Build to the right-hand column and don't "fix" the code back to the PRD:
+
+| PRD says | Build does |
+| --- | --- |
+| Club carry is a min–max range | Single carry yardage per club (`decisions/club-distance-single-value.md`) |
+| Handicap is a whole number | Signed number, one decimal (negative = plus handicap) |
+| Distance to pin from GPS | Manual yardage entry (keeps recommendations offline) |
+
+If you touch one of these, add a change-log line or decision record. Don't change it silently.
+
+## Rules the code must follow
+
+- **Pages call modules, never storage directly.** Swapping a module swaps the backend with no page changes.
+- **Everything is keyed by the signed-in user.** Pages that save data check for a session on load and redirect to sign-in when signed out.
+- **Recommendation logic is pure.** `recommendClub(clubs, distance, lie)` and `shortGameApproach()` take inputs and return a result. No network, no storage, no globals. This is what keeps them under 10 seconds and offline, and what makes the Dart port a translation.
+- **Never suggest a club the golfer doesn't own.** Their saved distances are the source of truth (US04 negative AC).
+- **Lie changes the answer.** Three lies only: fairway, rough, sand. Current placeholder lie factors: fairway 1.0, rough 1.1, sand 0.87. They're placeholders, so don't present output as accurate.
+- **Recommendations are computed, never stored.** Overrides aren't stored either.
+- **Passwords:** the prototype's mock auth stores plain passwords. That is a demo-only stand-in and must be replaced by Firebase Authentication before any live URL. Never write real passwords into seed data or tests.
+- **Recommendation path has no network call.** Don't add one.
+- **Phone-first:** every MVP screen works at 375 px with no horizontal scrolling.
+- **Every screen has an empty state** ("Start a round first") **and every form has a defined error message**, as listed per story in the backlog.
+- **Firestore web offline persistence must be enabled explicitly** (off by default on web). A new device needs one online session to cache clubs.
+- **Putting (US06) is outside the slice.** `putting.js` exists only because it was built. Don't port it or extend it until the six MVP stories work.
+
+## Conventions
+
+- Commit messages say what was decided, not just what changed. "Update file" is never acceptable.
+- Acceptance criteria come verbatim from `docs/backlog.md`. Tests map to them by story and AC number (e.g. "US04 AC2").
+- Placeholder or synthetic data is labeled as such in code comments and in the UI.
+- Docs are living: when behavior changes, update the doc and its change log in the same commit.
+
+## Instructions for Claude
+
+- Project planning goes on the backlog in `docs/backlog.md`, grouped by user story or feature. New issues and bugs start here.
+- `docs/todo.md` holds items moved from the backlog that we are working on NOW. Finish the todos before starting the next backlog item.
+- We don't write code unless there is a GitHub issue for it.
+- Each todo lands in GitHub as an issue, with the issue number tracing back to the item.
+- Every issue is well-defined enough that a programmer of moderate ability can complete it trivially, and has **Acceptance Criteria** and **Definition of Done** sections a product manager could sign off.
+- Label each issue with its backlog version and story (e.g. `v1.10.0`, `US04`).
+- Do not wander off task. If you find a bug, feature, or enhancement idea while working, add it to the backlog and label it.
+- Code in a dev branch for the issue; when done, merge and push to main.
+- We test the code we write: unit and integration tests. An issue is not done until tests pass, the server runs, and the app runs without error.
+- When you close an issue, review `docs/todo.md` and move completed items into `docs/xchangelog.md`.
+- Start the next issue from main with a clean working directory.
+
+## Running it
+
+<!-- Fill in exact versions and commands as the stack settles. The README must get a stranger running in under ten minutes. -->
+
+| Piece | Install (once) | Start | Test |
+| --- | --- | --- | --- |
+| Prototype (`src/`) | none | open `src/index.html` | TODO: add test command |
+| Flutter app (target) | Flutter SDK, `flutter pub get` | `flutter run -d chrome` | `flutter analyze && flutter test` |
+| Firebase emulators (target) | Firebase CLI, `npm install` | `firebase emulators:start` | TODO: add smoke script |
+
+Gotchas:
+
+- Only web builds work today. The Android toolchain is not set up.
+- Stop what you start: don't leave emulators or servers running when you finish.
+- Never commit `.env` files or service-account keys.
+
+## Open questions (don't resolve these by guessing)
+
+- Where a real course database comes from (after MVP; seeded list of 8 courses plus a free-text "course not found" fallback for now).
+- How fine-grained lie selection should be (before Lab 5, test with one golfer).
