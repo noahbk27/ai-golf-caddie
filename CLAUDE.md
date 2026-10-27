@@ -76,7 +76,7 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 
 | Piece | Install (once) | Start | Test |
 | --- | --- | --- | --- |
-| Prototype (`src/`) | none | open `src/index.html` | TODO: add test command |
+| Prototype (`src/`) | `npm install` (none yet, but run it) | open `src/index.html` | `npm test` (Node's built-in test runner, `node --test`) |
 | Flutter app (target) | Flutter SDK, `flutter pub get` | `flutter run -d chrome` | `flutter analyze && flutter test` |
 | Firebase emulators (target) | Firebase CLI, `npm install` | `firebase emulators:start` | TODO: add smoke script |
 

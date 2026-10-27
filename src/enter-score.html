@@ -13,16 +13,113 @@
       <button class="signout" id="signout">Sign out</button>
     </div>
 
-    <h1>Enter score</h1>
-    <p class="lede">Scoring lands with US08. This page only proves it's behind sign-in.</p>
+    <div id="score-form">
+      <div class="hole-display">
+        <p class="hole-label">Hole</p>
+        <p class="hole-number" id="hole-number"></p>
+      </div>
+      <p class="section-hint round-summary" id="par-line"></p>
 
-    <a class="back-link" href="dashboard.html">Back to dashboard</a>
+      <div class="field" id="score-field">
+        <label for="strokes">Your score</label>
+        <input type="number" id="strokes" inputmode="numeric" placeholder="4" />
+      </div>
+
+      <p class="error-message" id="score-error" role="alert"></p>
+
+      <button type="button" class="continue-btn" id="save-score">Save</button>
+    </div>
+
+    <div id="round-complete" hidden>
+      <div class="result-display">
+        <p class="result-label">Round complete</p>
+        <p class="result-name" id="final-strokes"></p>
+        <p class="result-reason" id="final-standing"></p>
+      </div>
+      <button type="button" class="continue-btn" id="finish-round">End round</button>
+    </div>
+
+    <a class="back-link" href="round.html">Back to the hole</a>
   </main>
 
   <script src="assets/auth.js"></script>
+  <script src="assets/rounds.js"></script>
+  <script src="assets/scores.js"></script>
   <script>
-    requireSession();
+    const session = requireSession();
+    const email = session ? session.email : null;
     document.getElementById('signout').addEventListener('click', signOut);
+
+    const active = email ? getActiveRound(email) : null;
+    if (email && !active) {
+      window.location.href = 'start-round.html';
+    }
+
+    const holeNumber = document.getElementById('hole-number');
+    const parLine = document.getElementById('par-line');
+    const strokesInput = document.getElementById('strokes');
+    const scoreField = document.getElementById('score-field');
+    const scoreError = document.getElementById('score-error');
+    const scoreForm = document.getElementById('score-form');
+    const roundComplete = document.getElementById('round-complete');
+
+    function showError(message) {
+      scoreError.textContent = message;
+      scoreError.classList.add('visible');
+      scoreField.classList.add('has-error');
+    }
+
+    function clearError() {
+      scoreError.textContent = '';
+      scoreError.classList.remove('visible');
+      scoreField.classList.remove('has-error');
+    }
+
+    function render() {
+      if (!active) return;
+
+      holeNumber.textContent = active.currentHole;
+      // Per-hole par isn't tracked yet (the catalog only has an overall
+      // par for the course), so this shows the course par as context,
+      // not a true per-hole number — see scores.js's standing() comment.
+      parLine.textContent = `${active.course.name} — par ${active.course.par} overall.`;
+
+      const existing = getScore(email, active, active.currentHole);
+      if (existing !== null) strokesInput.value = existing;
+      strokesInput.focus();
+    }
+
+    document.getElementById('save-score').addEventListener('click', () => {
+      clearError();
+
+      const result = saveScore(email, active, active.currentHole, strokesInput.value);
+      if (!result.ok) {
+        showError(result.message);
+        return;
+      }
+
+      const atLastHole = active.currentHole >= active.course.holes;
+
+      if (atLastHole) {
+        const { totalStrokes, relativeToPar } = standing(email, active, active.course);
+        const sign = relativeToPar > 0 ? '+' : '';
+        document.getElementById('final-strokes').textContent = `${totalStrokes} strokes`;
+        document.getElementById('final-standing').textContent =
+          `${sign}${relativeToPar} relative to par through ${active.course.holes} holes.`;
+        scoreForm.hidden = true;
+        roundComplete.hidden = false;
+      } else {
+        advanceHole(email);
+        window.location.href = 'round.html';
+      }
+    });
+
+    document.getElementById('finish-round').addEventListener('click', () => {
+      endRound(email);
+      window.location.href = 'dashboard.html';
+    });
+
+    if (active) render();
   </script>
 </body>
 </html>

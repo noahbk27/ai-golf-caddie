@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.3, 2026-10-22 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.4, 2026-10-22 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -37,7 +37,7 @@ Every box names the requirement it serves. A box with no requirement would not b
  round.html                                 active round
  recommend.html      ───────► recommend.js  club pick (pure function over saved clubs)
  short-game.html     ───────► shortgame.js  approach pick (fixed geometry)
- enter-score.html                           placeholder, US08 not built
+ enter-score.html    ───────► scores.js     score entry, standing ─► caddie.scores.<email>
  putting.html        ───────► putting.js    slope, line, speed (US06, Must)
 ```
 
@@ -98,7 +98,7 @@ Matches PRD §7, with the single-distance change from `decisions/club-distance-s
 | Club | name, distance (single carry yardage) | inside Profile |
 | Round | courseId, currentHole, startedAt | `caddie.round.<email>` |
 | Course | id, name, holes, par, slope | seed catalog in `rounds.js` (8 courses) |
-| Score | round, hole, strokes | not built (US08) |
+| Score | round (courseId + startedAt), hole, strokes | `caddie.scores.<email>` |
 | Recommendation | computed, never stored | n/a |
 | Putting guidance | computed from a per-hole slope seed, never stored | n/a |
 
@@ -211,3 +211,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-10-09 | v0.1 draft | CP-M3 |
 | 2026-10-16 | v0.2: added requirement for every box, target map, two traced stories, costs per decision, Nov 1 tripwire; moved putting off the map; resolved open questions; listed PRD mismatches | Stack decision record, review against the CP-M3 rubric |
 | 2026-10-22 | v0.3: moved putting (US06) from Should to Must — added it to the target architecture map, the box table, the data model, and §5's algorithm list; MVP slice is now seven stories, not six | `decisions/putting-promoted-to-must.md` |
+| 2026-10-22 | v0.4: US08 built — `scores.js` added to the prototype map, Score row in the data model is no longer "not built" | GitHub issue #1 |
