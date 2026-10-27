@@ -79,7 +79,19 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 | --- | --- | --- | --- |
 | Prototype (`src/`) | none | open `src/index.html` | `cd src/test && npm test` (Node's built-in test runner, `node --test`) |
 | Flutter app (target) | Flutter SDK, `flutter pub get` | `flutter run -d chrome` | `flutter analyze && flutter test` |
-| Firebase emulators (target) | Firebase CLI, `npm install` | `firebase emulators:start` | TODO: add smoke script |
+| Firebase emulators | Firebase CLI and Java, no login (project ID is `demo-ai-golf-caddie`) | `firebase emulators:start` (Hosting serves `src/` on 5000, Auth 9099, Firestore 8080) | `node scripts/smoke.js` from the repo root |
+
+### Running the app (when asked to "run the app")
+
+1. From the repo root, start the emulators in the background: `firebase emulators:start`. No `firebase login` is needed. Startup takes about a minute because Java and the Firestore emulator load first.
+2. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are all listening. Don't open the browser before then.
+3. Open **http://127.0.0.1:5000**. Hosting serves `src/`.
+4. Sign in with the demo account: `demo@caddie.app` / `birdie18` (demo-only, mock data). Localhost is a different origin from `file://`, so the browser starts with no saved data and the demo bag is seeded again.
+5. Tell the user the URL and that nothing was left running except the emulators. Stop them when asked or when finished: `Ctrl+C` in the terminal that started them. If you started them in the background, kill the whole process tree (on Windows, `taskkill /pid <pid> /T /F`) and confirm the three ports are free.
+
+Until issues #8 and #9 land, the app still uses mock auth and localStorage. Only Hosting is on Firebase. To run it without the emulators, open `src/index.html` directly.
+
+`node scripts/smoke.js` needs those three ports free, so stop the emulators before running it.
 
 Gotchas:
 
