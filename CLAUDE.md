@@ -58,6 +58,7 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 
 ## Instructions for Claude
 
+- **Ask before editing any file.** Every file, no exceptions — code, docs, research notes, everything. Propose the specific change and get a yes before writing it, not after. A task that clearly implies an edit ("fix this bug") is not itself permission for the edit — confirm the file and the change first.
 - Project planning goes on the backlog in `docs/backlog.md`, grouped by user story or feature. New issues and bugs start here.
 - `docs/todo.md` holds items moved from the backlog that we are working on NOW. Finish the todos before starting the next backlog item.
 - We don't write code unless there is a GitHub issue for it.
