@@ -5,6 +5,10 @@
  * started), so handicap and club distances live in localStorage, keyed
  * per signed-in email. Swap this module, not the pages, once a real
  * backend exists.
+ *
+ * Exported at the bottom for Node's test runner; browsers ignore that
+ * block since `module` is undefined there, so pages keep using these
+ * as plain globals via <script src="assets/profile.js">.
  */
 
 const PROFILE_PREFIX = 'caddie.profile.';
@@ -74,6 +78,11 @@ function formatHandicap(value) {
 /**
  * Validates and upserts a club's carry distance.
  * Returns { ok: true } or { ok: false, message }.
+ *
+ * D08 CRUD test, correction #1: 0, negative numbers, and decimals used
+ * to save unchanged (a 150.5-yard club stayed 150.5). Yards under 0 or
+ * equal to 0 are rejected, and anything else is rounded to the nearest
+ * whole yard before it's saved.
  */
 function saveClubDistance(email, name, distanceRaw) {
   const distance = distanceRaw.trim();
@@ -87,9 +96,13 @@ function saveClubDistance(email, name, distanceRaw) {
     return { ok: false, message: 'Enter a distance in yards' };
   }
 
+  if (yards <= 0) {
+    return { ok: false, message: 'Distance must be greater than 0 yards' };
+  }
+
   const profile = getProfile(email);
   const existing = profile.clubs.find((c) => c.name === name);
-  const entry = { name, distance: yards };
+  const entry = { name, distance: Math.round(yards) };
 
   if (existing) {
     Object.assign(existing, entry);
@@ -138,3 +151,15 @@ function seedDemoProfile() {
 }
 
 seedDemoProfile();
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    CLUB_CATALOG,
+    getProfile,
+    saveHandicap,
+    parseHandicap,
+    formatHandicap,
+    saveClubDistance,
+    removeClub,
+  };
+}
