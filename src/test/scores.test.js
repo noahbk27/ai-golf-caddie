@@ -1,9 +1,9 @@
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { installLocalStorage } = require('../test-support/localStorage');
+const { installLocalStorage } = require('./localStorage');
 
 installLocalStorage();
-const { saveScore, getScore, standing, roundId } = require('../src/assets/scores.js');
+const { saveScore, getScore, standing, roundId } = require('../assets/scores.js');
 
 const EMAIL = 'demo@caddie.app';
 const ROUND = { courseId: 'pine-hollow', currentHole: 3, startedAt: 1700000000000 };
