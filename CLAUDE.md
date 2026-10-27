@@ -66,7 +66,7 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 - Every issue is well-defined enough that a programmer of moderate ability can complete it trivially, and has **Acceptance Criteria** and **Definition of Done** sections a product manager could sign off.
 - Label each issue with its backlog version and story (e.g. `v1.10.0`, `US04`).
 - Do not wander off task. If you find a bug, feature, or enhancement idea while working, add it to the backlog and label it.
-- Code in a dev branch for the issue; when done, merge and push to main.
+- Code in a dev branch for the issue; when done, create a pull request, merge pull request back to main.
 - We test the code we write: unit and integration tests. An issue is not done until tests pass, the server runs, and the app runs without error.
 - When you close an issue, review `docs/todo.md` and move completed items into `docs/xchangelog.md`.
 - Start the next issue from main with a clean working directory.
