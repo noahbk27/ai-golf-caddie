@@ -4,6 +4,6 @@
   "private": true,
   "description": "AI Golf Caddie prototype — plain HTML/JS, no build step. Tests cover the pure logic modules in src/assets/.",
   "scripts": {
-    "test": "node --test src/test/scores.test.js"
+    "test": "node --test scores.test.js"
   }
 }
