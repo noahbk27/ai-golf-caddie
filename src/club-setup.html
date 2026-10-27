@@ -59,6 +59,7 @@
       <ul class="bag-list" id="bag-list"></ul>
     </section>
 
+    <p class="error-message" id="continue-error" role="alert"></p>
     <button type="button" class="continue-btn" id="continue">Continue to dashboard</button>
   </main>
 
@@ -69,7 +70,18 @@
     const email = session ? session.email : null;
 
     document.getElementById('signout').addEventListener('click', signOut);
+
+    const continueError = document.getElementById('continue-error');
+
+    // D08 correction #7: an empty bag used to reach the dashboard anyway,
+    // and the gap only showed up downstream on recommend.html's empty state.
     document.getElementById('continue').addEventListener('click', () => {
+      if (profile().clubs.length === 0) {
+        continueError.textContent = 'Add at least one club before continuing.';
+        continueError.classList.add('visible');
+        pillGrid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       window.location.href = 'dashboard.html';
     });
 
@@ -112,6 +124,11 @@
       // My bag list.
       bagList.innerHTML = '';
       bagEmpty.hidden = p.clubs.length > 0;
+
+      if (p.clubs.length > 0) {
+        continueError.textContent = '';
+        continueError.classList.remove('visible');
+      }
 
       p.clubs.forEach((club) => {
         const li = document.createElement('li');

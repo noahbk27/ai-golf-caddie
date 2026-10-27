@@ -5,6 +5,10 @@
  * GPS or course database is wired up yet, so distance and lie come
  * from the golfer's own input — which is also why the page asks for
  * them as clarifying questions instead of failing silently.
+ *
+ * Exported at the bottom for Node's test runner; browsers ignore that
+ * block since `module` is undefined there, so pages keep using this
+ * as a plain global via <script src="assets/recommend.js">.
  */
 
 // How lie changes which club actually reaches the pin:
@@ -28,6 +32,12 @@ const LIE_REASON = {
  * clubs: the golfer's own saved clubs, [{ name, distance }] — never the
  * full catalog, so the suggestion can only ever be a club they own.
  * Returns { club, reason } or null if the bag is empty.
+ *
+ * D08 CRUD test, correction #8: when a distance sits exactly between two
+ * clubs, the shorter one wins — "club down" on a tie is the standard
+ * advice (more control, easier to commit to a full swing) and gives a
+ * documented, deterministic result instead of whichever happened to be
+ * added to the bag first.
  */
 function recommendClub(clubs, distanceToPin, lie) {
   if (!clubs.length) return null;
@@ -37,8 +47,14 @@ function recommendClub(clubs, distanceToPin, lie) {
 
   const closest = clubs.reduce((best, club) => {
     const diff = Math.abs(club.distance - target);
-    return diff < best.diff ? { club, diff } : best;
+    if (diff < best.diff) return { club, diff };
+    if (diff === best.diff && club.distance < best.club.distance) return { club, diff };
+    return best;
   }, { club: null, diff: Infinity }).club;
 
   return { club: closest, reason: LIE_REASON[lie](distanceToPin) };
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { recommendClub };
 }
