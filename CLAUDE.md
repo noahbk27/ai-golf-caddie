@@ -80,6 +80,7 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 | Prototype (`src/`) | none | open `src/index.html` | `cd src/test && npm test` (Node's built-in test runner, `node --test`) |
 | Flutter app (target) | Flutter SDK, `flutter pub get` | `flutter run -d chrome` | `flutter analyze && flutter test` |
 | Firebase emulators | Firebase CLI and Java, no login (project ID is `demo-ai-golf-caddie`) | `firebase emulators:start` (Hosting serves `src/` on 5000, Auth 9099, Firestore 8080) | `node scripts/smoke.js` from the repo root |
+| Firestore rules (`firestore.rules`) | `npm install` at the repo root (once) | loaded by the Firestore emulator | `npm run test:rules` from the repo root (starts and stops its own Firestore emulator; stop any running emulators first, it needs port 8080) |
 
 ### Running the app (when asked to "run the app")
 
