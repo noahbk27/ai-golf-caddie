@@ -86,11 +86,12 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 
 1. From the repo root, start the emulators in the background: `firebase emulators:start`. No `firebase login` is needed. Startup takes about a minute because Java and the Firestore emulator load first.
 2. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are all listening. Don't open the browser before then.
-3. Open **http://127.0.0.1:5000**. Hosting serves `src/`.
-4. Sign in with the demo account: `demo@caddie.app` / `birdie18` (demo-only, mock data). Localhost is a different origin from `file://`, so the browser starts with no saved data and the demo bag is seeded again.
-5. Tell the user the URL and that nothing was left running except the emulators. Stop them when asked or when finished: `Ctrl+C` in the terminal that started them. If you started them in the background, kill the whole process tree (on Windows, `taskkill /pid <pid> /T /F`) and confirm the three ports are free.
+3. Create the demo account in the Auth emulator: `node scripts/seed-demo-user.js` (safe to re-run). The emulator forgets accounts when it stops, so do this every time it starts.
+4. Open **http://127.0.0.1:5000**. Hosting serves `src/`.
+5. Sign in with the demo account: `demo@caddie.app` / `birdie18` (demo-only). Localhost is a different origin from `file://`, so the browser starts with no saved data and the demo bag is seeded again.
+6. Tell the user the URL and that nothing was left running except the emulators. Stop them when asked or when finished: `Ctrl+C` in the terminal that started them. If you started them in the background, kill the whole process tree (on Windows, `taskkill /pid <pid> /T /F`) and confirm the three ports are free.
 
-Until issues #8 and #9 land, the app still uses mock auth and localStorage. Only Hosting is on Firebase. To run it without the emulators, open `src/index.html` directly.
+Sign-in uses Firebase Authentication (emulator) since #8, so the app no longer works without the emulators. Until #9 lands, clubs, rounds and scores are still in localStorage.
 
 `node scripts/smoke.js` needs those three ports free, so stop the emulators before running it.
 

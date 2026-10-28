@@ -53,8 +53,8 @@
     </p>
   </main>
 
-  <script src="assets/auth.js"></script>
-  <script>
+  <script type="module">
+    import { getSession, signIn } from './assets/auth.js';
     const form = document.getElementById('signin-form');
     const emailField = document.getElementById('email-field');
     const passwordField = document.getElementById('password-field');
@@ -64,7 +64,7 @@
     const toggleButton = document.getElementById('toggle-password');
 
     // If already signed in, there's nothing to do here.
-    if (getSession()) {
+    if (await getSession()) {
       window.location.href = 'dashboard.html';
     }
 
@@ -89,7 +89,7 @@
       passwordField.classList.remove('has-error');
     }
 
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
       clearError();
 
@@ -101,7 +101,7 @@
         return;
       }
 
-      const success = signIn(email, password);
+      const success = await signIn(email, password);
 
       if (success) {
         window.location.href = 'dashboard.html';

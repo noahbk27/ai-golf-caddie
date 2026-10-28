@@ -35,11 +35,11 @@
     <a class="back-link" href="edit-clubs.html">See what a signed-out visitor hits</a>
   </main>
 
-  <script src="assets/auth.js"></script>
   <script src="assets/profile.js"></script>
   <script src="assets/rounds.js"></script>
-  <script>
-    const session = requireSession();
+  <script type="module">
+    import { requireSession, signOut } from './assets/auth.js';
+    const session = await requireSession();
     if (session) {
       document.getElementById('greeting').textContent = `Signed in as ${session.email}`;
 

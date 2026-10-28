@@ -1,65 +1,69 @@
 /**
- * Caddie — mock authentication (US01)
+ * Caddie — authentication with Firebase Authentication (US01)
  *
- * No backend exists yet (architecture is CP-M3, not started), so this
- * stands in for a real auth service: one seeded account in localStorage,
- * a session flag, and a guard that protected pages call on load.
+ * Email and password sign-in through the Firebase web SDK, loaded as
+ * pinned ES modules straight from Google's CDN (no build step). The app
+ * stores no passwords. Pages import the functions below; they never touch
+ * the SDK, so the backend stays swappable.
  *
- * Swap this module out, not the pages, once CP-M3 picks a real backend —
- * every page below only calls the functions exported here.
+ * On localhost this talks to the Auth emulator (port 9099) using the
+ * demo- project, so no Firebase account or login is needed. A real
+ * project config replaces `firebaseConfig` in issue #11.
  */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
+import {
+  getAuth,
+  connectAuthEmulator,
+  signInWithEmailAndPassword,
+  signOut as fbSignOut,
+} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 
-const USERS_KEY = 'caddie.users';
-const SESSION_KEY = 'caddie.session';
+// Emulator-only placeholder config (project ID starts with "demo-").
+const firebaseConfig = { apiKey: 'demo-api-key', projectId: 'demo-ai-golf-caddie' };
 
-function seedUsers() {
-  if (localStorage.getItem(USERS_KEY)) return;
-  localStorage.setItem(
-    USERS_KEY,
-    JSON.stringify([{ email: 'demo@caddie.app', password: 'birdie18' }])
-  );
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+
+if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 }
 
-function getUsers() {
-  seedUsers();
+/**
+ * Resolves true and starts a session if the credentials are accepted;
+ * false otherwise. Any failure (wrong password, unknown email, bad format,
+ * emulator unreachable) is reported as false, so the page shows the one
+ * message the backlog defines.
+ */
+export async function signIn(email, password) {
   try {
-    return JSON.parse(localStorage.getItem(USERS_KEY)) || [];
+    await signInWithEmailAndPassword(auth, email.trim(), password);
+    return true;
   } catch {
-    return [];
+    return false;
   }
 }
 
-/** Returns true and starts a session if the credentials match; false otherwise. */
-function signIn(email, password) {
-  const normalized = email.trim().toLowerCase();
-  const match = getUsers().find(
-    (u) => u.email.toLowerCase() === normalized && u.password === password
-  );
-  if (!match) return false;
-  localStorage.setItem(SESSION_KEY, JSON.stringify({ email: match.email }));
-  return true;
+/** Resolves {email, uid} for the signed-in user, or null. Waits for Firebase to restore the session. */
+export async function getSession() {
+  await auth.authStateReady();
+  const user = auth.currentUser;
+  return user ? { email: user.email, uid: user.uid } : null;
 }
 
-function getSession() {
-  try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY));
-  } catch {
-    return null;
-  }
-}
-
-function signOut() {
-  localStorage.removeItem(SESSION_KEY);
+export async function signOut() {
+  await fbSignOut(auth);
   window.location.href = 'index.html';
 }
 
-/** Call at the top of any page that saves data. Redirects if signed out. */
-function requireSession() {
-  const session = getSession();
+/**
+ * Call at the top of any page that saves data: `const session = await requireSession();`
+ * Signed out: redirects to sign-in and never resolves, so the rest of the page does not run.
+ */
+export async function requireSession() {
+  const session = await getSession();
   if (!session) {
     window.location.href = 'index.html';
+    return new Promise(() => {});
   }
   return session;
 }
-
-seedUsers();
