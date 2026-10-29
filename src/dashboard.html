@@ -35,10 +35,11 @@
     <a class="back-link" href="edit-clubs.html">See what a signed-out visitor hits</a>
   </main>
 
-  <script src="assets/rounds.js"></script>
+  <script src="assets/round-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
     import { getProfile } from './assets/profile.js';
+    import { getActiveRound } from './assets/rounds.js';
     const session = await requireSession();
     if (session) {
       document.getElementById('greeting').textContent = `Signed in as ${session.email}`;
@@ -48,7 +49,7 @@
         document.getElementById('bag-status').textContent = `${p.clubs.length} club${p.clubs.length === 1 ? '' : 's'}`;
       }
 
-      const active = getActiveRound(session.email);
+      const active = await getActiveRound(session.uid);
       if (active) {
         document.getElementById('round-link').textContent = 'Continue your round';
         document.getElementById('round-link').href = 'round.html';

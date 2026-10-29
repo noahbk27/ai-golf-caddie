@@ -1,73 +1,74 @@
 /**
- * Caddie — course search and round state (US03)
+ * Caddie — courses and rounds on Firestore (US03)
  *
- * Same stand-in pattern as auth.js and profile.js: no backend or real
- * course database exists yet (CP-M3 is not started), so a small seed
- * catalog stands in for course search, and the active round lives in
- * localStorage, keyed per signed-in email. Swap this module, not the
- * pages, once a real course data source exists.
+ *   courses/{courseId}              name, holes, par, slope   (read-only to clients)
+ *   users/{uid}/rounds/{roundId}    courseId, startHole, startedAt, endedAt
+ *
+ * `endedAt` is null while a round is in progress. The active round is the
+ * latest round with no `endedAt`. The current hole is not stored: it is
+ * derived from the start hole and the scores saved so far (round-logic.js
+ * currentHole), so saving a score is the only write that advances a round.
+ *
+ * Pages that import this module must also load assets/round-logic.js as a
+ * plain script first: getActiveRound uses its currentHole() global.
  */
+import {
+  doc,
+  getDocs,
+  setDoc,
+  collection,
+  query,
+  orderBy,
+  limit,
+} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+import { db, writeWithoutBlocking } from './db.js';
+import { getScoresForRound } from './scores.js';
 
-const ROUND_PREFIX = 'caddie.round.';
+let courseCache = null;
 
-const COURSE_CATALOG = [
-  { id: 'pine-hollow', name: 'Pine Hollow Golf Club', holes: 18, par: 72, slope: 128 },
-  { id: 'creekside-muni', name: 'Creekside Municipal Golf Course', holes: 18, par: 71, slope: 119 },
-  { id: 'red-oak', name: 'Red Oak Country Club', holes: 18, par: 72, slope: 133 },
-  { id: 'lakeview-links', name: 'Lakeview Golf Links', holes: 18, par: 70, slope: 124 },
-  { id: 'stonebridge', name: 'Stonebridge Golf Club', holes: 9, par: 35, slope: 115 },
-  { id: 'harbor-ridge', name: 'Harbor Ridge Golf Course', holes: 18, par: 72, slope: 131 },
-  { id: 'meadowbrook', name: 'Meadowbrook Golf Club', holes: 9, par: 36, slope: 118 },
-  { id: 'cedar-valley', name: 'Cedar Valley Golf Course', holes: 18, par: 71, slope: 127 },
-];
-
-function roundKey(email) {
-  return ROUND_PREFIX + email.toLowerCase();
-}
-
-function searchCourses(query) {
-  const trimmed = query.trim().toLowerCase();
-  if (!trimmed) return [];
-  return COURSE_CATALOG.filter((c) => c.name.toLowerCase().includes(trimmed));
-}
-
-function getCourseById(id) {
-  return COURSE_CATALOG.find((c) => c.id === id) || null;
-}
-
-function startRound(email, courseId, startingHole) {
-  const round = { courseId, currentHole: startingHole, startedAt: Date.now() };
-  localStorage.setItem(roundKey(email), JSON.stringify(round));
-  return round;
-}
-
-/** Returns the active round merged with its course, or null if none is in progress. */
-function getActiveRound(email) {
-  let round;
-  try {
-    round = JSON.parse(localStorage.getItem(roundKey(email)));
-  } catch {
-    round = null;
+/** All courses, read once per page (and from the offline cache when there is no signal). */
+export async function getCourses() {
+  if (!courseCache) {
+    const snap = await getDocs(collection(db, 'courses'));
+    courseCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
-  if (!round) return null;
+  return courseCache;
+}
 
-  const course = getCourseById(round.courseId);
+/** Starts a round at `startHole` and resolves { id, courseId, startHole, startedAt }. */
+export async function startRound(uid, courseId, startHole) {
+  const ref = doc(collection(db, 'users', uid, 'rounds'));
+  const round = { courseId, startHole, startedAt: Date.now(), endedAt: null };
+  await writeWithoutBlocking(setDoc(ref, round));
+  return { id: ref.id, ...round };
+}
+
+/**
+ * Resolves the active round merged with its course and its derived
+ * `currentHole`, or null if none is in progress.
+ */
+export async function getActiveRound(uid) {
+  const latest = await getDocs(
+    query(collection(db, 'users', uid, 'rounds'), orderBy('startedAt', 'desc'), limit(1))
+  );
+  if (latest.empty) return null;
+
+  const doc0 = latest.docs[0];
+  const round = { id: doc0.id, ...doc0.data() };
+  if (round.endedAt !== null && round.endedAt !== undefined) return null;
+
+  const course = (await getCourses()).find((c) => c.id === round.courseId);
   if (!course) return null;
 
-  return { ...round, course };
+  const scored = Object.keys(await getScoresForRound(uid, round.id)).length;
+  return { ...round, course, currentHole: currentHole(round.startHole, scored, course.holes) };
 }
 
-/** Moves to the next hole. No confirmation — just advances. Stays put past the last hole. */
-function advanceHole(email) {
-  const active = getActiveRound(email);
-  if (!active) return null;
-
-  const nextHole = Math.min(active.currentHole + 1, active.course.holes);
-  const round = { courseId: active.courseId, currentHole: nextHole, startedAt: active.startedAt };
-  localStorage.setItem(roundKey(email), JSON.stringify(round));
-  return getActiveRound(email);
-}
-
-function endRound(email) {
-  localStorage.removeItem(roundKey(email));
+/** Marks the active round finished; its scores stay as history. */
+export async function endRound(uid) {
+  const active = await getActiveRound(uid);
+  if (!active) return;
+  await writeWithoutBlocking(
+    setDoc(doc(db, 'users', uid, 'rounds', active.id), { endedAt: Date.now() }, { merge: true })
+  );
 }

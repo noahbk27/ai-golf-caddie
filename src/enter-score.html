@@ -42,16 +42,17 @@
     <a class="back-link" href="round.html">Back to the hole</a>
   </main>
 
-  <script src="assets/rounds.js"></script>
-  <script src="assets/scores.js"></script>
+  <script src="assets/round-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
+    import { getActiveRound, endRound } from './assets/rounds.js';
+    import { getScore, getScoresForRound, saveScore } from './assets/scores.js';
     const session = await requireSession();
-    const email = session ? session.email : null;
+    const uid = session.uid;
     document.getElementById('signout').addEventListener('click', signOut);
 
-    const active = email ? getActiveRound(email) : null;
-    if (email && !active) {
+    const active = await getActiveRound(uid);
+    if (!active) {
       window.location.href = 'start-round.html';
     }
 
@@ -75,7 +76,7 @@
       scoreField.classList.remove('has-error');
     }
 
-    function render() {
+    async function render() {
       if (!active) return;
 
       holeNumber.textContent = active.currentHole;
@@ -84,24 +85,25 @@
       // not a true per-hole number — see scores.js's standing() comment.
       parLine.textContent = `${active.course.name} — par ${active.course.par} overall.`;
 
-      const existing = getScore(email, active, active.currentHole);
+      const existing = await getScore(uid, active.id, active.currentHole);
       if (existing !== null) strokesInput.value = existing;
       strokesInput.focus();
     }
 
-    document.getElementById('save-score').addEventListener('click', () => {
+    document.getElementById('save-score').addEventListener('click', async () => {
       clearError();
 
-      const result = saveScore(email, active, active.currentHole, strokesInput.value);
+      const result = validateScore(strokesInput.value);
       if (!result.ok) {
         showError(result.message);
         return;
       }
+      await saveScore(uid, active.id, active.currentHole, result.strokes);
 
       const atLastHole = active.currentHole >= active.course.holes;
 
       if (atLastHole) {
-        const { totalStrokes, relativeToPar } = standing(email, active, active.course);
+        const { totalStrokes, relativeToPar } = standing(await getScoresForRound(uid, active.id), active.course);
         const sign = relativeToPar > 0 ? '+' : '';
         document.getElementById('final-strokes').textContent = `${totalStrokes} strokes`;
         document.getElementById('final-standing').textContent =
@@ -109,17 +111,17 @@
         scoreForm.hidden = true;
         roundComplete.hidden = false;
       } else {
-        advanceHole(email);
+        // Saving the score is what advances the round (hole is derived from scores).
         window.location.href = 'round.html';
       }
     });
 
-    document.getElementById('finish-round').addEventListener('click', () => {
-      endRound(email);
+    document.getElementById('finish-round').addEventListener('click', async () => {
+      await endRound(uid);
       window.location.href = 'dashboard.html';
     });
 
-    if (active) render();
+    if (active) await render();
   </script>
 </body>
 </html>

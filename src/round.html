@@ -34,12 +34,13 @@
     </div>
   </main>
 
-  <script src="assets/rounds.js"></script>
-  <script src="assets/scores.js"></script>
+  <script src="assets/round-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
+    import { getActiveRound, endRound } from './assets/rounds.js';
+    import { getScoresForRound } from './assets/scores.js';
     const session = await requireSession();
-    const email = session ? session.email : null;
+    const uid = session.uid;
 
     document.getElementById('signout').addEventListener('click', signOut);
 
@@ -48,8 +49,8 @@
     const roundSummary = document.getElementById('round-summary');
     const standingLine = document.getElementById('standing-line');
 
-    function render() {
-      const active = getActiveRound(email);
+    async function render() {
+      const active = await getActiveRound(uid);
       if (!active) {
         window.location.href = 'start-round.html';
         return;
@@ -59,7 +60,7 @@
       holeNumber.textContent = active.currentHole;
       roundSummary.textContent = `${active.course.holes} holes, par ${active.course.par}, slope ${active.course.slope}.`;
 
-      const { holesPlayed, totalStrokes, relativeToPar } = standing(email, active, active.course);
+      const { holesPlayed, totalStrokes, relativeToPar } = standing(await getScoresForRound(uid, active.id), active.course);
       if (holesPlayed > 0) {
         const sign = relativeToPar > 0 ? '+' : '';
         standingLine.textContent = `${totalStrokes} strokes, ${sign}${relativeToPar} through ${holesPlayed} hole${holesPlayed === 1 ? '' : 's'}.`;
@@ -67,11 +68,14 @@
       }
     }
 
-    document.getElementById('end-round').addEventListener('click', () => {
-      endRound(email);
+    // "End round" is a link; finish the write before following it.
+    document.getElementById('end-round').addEventListener('click', async (event) => {
+      event.preventDefault();
+      await endRound(uid);
+      window.location.href = 'dashboard.html';
     });
 
-    if (email) render();
+    await render();
   </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.6, 2026-10-28 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.7, 2026-10-28 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -8,7 +8,7 @@ The PRD deliberately left language, framework, database, and host open (PRD §5)
 
 ## 1 · Where things stand
 
-The app in `src/` is a static HTML prototype: one page per screen, plain JavaScript, no build step, no server. Every "backend" concern is a small module in `src/assets/`. Sign-in (`auth.js`) uses Firebase Authentication and handicap and clubs (`profile.js`) use Firestore, both against the local emulators for now. Rounds and scores (`rounds.js`, `scores.js`) still store data in the browser's localStorage, and each of those modules' header comments says it is a stand-in to be swapped.
+The app in `src/` is a static HTML prototype: one page per screen, plain JavaScript, no build step, no server. Every "backend" concern is a small module in `src/assets/`. Sign-in (`auth.js`) uses Firebase Authentication, and handicap and clubs (`profile.js`), courses and rounds (`rounds.js`) and scores (`scores.js`) use Firestore, all against the local emulators for now. Pure logic (recommendation, validation, standing) sits in separate storage-free files.
 
 The target is Flutter (Dart) on the front end and Firebase on the back end. The decision is made (see §7 and `decisions/stack-flutter-firebase.md`). The port is not started, and it has a tripwire (§7) that sends me back to shipping the web prototype on Firebase Hosting if it falls behind.
 
@@ -33,11 +33,11 @@ Every box names the requirement it serves. A box with no requirement would not b
  club-setup.html     ───────► profile.js    handicap, clubs  ─► Firestore users/{uid} (emulator)
  edit-clubs.html
  dashboard.html
- start-round.html    ───────► rounds.js     course search,   ─► caddie.round.<email>
+ start-round.html    ───────► rounds.js     course search,   ─► Firestore rounds, courses
  round.html                                 active round
  recommend.html      ───────► recommend.js  club pick (pure function over saved clubs)
  short-game.html     ───────► shortgame.js  approach pick (fixed geometry)
- enter-score.html    ───────► scores.js     score entry, standing ─► caddie.scores.<email>
+ enter-score.html    ───────► scores.js     score entry, standing ─► Firestore scores
  putting.html        ───────► putting.js    slope, line, speed (US06, Must)
 ```
 
@@ -96,9 +96,9 @@ Matches PRD §7, with the single-distance change from `decisions/club-distance-s
 | Session | uid, email | Firebase Authentication (restored by the SDK) |
 | Profile | handicap (signed number, one decimal, negative = plus handicap) | Firestore `users/{uid}` |
 | Club | name, distance (single whole-yard carry) | Firestore `users/{uid}/clubs/{name}` |
-| Round | courseId, currentHole, startedAt | `caddie.round.<email>` |
-| Course | id, name, holes, par, slope | seed catalog in `rounds.js` (8 courses) |
-| Score | round (courseId + startedAt), hole, strokes | `caddie.scores.<email>` |
+| Round | courseId, startHole, startedAt, endedAt (null while in progress). The current hole is derived: startHole plus holes scored, never past the last hole | Firestore `users/{uid}/rounds/{roundId}` |
+| Course | id, name, holes, par, slope | Firestore `courses/{courseId}` (8 placeholder courses, seeded into the emulator) |
+| Score | hole (the document ID, so re-entering replaces), strokes | Firestore `users/{uid}/rounds/{roundId}/scores/{hole}` |
 | Recommendation | computed, never stored | n/a |
 | Putting guidance | computed from a per-hole slope seed, never stored | n/a |
 
@@ -107,7 +107,7 @@ Target Firestore shape:
 ```
 users/{uid}                                    handicap
 users/{uid}/clubs/{clubName}                   distance
-users/{uid}/rounds/{roundId}                   courseId, startHole, startedAt
+users/{uid}/rounds/{roundId}                   courseId, startHole, startedAt, endedAt
 users/{uid}/rounds/{roundId}/scores/{hole}     strokes
 courses/{courseId}                             name, holes, par, slope   (read-only to clients)
 ```
@@ -214,3 +214,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-10-22 | v0.4: US08 built — `scores.js` added to the prototype map, Score row in the data model is no longer "not built" | GitHub issue #1 |
 | 2026-10-27 | v0.5 (change log only): decided to ship the web prototype on Firebase first — Firebase Auth and Firestore behind the existing modules, deployed on Firebase Hosting; Flutter stays the later target. The body of this document is not yet revised to match | `decisions/web-first-on-firebase.md`, GitHub issues #6–#11 |
 | 2026-10-28 | v0.6: sign-in (#8) and handicap and clubs (#9) are on Firebase — Authentication and Firestore, emulators only, with Firestore offline persistence enabled explicitly. §1, the prototype map and the Golfer, Session, Profile and Club rows of §3 updated; rounds, scores and the rest of the body still describe the localStorage prototype | GitHub issues #8, #9; `firestore.rules` from #7 |
+| 2026-10-28 | v0.7: rounds, scores and the course list (#10) are on Firestore, emulators only. A round gains `endedAt` (null while in progress; ending a round keeps its scores) and the current hole is derived from the scores instead of stored. Score and round writes wait at most 400 ms for the server so a golfer with no signal still advances. §1, the prototype map and the Round, Course and Score rows of §3 updated; the comparison tables below still describe the localStorage prototype | GitHub issue #10 |

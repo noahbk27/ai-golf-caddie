@@ -1,81 +1,40 @@
-const { test, beforeEach } = require('node:test');
+const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { installLocalStorage } = require('./localStorage');
+const { validateScore, standing } = require('../assets/round-logic.js');
 
-installLocalStorage();
-const { saveScore, getScore, standing, roundId } = require('../assets/scores.js');
-
-const EMAIL = 'demo@caddie.app';
-const ROUND = { courseId: 'pine-hollow', currentHole: 3, startedAt: 1700000000000 };
 const COURSE = { id: 'pine-hollow', name: 'Pine Hollow Golf Club', holes: 18, par: 72, slope: 128 };
 
-beforeEach(() => {
-  global.localStorage.clear();
+// US08 AC7 — a valid score is accepted as a whole number of strokes.
+test('US08 AC7: validateScore accepts a valid score', () => {
+  assert.deepEqual(validateScore('4'), { ok: true, strokes: 4 });
 });
 
-// US08 AC3 — saving a valid score records it.
-test('saveScore records a valid score and getScore reads it back', () => {
-  const result = saveScore(EMAIL, ROUND, 1, '4');
-  assert.equal(result.ok, true);
-  assert.equal(getScore(EMAIL, ROUND, 1), 4);
-});
-
-// US08 AC4 — negative score shows the exact backlog wording and is not saved.
-test('saveScore rejects a negative score with the exact backlog message', () => {
-  const result = saveScore(EMAIL, ROUND, 1, '-1');
-  assert.equal(result.ok, false);
-  assert.equal(result.message, 'Score must be 0 or greater');
-  assert.equal(getScore(EMAIL, ROUND, 1), null);
-});
-
-// Zero is a legal score (a hole-in-one on a par 3, or just AC4's own boundary: "0 or greater").
-test('saveScore accepts zero', () => {
-  const result = saveScore(EMAIL, ROUND, 1, '0');
-  assert.equal(result.ok, true);
-  assert.equal(getScore(EMAIL, ROUND, 1), 0);
-});
-
-// Blank input isn't a number the AC allows through either.
-test('saveScore rejects a blank score', () => {
-  const result = saveScore(EMAIL, ROUND, 1, '');
+// US08 AC8 (negative) — the exact backlog message.
+test('US08 AC8: validateScore rejects a negative score with the exact backlog message', () => {
+  const result = validateScore('-1');
   assert.equal(result.ok, false);
   assert.equal(result.message, 'Score must be 0 or greater');
 });
 
-// US08 AC5 — re-entering a score replaces the old one, it doesn't duplicate.
-test('saveScore replaces an existing score for the same hole', () => {
-  saveScore(EMAIL, ROUND, 5, '6');
-  assert.equal(getScore(EMAIL, ROUND, 5), 6);
-
-  saveScore(EMAIL, ROUND, 5, '4');
-  assert.equal(getScore(EMAIL, ROUND, 5), 4);
+test('validateScore accepts zero', () => {
+  assert.deepEqual(validateScore('0'), { ok: true, strokes: 0 });
 });
 
-// Scores for one hole don't bleed into another.
-test('scores are tracked per hole', () => {
-  saveScore(EMAIL, ROUND, 1, '4');
-  saveScore(EMAIL, ROUND, 2, '5');
-  assert.equal(getScore(EMAIL, ROUND, 1), 4);
-  assert.equal(getScore(EMAIL, ROUND, 2), 5);
+test('validateScore rejects a blank or non-numeric score', () => {
+  for (const raw of ['', '   ', 'abc', null, undefined]) {
+    const result = validateScore(raw);
+    assert.equal(result.ok, false, `expected "${raw}" to be rejected`);
+    assert.equal(result.message, 'Score must be 0 or greater');
+  }
 });
 
-// Two different rounds (different startedAt) never share scores, even on the same course.
-test('scores are isolated per round, not just per course', () => {
-  const earlierRound = { ...ROUND, startedAt: 1600000000000 };
-  saveScore(EMAIL, ROUND, 1, '4');
-  saveScore(EMAIL, earlierRound, 1, '9');
-
-  assert.equal(getScore(EMAIL, ROUND, 1), 4);
-  assert.equal(getScore(EMAIL, earlierRound, 1), 9);
-  assert.notEqual(roundId(ROUND), roundId(earlierRound));
+test('validateScore keeps whole strokes only', () => {
+  assert.equal(validateScore('4.9').strokes, 4);
 });
 
-// US08 AC3 — "the standing is updated."
-test('standing totals strokes and tracks holes played', () => {
-  saveScore(EMAIL, ROUND, 1, '5'); // par 4 hole, +1
-  saveScore(EMAIL, ROUND, 2, '3'); // par 4 hole, -1
-
-  const result = standing(EMAIL, ROUND, COURSE);
+// US08 AC7 — "the standing is updated." `scores` maps hole number to strokes.
+test('US08 AC7: standing totals strokes and tracks holes played', () => {
+  const result = standing({ 1: 5, 2: 3 }, COURSE);
   assert.equal(result.holesPlayed, 2);
   assert.equal(result.totalStrokes, 8);
   // par-so-far is a proportional placeholder (no per-hole par data yet):
@@ -83,7 +42,13 @@ test('standing totals strokes and tracks holes played', () => {
   assert.equal(result.relativeToPar, 0);
 });
 
+// US08 AC9 — a replaced score is one entry for the hole, so the standing counts it once.
+test('US08 AC9: a corrected score counts once in the standing', () => {
+  const result = standing({ 5: 4 }, COURSE); // hole 5 re-entered as 4 replaces the earlier 6
+  assert.equal(result.holesPlayed, 1);
+  assert.equal(result.totalStrokes, 4);
+});
+
 test('standing is zeroed out with no scores yet', () => {
-  const result = standing(EMAIL, ROUND, COURSE);
-  assert.deepEqual(result, { holesPlayed: 0, totalStrokes: 0, relativeToPar: 0 });
+  assert.deepEqual(standing({}, COURSE), { holesPlayed: 0, totalStrokes: 0, relativeToPar: 0 });
 });

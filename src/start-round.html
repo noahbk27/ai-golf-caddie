@@ -56,11 +56,12 @@
     </section>
   </main>
 
-  <script src="assets/rounds.js"></script>
+  <script src="assets/round-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
+    import { getCourses, startRound, getActiveRound } from './assets/rounds.js';
     const session = await requireSession();
-    const email = session ? session.email : null;
+    const uid = session.uid;
 
     document.getElementById('signout').addEventListener('click', signOut);
 
@@ -76,15 +77,16 @@
     const startingHoleInput = document.getElementById('starting-hole');
 
     let selectedCourse = null;
+    let courses = [];
 
     // If a round's already in progress, there's nothing to start — go watch it.
-    if (email && getActiveRound(email)) {
+    if (await getActiveRound(uid)) {
       window.location.href = 'round.html';
     }
 
     function renderResults() {
       const query = queryInput.value;
-      const matches = searchCourses(query);
+      const matches = filterCourses(courses, query);
 
       resultsList.innerHTML = '';
 
@@ -139,17 +141,18 @@
       queryInput.focus();
     });
 
-    document.getElementById('begin-round').addEventListener('click', () => {
+    document.getElementById('begin-round').addEventListener('click', async () => {
       if (!selectedCourse) return;
       const raw = Math.trunc(Number(startingHoleInput.value));
       const hole = Math.min(Math.max(raw || 1, 1), selectedCourse.holes);
-      startRound(email, selectedCourse.id, hole);
+      await startRound(uid, selectedCourse.id, hole);
       window.location.href = 'round.html';
     });
 
     queryInput.addEventListener('input', renderResults);
 
-    if (email) renderResults();
+    courses = await getCourses();
+    renderResults();
   </script>
 </body>
 </html>
