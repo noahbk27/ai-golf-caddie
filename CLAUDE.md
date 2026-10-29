@@ -86,12 +86,12 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 
 1. From the repo root, start the emulators in the background: `firebase emulators:start`. No `firebase login` is needed. Startup takes about a minute because Java and the Firestore emulator load first.
 2. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are all listening. Don't open the browser before then.
-3. Create the demo account in the Auth emulator: `node scripts/seed-demo-user.js` (safe to re-run). The emulator forgets accounts when it stops, so do this every time it starts.
+3. Create the demo account and its sample bag in the emulators: `node scripts/seed-demo-user.js` (safe to re-run). The emulators forget everything when they stop, so do this every time they start.
 4. Open **http://127.0.0.1:5000**. Hosting serves `src/`.
-5. Sign in with the demo account: `demo@caddie.app` / `birdie18` (demo-only). Localhost is a different origin from `file://`, so the browser starts with no saved data and the demo bag is seeded again.
+5. Sign in with the demo account: `demo@caddie.app` / `birdie18` (demo-only). The browser keeps an offline copy of Firestore data between emulator restarts; if it disagrees with the freshly seeded emulator, clear the site data for 127.0.0.1:5000.
 6. Tell the user the URL and that nothing was left running except the emulators. Stop them when asked or when finished: `Ctrl+C` in the terminal that started them. If you started them in the background, kill the whole process tree (on Windows, `taskkill /pid <pid> /T /F`) and confirm the three ports are free.
 
-Sign-in uses Firebase Authentication (emulator) since #8, so the app no longer works without the emulators. Until #9 lands, clubs, rounds and scores are still in localStorage.
+Sign-in uses Firebase Authentication (emulator) since #8, and handicap and clubs are on Firestore (emulator) since #9, so the app no longer works without the emulators. Until #10 lands, rounds and scores are still in localStorage.
 
 `node scripts/smoke.js` needs those three ports free, so stop the emulators before running it.
 

@@ -35,15 +35,15 @@
     <a class="back-link" href="edit-clubs.html">See what a signed-out visitor hits</a>
   </main>
 
-  <script src="assets/profile.js"></script>
   <script src="assets/rounds.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
+    import { getProfile } from './assets/profile.js';
     const session = await requireSession();
     if (session) {
       document.getElementById('greeting').textContent = `Signed in as ${session.email}`;
 
-      const p = getProfile(session.email);
+      const p = await getProfile(session.uid);
       if (p.handicap !== null || p.clubs.length > 0) {
         document.getElementById('bag-status').textContent = `${p.clubs.length} club${p.clubs.length === 1 ? '' : 's'}`;
       }

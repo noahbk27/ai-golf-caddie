@@ -8,23 +8,19 @@
  *
  * On localhost this talks to the Auth emulator (port 9099) using the
  * demo- project, so no Firebase account or login is needed. A real
- * project config replaces `firebaseConfig` in issue #11.
+ * project config replaces the one in firebase.js in issue #11.
  */
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import {
   getAuth,
   connectAuthEmulator,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { app, useEmulators } from './firebase.js';
 
-// Emulator-only placeholder config (project ID starts with "demo-").
-const firebaseConfig = { apiKey: 'demo-api-key', projectId: 'demo-ai-golf-caddie' };
-
-const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-if (['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+if (useEmulators) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 }
 
