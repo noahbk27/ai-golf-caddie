@@ -47,12 +47,13 @@
     <a class="back-link" href="round.html">Back to the hole</a>
   </main>
 
-  <script src="assets/rounds.js"></script>
+  <script src="assets/round-logic.js"></script>
   <script src="assets/putting.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
+    import { getActiveRound } from './assets/rounds.js';
     const session = await requireSession();
-    const email = session ? session.email : null;
+    const uid = session.uid;
     document.getElementById('signout').addEventListener('click', signOut);
 
     const svg = document.getElementById('putt-map');
@@ -74,7 +75,7 @@
     }
 
     // Deterministic per hole — the same green reads the same way every visit.
-    const active = email ? getActiveRound(email) : null;
+    const active = await getActiveRound(uid);
     const slope = slopeForHole(
       active ? active.courseId : 'practice',
       active ? active.currentHole : 1
