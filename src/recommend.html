@@ -63,12 +63,11 @@
     </div>
   </main>
 
-  <script src="assets/profile.js"></script>
   <script src="assets/recommend.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
+    import { getProfile } from './assets/profile.js';
     const session = await requireSession();
-    const email = session ? session.email : null;
     document.getElementById('signout').addEventListener('click', signOut);
 
     const emptyBag = document.getElementById('empty-bag');
@@ -149,13 +148,11 @@
       showRecommendation(recommendation.club, recommendation.reason);
     });
 
-    if (email) {
-      clubs = getProfile(email).clubs;
-      if (clubs.length === 0) {
-        emptyBag.hidden = false;
-      } else {
-        questionFlow.hidden = false;
-      }
+    clubs = (await getProfile(session.uid)).clubs;
+    if (clubs.length === 0) {
+      emptyBag.hidden = false;
+    } else {
+      questionFlow.hidden = false;
     }
   </script>
 </body>
