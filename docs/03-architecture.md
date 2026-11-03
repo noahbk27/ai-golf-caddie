@@ -119,7 +119,7 @@ Security rules limit `users/{uid}/**` to that signed-in user. Firebase Authentic
 **US04, request a club (target).** The golfer is signed in and has been online at least once on this device.
 
 1. Golfer opens the recommend screen. Flutter reads `users/{uid}/clubs` from the Firestore local cache. No network is needed.
-2. Golfer enters distance to the pin and picks a lie (fairway, rough, sand).
+2. Golfer enters distance to the pin and picks a lie (tee, fairway, rough, deep rough, sand).
 3. The screen calls `recommendClub(clubs, distance, lie)`, a pure Dart function on the device.
 4. The function returns a club from the golfer's own bag plus a reason string, and the screen shows both.
 5. Golfer accepts or overrides from their bag. The override is not stored (recommendations are computed, not stored).
@@ -137,7 +137,14 @@ This is the hop most likely to fail on a course with weak signal, so it is the f
 
 ## 5 · How each recommendation works
 
-**Club (US04).** Divide the distance to the pin by a lie factor (fairway 1.0, rough 1.1, sand 0.87), then pick the saved club whose distance is closest. The reason string is shown with the result. The golfer can override from their bag.
+**Club (US04, US04b).** Divide the distance to the pin by a lie factor (tee 1.0, fairway 1.0, rough 0.92, deep rough 0.85, sand 0.87) to get the target, then choose from the saved clubs the golfer owns (rules in `decisions/club-selection-own-rules.md`):
+
+- When the target falls between two clubs, take the longer one with a lighter swing, shown as a percent of full power. If the target is within 25% of the gap above the shorter club, take the shorter club at a full swing.
+- Driver only off the tee.
+- From deep rough, and from sand more than 50 yards from the pin, never a club longer than a 7 iron.
+- From sand within 50 yards of the pin, always the Sand Wedge, or the owned club with the most loft if there is none.
+
+The result carries a club, a swing percent and a reason string. The golfer can override from their bag.
 
 **Short game (US05).** Ball position is mapped onto a fixed green geometry to get distance and lie, then to a tier: chip, pitch and run, or pitch.
 
@@ -215,3 +222,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-10-27 | v0.5 (change log only): decided to ship the web prototype on Firebase first — Firebase Auth and Firestore behind the existing modules, deployed on Firebase Hosting; Flutter stays the later target. The body of this document is not yet revised to match | `decisions/web-first-on-firebase.md`, GitHub issues #6–#11 |
 | 2026-10-28 | v0.6: sign-in (#8) and handicap and clubs (#9) are on Firebase — Authentication and Firestore, emulators only, with Firestore offline persistence enabled explicitly. §1, the prototype map and the Golfer, Session, Profile and Club rows of §3 updated; rounds, scores and the rest of the body still describe the localStorage prototype | GitHub issues #8, #9; `firestore.rules` from #7 |
 | 2026-10-28 | v0.7: rounds, scores and the course list (#10) are on Firestore, emulators only. A round gains `endedAt` (null while in progress; ending a round keeps its scores) and the current hole is derived from the scores instead of stored. Score and round writes wait at most 400 ms for the server so a golfer with no signal still advances. §1, the prototype map and the Round, Course and Score rows of §3 updated; the comparison tables below still describe the localStorage prototype | GitHub issue #10 |
+| 2026-11-02 | v0.8: club selection follows the golfer's own rules. §5 now describes five lies (tee, fairway, rough, deep rough, sand), the rough factor moves from 1.1 to 0.92, the longer club with a lighter swing wins between two clubs, and the result carries a swing percent. §4 step 2 lists the five lies. The code is not changed yet | `decisions/club-selection-own-rules.md`, US04b in the backlog |

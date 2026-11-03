@@ -124,7 +124,7 @@ Later stories add: Round.opponent_score (US07), Round.learning_history (US09). N
 | Question | Why it matters | Resolve by |
 | --- | --- | --- |
 | Should course selection be a searchable list or free text? | A list enables course-specific data (hazards, slope); free text keeps MVP light. Current lean: searchable list of top 1000 courses, optional. | CP-M3 — defer if time-constrained. Free text + "course not found" is the fallback. |
-| How precise does lie selection need to be (fairway/rough/sand) or should it be more fine-grained (deep rough, hardpan, etc.)? | Affects recommendation accuracy. Too many options paralyzes the golfer; too few misses the situation. Current lean: three categories (fairway, rough, sand). | Before Lab 5. Test with one golfer. |
+| How precise does lie selection need to be (fairway/rough/sand) or should it be more fine-grained (deep rough, hardpan, etc.)? | Affects recommendation accuracy. Too many options paralyzes the golfer; too few misses the situation. Current lean: five categories (tee, fairway, rough, deep rough, sand), per `decisions/club-selection-own-rules.md`. Still to test with one golfer. | Before Lab 5. Test with one golfer. |
 | Should the app suggest a *club* or a *shot*? (E.g., "7 Iron" vs. "3/4 swing with a 6 Iron"?) | Current design suggests a club. Suggesting a shot (with swing length) is more precise but requires more input. | CP-M3. Lean: club only for MVP. |
 | When a golfer enters a club distance range, how do we know it's honest? | Garbage in, garbage out. If they say "7 Iron: 200–220 yards" when it's actually 150–165, recommendations will be wrong. | After MVP. Suggest a validation round where the golfer records actual distances, or offer a PGA table as a baseline. |
 
@@ -146,3 +146,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | --- | --- | --- |
 | 2026-09-27 | v1.0 — first complete draft after Workshop 2 peer review | CP-M2 |
 | 2026-10-22 | v1.1 — moved US06 (putting) from Should into the MVP slice; added it to §4 and §6; resolved the §8 open question on putting; MVP story count is now seven | `decisions/putting-promoted-to-must.md` |
+| 2026-11-02 | v1.2 (change log and §8 only) — lie selection grows from three categories to five (tee, fairway, rough, deep rough, sand) and the club recommendation now includes a swing percent. §8 lie question updated | `decisions/club-selection-own-rules.md`, US04b in the backlog |
