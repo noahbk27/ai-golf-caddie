@@ -14,4 +14,10 @@ Acceptance criteria (verbatim from `docs/Backlog.md`):
 - Given I only have certain clubs in my bag, when I request a recommendation, then it only recommends clubs I actually own. (negative)
 - Given I'm off the fairway, when I request a recommendation, then the suggestion accounts for my lie (fairway, rough, sand) in the club choice.
 
-Scope note: AC3 and AC5 are parked for v1. The override pills and lie factors already exist in `recommend.html` / `recommend.js`, but they are not claimed or verified in this issue.
+Scope note: AC3 and AC5 are no longer parked. AC5 is now covered by US04b (issue #19, merged in PR #20), which replaced the three lies with five and changed the lie factors. AC3 (override from the bag) is built in `recommend.html` but not yet verified.
+
+To close #4:
+
+- [ ] Browser check of `recommend.html` at 375 px with no horizontal scroll: all five lies, the swing percent, the "No club fits" result, and the override pills.
+- [ ] Tests mapped to US04 AC1 to AC5. AC1, AC4 and AC5 are covered in `recommend.test.js`. AC2 (clarifying questions) and AC3 (override) are page behavior and need a written reason or a test.
+- [ ] Close #4 and remove this section.
