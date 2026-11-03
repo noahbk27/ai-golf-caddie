@@ -61,6 +61,26 @@
 
 ---
 
+### US04b · Club selection rules (golfer's own criteria)
+
+**Story.** As a golfer, I want the club recommendation to follow the rules I would use myself, so that the advice matches how I actually play each lie.
+
+**Rules.** Decided in `decisions/club-selection-own-rules.md`. All factors are placeholders, not measured.
+
+- Lies are tee, fairway, rough, deep rough and sand. Distance factors: tee 1.0, fairway 1.0, rough 0.92, deep rough 0.85, sand 0.87. The target is the distance to the pin divided by the factor.
+- When the target falls between two clubs, recommend the longer club with a lighter swing, shown as a percent of full power (target divided by that club's distance, to the nearest 5%).
+- Exception: if the target is within 25% of the gap above the shorter club, recommend the shorter club at a full swing. The 25% test uses the lie-adjusted target.
+- Driver is recommended only off the tee.
+- From deep rough, and from sand more than 50 yards from the pin, never recommend a club longer than a 7 iron.
+- From sand within 50 yards of the pin, always recommend the Sand Wedge. If the golfer has none, recommend the owned club with the most loft.
+- Only ever recommend a club the golfer owns.
+
+**Acceptance criteria** (to be written as Given/When/Then when the issue is created)
+
+**Evidence.** Product owner's own rules, 2026-11-02.
+
+---
+
 ### US05 · Short game guidance
 
 **Story.** As a golfer around the green, I want to know what shot approach is best based on my lie and distance so that I make better short game decisions.

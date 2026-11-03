@@ -41,7 +41,7 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 - **Everything is keyed by the signed-in user.** Pages that save data check for a session on load and redirect to sign-in when signed out.
 - **Recommendation logic is pure.** `recommendClub(clubs, distance, lie)` and `shortGameApproach()` take inputs and return a result. No network, no storage, no globals. This is what keeps them under 10 seconds and offline, and what makes the Dart port a translation.
 - **Never suggest a club the golfer doesn't own.** Their saved distances are the source of truth (US04 negative AC).
-- **Lie changes the answer.** Three lies only: fairway, rough, sand. Current placeholder lie factors: fairway 1.0, rough 1.1, sand 0.87. They're placeholders, so don't present output as accurate.
+- **Lie changes the answer.** Five lies only: tee, fairway, rough, deep rough, sand (`decisions/club-selection-own-rules.md`). Current placeholder lie factors: tee 1.0, fairway 1.0, rough 0.92, deep rough 0.85, sand 0.87. They're placeholders, so don't present output as accurate.
 - **Recommendations are computed, never stored.** Overrides aren't stored either.
 - **Passwords:** the prototype's mock auth stores plain passwords. That is a demo-only stand-in and must be replaced by Firebase Authentication before any live URL. Never write real passwords into seed data or tests.
 - **Recommendation path has no network call.** Don't add one.
