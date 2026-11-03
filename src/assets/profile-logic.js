@@ -74,11 +74,24 @@ function validateClubDistance(distanceRaw) {
   return { ok: true, yards: Math.round(yards) };
 }
 
+/**
+ * The bag list reads longest to shortest: highest yardage at the top.
+ * Two clubs with the same yardage keep catalog order (7 Iron before 8
+ * Iron). Returns a new array; the input is left alone.
+ */
+function sortClubsByDistance(clubs) {
+  return clubs.slice().sort((a, b) => (
+    b.distance - a.distance
+    || CLUB_CATALOG.indexOf(a.name) - CLUB_CATALOG.indexOf(b.name)
+  ));
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     CLUB_CATALOG,
     parseHandicap,
     formatHandicap,
     validateClubDistance,
+    sortClubsByDistance,
   };
 }

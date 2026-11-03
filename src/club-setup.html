@@ -134,7 +134,7 @@
         continueError.classList.remove('visible');
       }
 
-      p.clubs.forEach((club) => {
+      sortClubsByDistance(p.clubs).forEach((club) => {
         const li = document.createElement('li');
         li.className = 'bag-row';
 
