@@ -211,3 +211,12 @@ test('US04b: below the shortest club, that club with a lighter swing; above the 
   assert.equal(high.club.name, '6 Iron');
   assert.equal(high.power, 100);
 });
+
+// Slope and stance conditions are collected on recommend.html for later
+// storage and must never reach the recommendation.
+test('recommendation takes only bag, distance and lie, so slope and stance cannot change it', () => {
+  assert.equal(recommendClub.length, 3);
+  LIES.forEach((lie) => {
+    assert.deepEqual(recommendClub(BAG, 150, lie, 'uphill', 'ballAboveFeet'), recommendClub(BAG, 150, lie));
+  });
+});

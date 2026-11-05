@@ -42,6 +42,20 @@
         </div>
       </section>
 
+      <!-- Data collection only: these choices are held on the page and are
+           never passed to recommendClub, so they cannot change the answer.
+           A backend will store them later. -->
+      <section id="conditions-section">
+        <h2>Any other conditions?</h2>
+        <p class="section-hint">Optional. Not used in the recommendation yet.</p>
+        <div class="pill-grid" id="condition-pills">
+          <button type="button" class="pill" data-group="slope" data-condition="uphill">Uphill</button>
+          <button type="button" class="pill" data-group="slope" data-condition="downhill">Downhill</button>
+          <button type="button" class="pill" data-group="stance" data-condition="ballAboveFeet">Ball above feet</button>
+          <button type="button" class="pill" data-group="stance" data-condition="ballBelowFeet">Ball below feet</button>
+        </div>
+      </section>
+
       <p class="error-message" id="ask-error" role="alert"></p>
 
       <button type="button" class="continue-btn" id="get-recommendation">Get recommendation</button>
@@ -103,6 +117,21 @@
         selectedLie = pill.dataset.lie;
         liePills.forEach((p) => p.classList.toggle('selected', p === pill));
         clearAskError();
+      });
+    });
+
+    // Optional conditions, one per group (slope, stance); tapping a selected
+    // pill clears it. Collected for later storage, never used to recommend.
+    const conditionPills = document.querySelectorAll('#condition-pills .pill');
+    const selectedConditions = { slope: null, stance: null };
+
+    conditionPills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const { group, condition } = pill.dataset;
+        selectedConditions[group] = selectedConditions[group] === condition ? null : condition;
+        conditionPills.forEach((p) => {
+          if (p.dataset.group === group) p.classList.toggle('selected', p.dataset.condition === selectedConditions[group]);
+        });
       });
     });
 
