@@ -1,6 +1,6 @@
 # Change log
 
-Small changes that don't belong in the change logs of the PRD or the architecture doc. Newest first.
+Completed items moved from `docs/todo.md` when their issue closes, and small changes that don't belong in the change logs of the PRD or the architecture doc. Newest first.
 
 | Date | Change | Why |
 |---|---|---|
