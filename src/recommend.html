@@ -29,6 +29,7 @@
           <input type="number" id="distance" inputmode="numeric" placeholder="150" aria-label="Distance to pin in yards" />
           <span class="unit-label">yards</span>
         </div>
+        <p class="section-hint" id="distance-hint" hidden></p>
       </section>
 
       <section id="lie-section">
@@ -80,9 +81,11 @@
   </main>
 
   <script src="assets/recommend.js"></script>
+  <script src="assets/round-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
     import { getProfile } from './assets/profile.js';
+    import { getActiveRound } from './assets/rounds.js';
     const session = await requireSession();
     document.getElementById('signout').addEventListener('click', signOut);
 
@@ -112,12 +115,32 @@
       askError.classList.remove('visible');
     }
 
+    // Scorecard yardage for the current hole (issue #26), or null when there is
+    // no active round or the course has no hole data. While the lie is Tee the
+    // distance is prefilled from it; the golfer can overwrite it.
+    const distanceHint = document.getElementById('distance-hint');
+    let teeYards = null;
+    let distancePrefilled = false;
+
+    function selectLie(lie) {
+      selectedLie = lie;
+      liePills.forEach((p) => p.classList.toggle('selected', p.dataset.lie === lie));
+      if (teeYards !== null) {
+        if (lie === 'tee') {
+          distanceInput.value = teeYards;
+          distancePrefilled = true;
+        } else if (distancePrefilled) {
+          distanceInput.value = '';
+          distancePrefilled = false;
+        }
+      }
+      clearAskError();
+    }
+
+    distanceInput.addEventListener('input', () => { distancePrefilled = false; });
+
     liePills.forEach((pill) => {
-      pill.addEventListener('click', () => {
-        selectedLie = pill.dataset.lie;
-        liePills.forEach((p) => p.classList.toggle('selected', p === pill));
-        clearAskError();
-      });
+      pill.addEventListener('click', () => selectLie(pill.dataset.lie));
     });
 
     // Optional conditions, one per group (slope, stance); tapping a selected
@@ -186,6 +209,15 @@
       emptyBag.hidden = false;
     } else {
       questionFlow.hidden = false;
+      const active = await getActiveRound(session.uid);
+      if (active) {
+        teeYards = holeYardage(active.course, active.currentHole);
+        if (teeYards !== null) {
+          distanceHint.textContent = `Hole ${active.currentHole}: ${teeYards} yards from the tee to the middle of the green (scorecard, blue tees). Change it if you need to.`;
+          distanceHint.hidden = false;
+          selectLie('tee');
+        }
+      }
     }
   </script>
 </body>

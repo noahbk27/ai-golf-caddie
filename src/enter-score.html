@@ -80,10 +80,13 @@
       if (!active) return;
 
       holeNumber.textContent = active.currentHole;
-      // Per-hole par isn't tracked yet (the catalog only has an overall
-      // par for the course), so this shows the course par as context,
-      // not a true per-hole number — see scores.js's standing() comment.
-      parLine.textContent = `${active.course.name} — par ${active.course.par} overall.`;
+      // Real per-hole par and yardage where the course has them (Drumlins);
+      // otherwise the course par overall, as context only (issue #27).
+      const hPar = holePar(active.course, active.currentHole);
+      const hYards = holeYardage(active.course, active.currentHole);
+      parLine.textContent = hPar !== null
+        ? `${active.course.name} — hole ${active.currentHole} · par ${hPar}${hYards !== null ? ` · ${hYards} yds` : ''}.`
+        : `${active.course.name} — par ${active.course.par} overall.`;
 
       const existing = await getScore(uid, active.id, active.currentHole);
       if (existing !== null) strokesInput.value = existing;

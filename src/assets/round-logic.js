@@ -25,6 +25,16 @@ function currentHole(startHole, scoredCount, holes) {
 }
 
 /**
+ * Scorecard yardage (tee to middle of the green) for `hole` on `course`, or
+ * null when the course has no hole data (the placeholder courses) or the
+ * hole is out of range. Not distance to the pin; the golfer can overwrite it.
+ */
+function holeYardage(course, hole) {
+  const yards = course && Array.isArray(course.holeYards) ? course.holeYards[hole - 1] : undefined;
+  return Number.isInteger(yards) && yards > 0 ? yards : null;
+}
+
+/**
  * Validates a typed score. Returns { ok: true, strokes } (a whole number,
  * 0 or more) or { ok: false, message }.
  */
@@ -40,19 +50,34 @@ function validateScore(strokesRaw) {
 }
 
 /**
+ * Scorecard par for `hole` on `course`, or null when the course has no
+ * per-hole pars (the placeholder courses) or the hole is out of range.
+ */
+function holePar(course, hole) {
+  const par = course && Array.isArray(course.holePars) ? course.holePars[hole - 1] : undefined;
+  return Number.isInteger(par) && par > 0 ? par : null;
+}
+
+/**
  * Running total for the round so far. `scores` maps hole number to strokes.
- * Per-hole par isn't tracked yet (the course catalog only has an overall
- * par), so "par so far" is a proportional placeholder — holesPlayed/totalHoles
- * share of the course's par — not a real per-hole figure.
+ * When the course has per-hole pars, "par so far" is the sum of the real pars
+ * of the holes scored. Otherwise (the placeholder courses) it is a
+ * proportional placeholder, holesPlayed/totalHoles share of the course's par,
+ * not a real per-hole figure.
  */
 function standing(scores, course) {
-  const holesPlayed = Object.keys(scores).length;
+  const holes = Object.keys(scores).map(Number);
+  const holesPlayed = holes.length;
   const totalStrokes = Object.values(scores).reduce((sum, s) => sum + s, 0);
-  const parSoFar = Math.round((course.par / course.holes) * holesPlayed);
+
+  const realPars = holes.map((h) => holePar(course, h));
+  const parSoFar = realPars.every((p) => p !== null)
+    ? realPars.reduce((sum, p) => sum + p, 0)
+    : Math.round((course.par / course.holes) * holesPlayed);
 
   return { holesPlayed, totalStrokes, relativeToPar: totalStrokes - parSoFar };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { filterCourses, currentHole, validateScore, standing };
+  module.exports = { filterCourses, currentHole, holeYardage, holePar, validateScore, standing };
 }
