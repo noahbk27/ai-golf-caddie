@@ -22,6 +22,10 @@ const BAG = [
   ['Sand Wedge', 80], ['Pitching Wedge', 100], ['9 Iron', 120], ['8 Iron', 140], ['7 Iron', 160],
   ['6 Iron', 180], ['5 Iron', 200], ['4 Iron', 220], ['5 Wood', 240], ['Driver', 260],
 ];
+// Drumlins blue-tee yardage per hole, 1 to 18, from the scorecard (tests check it against drumlins-holes.js).
+const DRUMLINS_HOLE_YARDS = [475, 400, 359, 135, 307, 425, 178, 455, 350, 190, 549, 155, 380, 545, 165, 415, 397, 150];
+// Drumlins blue-tee par per hole, 1 to 18 (36 out, 34 in, 70 total); tests check it against drumlins-holes.js.
+const DRUMLINS_HOLE_PARS = [5, 4, 4, 3, 4, 4, 3, 5, 4, 3, 5, 3, 4, 5, 3, 4, 4, 3];
 // Course catalog: the 8 placeholder courses the prototype always had, plus Drumlins (real).
 const COURSES = [
   ['pine-hollow', 'Pine Hollow Golf Club', 18, 72, 128],
@@ -32,9 +36,9 @@ const COURSES = [
   ['harbor-ridge', 'Harbor Ridge Golf Course', 18, 72, 131],
   ['meadowbrook', 'Meadowbrook Golf Club', 9, 36, 118],
   ['cedar-valley', 'Cedar Valley Golf Course', 18, 71, 127],
-  // REAL course, not a placeholder: Drumlins CC, Syracuse NY, blue tees (rating 67.8). Issue #24.
-  // Per-hole data is in src/assets/drumlins-holes.js; no coordinates yet.
-  ['drumlins', 'Drumlins Country Club', 18, 71, 116],
+  // REAL course, not a placeholder: Drumlins CC, Syracuse NY, blue tees (rating 67.8). Issues #24, #26.
+  // Full per-hole table is in src/assets/drumlins-holes.js; no coordinates yet.
+  ['drumlins', 'Drumlins Country Club', 18, 70, 116, DRUMLINS_HOLE_YARDS, DRUMLINS_HOLE_PARS],
 ];
 // "owner" is the Firestore emulator's rules-bypass token; it only works on the emulator.
 const ADMIN = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
@@ -82,16 +86,23 @@ async function seedCourses() {
     console.log('Courses already seeded; left as is.');
     return;
   }
-  for (const [id, name, holes, par, slope] of COURSES) {
+  for (const [id, name, holes, par, slope, holeYards, holePars] of COURSES) {
+    const fields = {
+      name: { stringValue: name },
+      holes: { integerValue: String(holes) },
+      par: { integerValue: String(par) },
+      slope: { integerValue: String(slope) },
+    };
+    if (holeYards) {
+      fields.holeYards = { arrayValue: { values: holeYards.map((y) => ({ integerValue: String(y) })) } };
+    }
+    if (holePars) {
+      fields.holePars = { arrayValue: { values: holePars.map((p) => ({ integerValue: String(p) })) } };
+    }
     await fetch(`${FIRESTORE}/courses/${id}`, {
       method: 'PATCH',
       headers: ADMIN,
-      body: JSON.stringify({ fields: {
-        name: { stringValue: name },
-        holes: { integerValue: String(holes) },
-        par: { integerValue: String(par) },
-        slope: { integerValue: String(slope) },
-      } }),
+      body: JSON.stringify({ fields }),
     });
   }
   console.log(`Seeded ${COURSES.length} courses (8 placeholders plus Drumlins, which is real).`);

@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { validateScore, standing } = require('../assets/round-logic.js');
+const { validateScore, standing, holePar } = require('../assets/round-logic.js');
 
 const COURSE = { id: 'pine-hollow', name: 'Pine Hollow Golf Club', holes: 18, par: 72, slope: 128 };
 
@@ -51,4 +51,29 @@ test('US08 AC9: a corrected score counts once in the standing', () => {
 
 test('standing is zeroed out with no scores yet', () => {
   assert.deepEqual(standing({}, COURSE), { holesPlayed: 0, totalStrokes: 0, relativeToPar: 0 });
+});
+
+// Issue #27: score against the real par of each hole. Synthetic course, same shape as the courses/ documents.
+const PARS_COURSE = { id: 'x', name: 'Test', holes: 3, par: 12, slope: 100, holePars: [5, 3, 4] };
+
+test('#27 AC1: standing uses the real par of each hole scored', () => {
+  assert.equal(standing({ 1: 4 }, PARS_COURSE).relativeToPar, -1); // 4 on a par 5
+  assert.equal(standing({ 2: 4 }, PARS_COURSE).relativeToPar, 1);  // 4 on a par 3
+  assert.equal(standing({ 1: 5, 2: 3, 3: 4 }, PARS_COURSE).relativeToPar, 0);
+});
+
+test('#27 AC1: skipped holes only count the holes actually scored', () => {
+  assert.equal(standing({ 3: 5 }, PARS_COURSE).relativeToPar, 1);
+});
+
+test('#27 AC2: a course without holePars keeps the proportional placeholder', () => {
+  const result = standing({ 1: 5, 2: 3 }, COURSE); // 72 / 18 = 4 per hole
+  assert.equal(result.relativeToPar, 0);
+});
+
+test('#27 AC2: holePar is null with no pars, no course, or a hole out of range', () => {
+  assert.equal(holePar(COURSE, 1), null);
+  assert.equal(holePar(null, 1), null);
+  assert.equal(holePar(PARS_COURSE, 4), null);
+  assert.equal(holePar(PARS_COURSE, 2), 3);
 });
