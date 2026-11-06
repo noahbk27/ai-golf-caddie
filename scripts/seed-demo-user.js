@@ -22,7 +22,7 @@ const BAG = [
   ['Sand Wedge', 80], ['Pitching Wedge', 100], ['9 Iron', 120], ['8 Iron', 140], ['7 Iron', 160],
   ['6 Iron', 180], ['5 Iron', 200], ['4 Iron', 220], ['5 Wood', 240], ['Driver', 260],
 ];
-// Placeholder course catalog (the same 8 courses the prototype always had).
+// Course catalog: the 8 placeholder courses the prototype always had, plus Drumlins (real).
 const COURSES = [
   ['pine-hollow', 'Pine Hollow Golf Club', 18, 72, 128],
   ['creekside-muni', 'Creekside Municipal Golf Course', 18, 71, 119],
@@ -32,6 +32,9 @@ const COURSES = [
   ['harbor-ridge', 'Harbor Ridge Golf Course', 18, 72, 131],
   ['meadowbrook', 'Meadowbrook Golf Club', 9, 36, 118],
   ['cedar-valley', 'Cedar Valley Golf Course', 18, 71, 127],
+  // REAL course, not a placeholder: Drumlins CC, Syracuse NY, blue tees (rating 67.8). Issue #24.
+  // Per-hole data is in src/assets/drumlins-holes.js; no coordinates yet.
+  ['drumlins', 'Drumlins Country Club', 18, 71, 116],
 ];
 // "owner" is the Firestore emulator's rules-bypass token; it only works on the emulator.
 const ADMIN = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
@@ -91,7 +94,7 @@ async function seedCourses() {
       } }),
     });
   }
-  console.log(`Seeded ${COURSES.length} placeholder courses.`);
+  console.log(`Seeded ${COURSES.length} courses (8 placeholders plus Drumlins, which is real).`);
 }
 
 async function main() {

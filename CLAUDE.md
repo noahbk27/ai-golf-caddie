@@ -68,7 +68,7 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 - Do not wander off task. If you find a bug, feature, or enhancement idea while working, add it to the backlog and label it.
 - Code in a dev branch for the issue; when done, create a pull request, merge pull request back to main.
 - We test the code we write: unit and integration tests. An issue is not done until tests pass, the server runs, and the app runs without error.
-- When you close an issue, review `docs/todo.md` and move completed items into `docs/xchangelog.md`.
+- When you close an issue, review `docs/todo.md` and move completed items into `docs/changelog.md`.
 - Start the next issue from main with a clean working directory.
 
 ## Running it
