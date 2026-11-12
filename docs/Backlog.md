@@ -85,14 +85,28 @@
 
 **Story.** As a golfer around the green, I want to know what shot approach is best based on my lie and distance so that I make better short game decisions.
 
-**Acceptance criteria**
+**Rules.** Decided in `decisions/short-game-own-rules.md`. All numbers are placeholders, not measured, and the map is a schematic.
 
-- Given I'm within 30 yards of the green, when I open the short game feature, then it displays a bird's-eye view of the area around the green.
-- Given the map is displayed, when I tap where my ball is located, then the app marks my ball position and calculates distance to the hole using GPS.
-- Given I've selected my ball position, when I request guidance, then it displays recommended approach options (e.g., "Pitch and run", "Chip", "Pitch").
-- Given I'm in the fairway vs. in rough vs. in sand, when I request short game guidance, then the recommended approach changes based on my lie.
+- Lies are fringe, fairway, rough and sand, read from where the golfer taps the ball. Shots are Putt, Bump & run (Pitching Wedge), Chip (Gap Wedge) and Pitch (Sand Wedge, else Lob Wedge).
+- Which shot, first match wins: sand means Sand Wedge (or the owned club with the most loft); fringe means Putt; an obstacle between ball and pin, or a short-sided pin, means Pitch; plenty of green means Bump & run; otherwise 10 yards or less Chip, 11 to 20 Bump & run, over 20 Pitch.
+- Strength is a percent of a full swing of that club from the golfer's own bag, to the nearest 5%, never above 100. Rough adds distance here (factor 1.15, lighter swing). Uphill adds 5, 10 or 15% (slight, moderate, steep); downhill takes off 7, 15 or 25%.
+- Slope, pin position and obstacles come from the ball and pin positions on the map. A small "Move Pin" button lets the golfer change the pin, and is never required.
 
-**Evidence.** I1-#2 "made some bad decisions around the green"; I1-#3 "I should've taken a different approach with my short game."
+**Acceptance criteria** (revised 2026-11-12 from the product owner's rules; AC2 now describes a tap on the map, not GPS)
+
+- Given I'm within 30 yards of the green, when I open the short game feature, then it displays a bird's-eye view of the area around the green, labeled as a placeholder map.
+- Given the map is displayed, when I tap where my ball is located, then the app marks my ball position and calculates the distance to the hole from the tapped position.
+- Given I've selected my ball position, when I request guidance, then it displays one recommended shot (Putt, Bump & run, Chip or Pitch), the club, a swing strength as a percent of a full swing, and a reason.
+- Given I'm on the fringe, in the fairway, in the rough or in the sand, when I request guidance, then the recommendation changes with my lie: Putt with the ball line from the fringe, Sand Wedge from the sand, and a lighter swing from the rough than from the fairway at the same distance.
+- Given the green slopes up or down along the line from my ball to the pin, when I request guidance, then the swing strength rises for uphill and falls for downhill by the amounts above.
+- Given an obstacle sits between my ball and the pin, or the pin is short-sided, when I request guidance, then the recommendation is a Pitch; given the pin has plenty of green, it is a Bump & run.
+- Given the map is displayed, when I tap "Move Pin" and then a spot on the green, then the pin moves there and the next recommendation uses the new position. Moving the pin is optional.
+- Given I'm on the fringe, when I request guidance, then it recommends a Putt without checking my bag, and shows the ball line on the map and in words.
+- Given my bag has no Sand Wedge, when I'm in the sand, then it recommends the club with the most loft that I own. (negative)
+- Given I tap outside the 30-yard area, when the tap lands, then I see a clear message and no recommendation. (negative)
+- Given my tap is on the green, when I tap, then I'm pointed to putting guidance instead of short game guidance. (negative)
+
+**Evidence.** I1-#2 "made some bad decisions around the green"; I1-#3 "I should've taken a different approach with my short game." Rules: product owner's own, 2026-11-12.
 
 ---
 

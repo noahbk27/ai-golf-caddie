@@ -4,13 +4,12 @@ Items move here from `docs/Backlog.md` when work starts, and from here into `doc
 
 ## US05 · Short game guidance
 
-Check of `short-game.html` and `assets/shortgame.js` against the four US05 acceptance criteria (2026-11-03). Owner has further changes to make before the issue is written.
+The owner's rules are decided in `docs/decisions/short-game-own-rules.md`, and the US05 acceptance criteria in `docs/Backlog.md` are revised to match (2026-11-12). The docs are done; the code is not.
 
-- [ ] AC1: label the schematic map as a placeholder in the UI (no real course map yet).
-- [ ] AC2: record the GPS-to-tapped-position difference in a change-log line or decision record.
-- [ ] AC3: show approach options (more than one), not a single approach.
-- [ ] AC4: make the approach change with the lie at every distance. Today fairway and rough both give "Pitch" past 20 yards, and sand is always "Pitch".
-- [ ] Handle a tap outside the 30-yard ring with a clear message.
-- [ ] Make the logic testable (`module.exports`) and add tests mapped to US05 AC1–AC4.
-- [ ] Align the function name with CLAUDE.md (`shortGameApproach()` vs `recommendApproach()`), or update CLAUDE.md.
-- [ ] Open a GitHub issue with Given/When/Then acceptance criteria and a definition of done, labeled with the backlog version and US05.
+- [x] Decision record, backlog acceptance criteria, `CLAUDE.md` lie rule and architecture §5 updated.
+- [ ] Open a GitHub issue with the revised Given/When/Then criteria and a definition of done, labeled with the backlog version and US05.
+- [ ] Rewrite `shortgame.js` as `shortGameApproach()`: four lies, four shots, club and strength, precedence, rough 1.15, slope bands, short-sided and obstacle checks. Export it for tests.
+- [ ] `short-game.html`: label the map as a placeholder, read the golfer's bag, show the club, strength, reason and putt ball line, add the small "Move Pin" button, and handle a tap outside the 30-yard area.
+- [ ] Tests mapped to US05 AC1 to AC11 (the rules, precedence, sand without a Sand Wedge, fringe putt with no bag check, slope and rough strengths).
+- [ ] Confirm the placeholders flagged in the decision record (short-sided under 5 yards, slope bands, no water drawn, nearest-loft fallback, no strength on a putt).
+- [ ] Browser check at 375 px.
