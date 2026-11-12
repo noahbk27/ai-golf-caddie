@@ -36,7 +36,7 @@
 
 **Never a club the golfer doesn't own** applies to every club above except the putter. If the shot's club isn't in the bag, the owned club nearest in loft is used and the reason says so (assumption, see below).
 
-## Placeholders and assumptions to confirm
+## Placeholders (confirmed by the owner 2026-11-12)
 
 Every number below is a placeholder, not measured, and the schematic green is not a real course. Output is illustrative.
 

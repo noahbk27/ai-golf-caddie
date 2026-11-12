@@ -12,4 +12,4 @@ The owner's rules are decided in `docs/decisions/short-game-own-rules.md`, and t
 - [x] `short-game.html`: placeholder label, bag read, club and strength shown, putt ball line, small "Move pin" button, tap outside the 30-yard area handled.
 - [x] `src/test/shortgame.test.js`: tests mapped to US05 AC1 to AC11. Suite 89/89, smoke test passes.
 - [ ] Browser check at 375 px (no browser tool in the build session): tap each lie, move the pin, get a putt with its line, tap on the green and outside the ring, no horizontal scroll. Then close #29.
-- [ ] Confirm the placeholders in the decision record: short-sided under 5 yards, plenty of green 12 yards or more, slope bands and the 5% fall line, nearest-loft fallback, no strength on a putt, 5% strength floor.
+- [x] Confirmed by the owner 2026-11-12: the placeholders in the decision record: short-sided under 5 yards, plenty of green 12 yards or more, slope bands and the 5% fall line, nearest-loft fallback, no strength on a putt, 5% strength floor.
