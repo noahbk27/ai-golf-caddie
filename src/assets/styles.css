@@ -663,6 +663,7 @@ h2 {
 .zone-rough { fill: #74925a; }
 .zone-green { fill: #e7f1da; }
 .zone-sand { fill: #ddc590; stroke: #c3a66d; stroke-width: 1.5; }
+.zone-water { fill: #9cc4d8; stroke: #6fa0ba; stroke-width: 1.5; }
 
 .yardage-ring {
   fill: none;
@@ -707,6 +708,28 @@ h2 {
   font-weight: 600;
   color: var(--ink-900);
 }
+
+/* Small but noticeable: an outlined pill under the map, filled while active. */
+.map-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin: 10px 0 0;
+}
+
+.move-pin-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  font: 600 13px var(--sans);
+  color: var(--brass-500);
+  background: transparent;
+  border: 1.5px solid var(--brass-500);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.move-pin-btn:hover { background: var(--paper-100); }
+.move-pin-btn.active { color: var(--paper-50); background: var(--brass-500); }
+.move-pin-btn:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
 
 /* ---- putting guidance (US06) ---- */
 

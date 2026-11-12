@@ -40,8 +40,9 @@
 
 Every number below is a placeholder, not measured, and the schematic green is not a real course. Output is illustrative.
 
-- Short-sided means under 5 yards of green between the ball and the pin.
-- Slope bands by grade along the line: slight up to 2%, moderate over 2% up to 4%, steep over 4%. The schematic green carries one fixed slope for now.
+- Short-sided means under 5 yards of green between the ball and the pin. **Plenty of green means 12 yards or more.** Between the two, the distance cutoffs decide. The owner gave no number for "plenty", and without one the distance cutoffs could never apply.
+- Slope bands by grade along the line: slight up to 2%, moderate over 2% up to 4%, steep over 4%. A line under 0.5% counts as flat and changes nothing. The schematic green carries one fixed slope for now: a 5% fall line toward the bottom of the map, so a ball above the pin plays downhill and a ball below it plays uphill.
+- The strength never drops below 5%, so a very short shot doesn't say "0% power".
 - The schematic has a bunker but no water. Water is supported in the rules and the geometry, with none drawn yet.
 - The "nearest in loft" fallback when a chip or pitch club isn't owned. The owner specified a fallback only for sand.
 - A putt shows no strength percent.
