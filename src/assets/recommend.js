@@ -51,7 +51,7 @@ const LIE_REASON = {
   tee: (yards) => `Off the tee, ${yards} yards.`,
   fairway: (yards) => `${yards} yards from the fairway.`,
   rough: (yards) => `${yards} yards from the rough — rough costs distance, so the club is sized up.`,
-  deepRough: (yards) => `${yards} yards from deep rough — deep rough costs a lot of distance, so the club is sized up and nothing longer than a 7 iron is used.`,
+  deepRough: (yards) => `${yards} yards from deep rough — deep rough costs a lot of distance, so the club is sized up and nothing longer than a ${LONGEST_CLUB_WHEN_STUCK.toLowerCase()} is used.`,
   sand: (yards) => `${yards} yards from the sand — sand costs distance, so the club is sized up.`,
 };
 
