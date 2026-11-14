@@ -80,6 +80,50 @@ function swingNote(power) {
   return power < 100 ? ` Swing at about ${power}% power.` : '';
 }
 
+// Greenside sand is always a sand wedge, or the most loft the golfer has.
+function greensideSandPick(clubs, distanceToPin) {
+  const sandWedge = clubs.find((c) => c.name === 'Sand Wedge');
+  if (sandWedge) {
+    return {
+      club: sandWedge,
+      power: 100,
+      reason: `Sand ${distanceToPin} yards from the pin — Sand Wedge.`,
+    };
+  }
+  const mostLoft = clubs.reduce((best, club) => (rank(club) > rank(best) ? club : best));
+  return {
+    club: mostLoft,
+    power: 100,
+    reason: `Sand ${distanceToPin} yards from the pin, and there's no Sand Wedge in your bag — the club with the most loft.`,
+  };
+}
+
+// Which club, and how hard to swing it, for a lie-adjusted target.
+// options: the allowed clubs, shortest first, never empty. No wording here.
+function pickClub(options, target) {
+  const shortest = options[0];
+  const longest = options[options.length - 1];
+
+  if (target <= shortest.distance) {
+    return { club: shortest, power: powerFor(target, shortest) };
+  }
+  if (target >= longest.distance) {
+    return { club: longest, power: 100 };
+  }
+
+  // Strictly between the shortest and longest club: find the pair around it.
+  const upperIndex = options.findIndex((c) => c.distance > target);
+  const upper = options[upperIndex];
+  const lower = options[upperIndex - 1];
+
+  const share = (target - lower.distance) / (upper.distance - lower.distance);
+  if (share < SHORTER_CLUB_SHARE) {
+    return { club: lower, power: 100 };
+  }
+
+  return { club: upper, power: powerFor(target, upper) };
+}
+
 /**
  * clubs: the golfer's own saved clubs, [{ name, distance }] — never the
  * full catalog, so the suggestion can only ever be a club they own.
@@ -98,22 +142,8 @@ function recommendClub(clubs, distanceToPin, lie) {
   const target = distanceToPin / factor;
   const reasonFor = LIE_REASON[lie] || LIE_REASON.fairway;
 
-  // Greenside sand is always a sand wedge, or the most loft the golfer has.
   if (lie === 'sand' && distanceToPin <= GREENSIDE_YARDS) {
-    const sandWedge = clubs.find((c) => c.name === 'Sand Wedge');
-    if (sandWedge) {
-      return {
-        club: sandWedge,
-        power: 100,
-        reason: `Sand ${distanceToPin} yards from the pin — Sand Wedge.`,
-      };
-    }
-    const mostLoft = clubs.reduce((best, club) => (rank(club) > rank(best) ? club : best));
-    return {
-      club: mostLoft,
-      power: 100,
-      reason: `Sand ${distanceToPin} yards from the pin, and there's no Sand Wedge in your bag — the club with the most loft.`,
-    };
+    return greensideSandPick(clubs, distanceToPin);
   }
 
   const options = allowedClubs(clubs, lie, distanceToPin)
@@ -128,33 +158,8 @@ function recommendClub(clubs, distanceToPin, lie) {
     };
   }
 
-  const shortest = options[0];
-  const longest = options[options.length - 1];
-
-  if (target <= shortest.distance) {
-    const power = powerFor(target, shortest);
-    return { club: shortest, power, reason: reasonFor(distanceToPin) + swingNote(power) };
-  }
-  if (target >= longest.distance) {
-    return { club: longest, power: 100, reason: reasonFor(distanceToPin) };
-  }
-
-  // Strictly between the shortest and longest club: find the pair around it.
-  const upperIndex = options.findIndex((c) => c.distance > target);
-  const upper = options[upperIndex];
-  const lower = options[upperIndex - 1];
-
-  if (lower.distance === target) {
-    return { club: lower, power: 100, reason: reasonFor(distanceToPin) };
-  }
-
-  const share = (target - lower.distance) / (upper.distance - lower.distance);
-  if (share < SHORTER_CLUB_SHARE) {
-    return { club: lower, power: 100, reason: reasonFor(distanceToPin) };
-  }
-
-  const power = powerFor(target, upper);
-  return { club: upper, power, reason: reasonFor(distanceToPin) + swingNote(power) };
+  const { club, power } = pickClub(options, target);
+  return { club, power, reason: reasonFor(distanceToPin) + swingNote(power) };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
