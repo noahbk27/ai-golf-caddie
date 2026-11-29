@@ -196,6 +196,10 @@
 
 README status, run instructions and "What it does" are brought in line with the build so a classmate can run the app from it (D12). `src/README.md` describes the HTML prototype. Version v1.1.0.
 
+### DOC · Test plan maps each MVP acceptance criterion to its test (#38)
+
+`docs/test-plan.md`: each US01 to US06 and US08 criterion beside the test that covers it, the negative cases, and what is not covered and why. CP-M4 deliverable #3. Version v1.1.0.
+
 ---
 
 ## Cut in the edit pass

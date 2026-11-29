@@ -1,0 +1,208 @@
+# Test plan — CP-M4
+
+AI Golf Caddie · Noah Kallor · 2026-11-29 · GitHub issue #38
+
+Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that covers it, the negative cases, and what I chose not to cover. The AC text is shortened here; the backlog has the full wording.
+
+## 1. How to run the tests
+
+| What | Command | Result on 2026-11-29 |
+| --- | --- | --- |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 100 tests, 100 pass |
+| Firestore security rules | `npm run test:rules` from the repo root (stop the emulators first) | 11 tests, 11 pass |
+| Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 97.76% of branches |
+
+The tests are in `src/test/` and `scripts/rules.test.js`, not a root `tests/` folder. The documented commands use those paths.
+
+Coverage only measures the pure modules in `src/assets/` (recommend, shortgame, putting, profile-logic, round-logic, drumlins-holes). The modules that talk to Firebase (`auth.js`, `db.js`, `profile.js`, `rounds.js`, `scores.js`) are not unit-tested; see section 5.
+
+## 2. What kind of check covers each AC
+
+| Tag | Meaning | What it proves |
+| --- | --- | --- |
+| **L** | Logic test: calls a pure function and checks its answer | Fails if the logic is broken |
+| **P** | Page-source test: checks the page's HTML or script text | The wiring is written. It still passes if the wiring is broken |
+| **R** | Firestore rules test, run against the emulator | The access rule holds |
+| **B** | Browser check: headless Chrome at 375 px against the emulators, 2026-11-29, done by a script that is not committed | It worked once, by hand. Not repeatable from the repo |
+
+"Not covered" means there is no automated test and no browser check.
+
+## 3. Acceptance criteria and their tests
+
+Test names are quoted from the files. "US04b" is the club-selection rules story; its AC are the rule bullets in the backlog, numbered in order.
+
+### US01 · Golfer signs in
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | Registered email and correct password lands on the dashboard | None automated. Signed in as the demo account and reached the dashboard | B |
+| 2 | Wrong password: stay on sign-in, see "Email or password is incorrect" (negative) | None automated. Saw "Email or password is incorrect" | B |
+| 3 | Signed out, opening a page that saves data redirects to sign-in | Redirect: none automated; a signed-out visit to `dashboard.html` redirected to `index.html`. Data: `US01 AC3 (negative): signed-out cannot read users`, `...signed-out cannot write users` | B for the redirect, R for the data |
+
+The rules tests in `scripts/rules.test.js` are labelled US01 AC1 to AC4 from issue #7. Those numbers do not match this backlog's US01 AC1 to AC3. They cover the access rule behind AC3 (and a user cannot read or write another user's data), not the sign-in page itself.
+
+### US02 · Handicap and club distances
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | Enter a handicap and add clubs from a list | `US02 AC1: the club catalog offers clubs to add and has no putter`; `parseHandicap reads a plain number to one decimal`; `parseHandicap treats +2.3 and -2.3 as the same plus handicap`; `parseHandicap caps at 54 and returns null for blank or junk`; `formatHandicap shows plus handicaps with a "+" and one decimal`. The bag page showed handicap 14.0 and 10 clubs; I did not add one | L, B (partly) |
+| 2 | Tap a club and enter its distance in yards | `US02 AC2: a normal distance is accepted as whole yards`; `validateClubDistance rounds a decimal to the nearest whole yard`. Tapping a club was not exercised in the browser | L |
+| 3 | Blank distance: club not saved, "Distance is required" (negative) | `US02 AC3: a blank distance is rejected with "Distance is required"`; `US02 AC3: a whitespace-only distance is rejected with "Distance is required"` | L |
+
+### US03 · Start a round and select a course
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | Search for a course by name and select it | `US03 AC1: searching by part of a name finds the course, ignoring case`; `US03 AC1: a shared word finds every matching course`. Searched "Drumlins" and selected it | L, B |
+| 2 | Starting hole defaults to 1 and can be changed | `US03 AC2: with nothing scored, the round is on the hole it started at (default 1)`. The round began on hole 1; changing the starting hole was not exercised | L, B (partly) |
+| 3 | Start at hole 7, then hole 8 comes up with no confirmation | `US03 AC3: started at hole 7, after scoring hole 7 the round is on hole 8 with no confirmation step`; `the round never advances past the last hole`. After saving a score the round moved from hole 1 to hole 2 | L, B |
+| 4 | Unknown course: "Course not found" with a way to contact support (negative) | `US03 AC4 (negative): an unknown course matches nothing, so the page shows "Course not found"`; `a blank search matches nothing`. The message and the contact-support link are not tested | L |
+
+### US04 · Club recommendation
+
+`src/test/us04.test.js` has one test per AC. `src/test/recommend.test.js` tests `recommendClub()` in depth.
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | A recommended club is displayed | `US04 AC1: when I request a recommendation, the system displays a recommended club`; `US04 AC1: recommendClub picks the matching club on the fairway`. 150 yards from the fairway gave "7 Iron" | L, P, B |
+| 2 | Missing information: asks "Distance to pin?" or "Are you in the fairway?" | `US04 AC2: with no distance or lie, it asks "Distance to pin?" or "Are you in the fairway?"`. With the distance cleared, the page showed "Distance to pin?" | P, B |
+| 3 | Can select a different club from my bag | `US04 AC3: when I think a different club is better, I can select one from my bag`. The page listed 10 override clubs, all from the bag; I did not click one | P, B (partly) |
+| 4 | Only recommends clubs I own (negative) | `US04 AC4 (negative): it only recommends clubs I actually own`; `US04b AC7: only ever recommends a club the golfer owns, in any lie and at any distance`; `US04b AC7: with 7 Iron removed from the bag, 155 yards does not recommend it`; `US04: recommendClub returns null for an empty bag` | L |
+| 5 | Off the fairway, the lie changes the choice | `US04 AC5: off the fairway, the suggestion accounts for my lie`; `US04b AC3: each lie divides the distance by its own factor`; `US04b AC3: lie changes the pick, not just the distance` | L, B |
+
+US04b rules, all logic tests in `recommend.test.js`: AC1 longer club with a lighter swing; AC2 25% of the gap (two tests); AC3 lie factors; AC4 driver only off the tee; AC5 7-iron cap in deep rough and distant sand (two tests); AC6 Sand Wedge within 50 yards, and the most-lofted club without one (two tests); AC7 owned clubs only; AC8 no club fits the lie, so no club and a reason.
+
+### US05 · Short game guidance
+
+`src/test/shortgame.test.js` numbers its tests to the backlog's eleven criteria. They test `shortGameApproach()`, `readSituation()` and `lieAtPoint()`.
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | Bird's-eye view within 30 yards, labelled a placeholder | `US05 AC1: the 30-yard area around the pin fits the map`. The placeholder label is in the page text; not tested | L, B (partly) |
+| 2 | Tap marks the ball and calculates the distance to the hole | `US05 AC2: the distance is read from the tapped ball to the pin`. A tap read "14 yards from the pin, in the fairway" | L, B |
+| 3 | One shot, a club, a strength percent and a reason | Six tests, `US05 AC3: guidance is one shot with a club, a strength percent and a reason` and five more (nearest 5%, 5 to 100 bounds, each shot's club, Lob Wedge fallback, 10 and 20 yard cutoffs). The tap gave "Bump & run / Pitching Wedge · 15% power" | L, B |
+| 4 | The lie changes the answer | `US05 AC4: from the fringe it is a putt, with the line in the reason`; `...from the sand it is the Sand Wedge`; `...rough adds distance, so the swing is lighter than from the fairway`; `...the lie is read from where the ball is tapped` | L |
+| 5 | Uphill raises and downhill lowers the strength | `US05 AC5: uphill adds strength and downhill takes it off, by the size of the slope`; `...the green's slope along the line is read from the ball and pin` | L |
+| 6 | Obstacle or short-sided pin gives a Pitch; plenty of green gives a Bump & run | Six tests under `US05 AC6`, including the precedence order | L |
+| 7 | Move Pin, then a tap, moves the pin | `US05 AC7: a moved pin changes the distance`. The Move pin button and its wiring are not tested | L |
+| 8 | On the fringe: a Putt without checking the bag (negative-ish edge) | `US05 AC8: a putt from the fringe is recommended even with an empty bag` | L |
+| 9 | No Sand Wedge in the sand: the most-lofted club owned (negative) | `US05 AC9: with no Sand Wedge, sand gets the club with the most loft that is owned` | L |
+| 10 | Tap outside 30 yards: clear message, no recommendation (negative) | `US05 AC10: a tap outside the 30-yard area reads as more than 30 yards`. The message on the page is not tested | L |
+| 11 | Tap on the green: pointed to putting (negative) | `US05 AC11: a tap on the green reads as the green, not a short game lie`. The pointer to putting on the page is not tested | L |
+
+### US06 · Putting guidance
+
+`src/test/us06.test.js` has one test per AC (issue #36). Its header lists nine deliberate breaks, all caught.
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | Bird's-eye view of the green | `US06 AC1: when I open the putting guidance feature, it displays a bird's-eye view of the green` | P, L |
+| 2 | Tap marks the ball position | `US06 AC2: when I tap on the map where my ball is located, it marks my ball position`. A tap read "20 feet from the hole" | P, L, B |
+| 3 | Arrows for slope direction and break | `US06 AC3: when the map displays, it shows arrows indicating the slope direction and where the ball will break`. The map showed 21 arrows | L, P, B |
+| 4 | The putting line from the ball to the hole | `US06 AC4: when I look at the map, it shows the optimal putting line from my ball to the hole` | L, P |
+| 5 | How hard to hit: Soft, Medium or Firm | `US06 AC5: when I view the recommendation, it displays how hard to hit the putt (soft, medium, firm)`. The page showed "Medium" | L, B |
+| 6 | Tap again to move a wrongly placed ball (undo) | `US06 AC6 (undo): when I tap the ball marker, I can move it to the correct position`. After a second tap there was one marker and one line | P, L, B |
+
+The slope is synthetic: it comes from a hash of the course and hole, not from real green data. The tests check how the slope is used, not that it describes a real green.
+
+### US08 · Record score
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | After a hole, the app prompts for the score | None automated. The score page loaded with the hole | B |
+| 2 | Shows hole number, par, my score (opponent score only in match mode) | `#27 AC1: standing uses the real par of each hole scored`; `#27 AC2: a course without holePars keeps the proportional placeholder`; `#27 AC2: holePar is null with no pars, no course, or a hole out of range`. The page's "hole N · par P" line was not checked | L |
+| 3 | Submitting records the score and updates the standing | `US08 AC7: standing totals strokes and tracks holes played`; `standing is zeroed out with no scores yet`; `#27 AC1: skipped holes only count the holes actually scored`. Saving a score was done in the browser ("5 strokes, 0 through 1 hole"). The write to Firestore is not unit-tested | L, B |
+| 4 | Negative score: "Score must be 0 or greater" (negative) | `US08 AC8: validateScore rejects a negative score with the exact backlog message`; `validateScore accepts zero`; `validateScore rejects a blank or non-numeric score`; `validateScore keeps whole strokes only`. An empty score showed "Score must be 0 or greater" in the browser | L, B |
+| 5 | A different score replaces the old one | `US08 AC9: a corrected score counts once in the standing`. The replacing write is not tested | L |
+
+The scores tests are labelled US08 AC7, AC8 and AC9, which are the backlog's AC3, AC4 and AC5. The labels come from an earlier AC list and were not renumbered.
+
+## 4. Negative cases
+
+| Story | Negative case | Test |
+| --- | --- | --- |
+| US01 | Wrong password | Browser check only |
+| US01 | Signed out cannot read or write `users`; user A cannot read or write user B; nobody writes `courses`; signed out cannot read `courses`; paths outside `users` and `courses` are denied | Rules tests, including `tripwire: a loosened ruleset (allow read, write: if true) makes the negative cases succeed` |
+| US02 | Blank, whitespace-only, non-numeric, zero and negative club distance | `profile.test.js` |
+| US03 | Unknown course; blank search; hole out of range | `rounds.test.js` |
+| US04 | Club not in the bag; empty bag; no club fits the lie | `us04.test.js`, `recommend.test.js` |
+| US05 | No Sand Wedge; tap outside 30 yards; tap on the green; empty bag; no Gap Wedge | `shortgame.test.js` |
+| US06 | The backlog has no negative AC for putting | Not applicable |
+| US08 | Negative, blank and non-numeric score | `scores.test.js` |
+
+## 5. What I chose not to cover, and why
+
+| Not covered | Why |
+| --- | --- |
+| **Page behavior beyond source text:** button wiring, messages, redirects (US01 AC1 to AC3 on the page, US03 AC4 message and support link, US04 AC2 and AC3, US05 AC1/AC7/AC10/AC11 on the page, US06 AC1, AC2 and AC6, US08 AC1 and AC2 on the page) | The repo has no browser or DOM test setup. I checked the main path by hand in a browser on 2026-11-29 (the **B** rows). Adding a committed browser test is the next step if time allows |
+| **Firestore reads and writes through the modules** (`auth.js`, `profile.js`, `rounds.js`, `scores.js`) | They need the emulators running. Pages call modules, never storage, so the pure logic is tested and the access rule is tested separately. A test that stands up the emulators and calls each module is not written |
+| **The offline path** | `docs/03-architecture.md` says to test US04 and US08 with the network off before CP-M4. I did not. The recommendation functions make no network call, which the logic tests rely on, but Firestore offline persistence has not been exercised offline |
+| **Ending a round, editing the bag (add, remove), saving the handicap, changing the starting hole** | Not part of any AC's wording, or only partly. Each is a form or button on a page; none was clicked in the browser check |
+| **Whether the numbers are right for golf** | Lie factors, short-game cutoffs and the putting slope are placeholders (`decisions/club-selection-own-rules.md`, `decisions/short-game-own-rules.md`). The tests assert the stated rules, not that they match real play |
+| **Real green and course data** | None exists. Drumlins' pars and yardages are tested against its scorecard; the other eight courses are placeholders |
+| **Accessibility and every screen size** | 375 px was checked once for horizontal scrolling on eight screens. Not automated, and no other width or screen reader was tried |
+| **US07, US09 and US10** | Not in the MVP slice |
+
+## 6. Known weaknesses of this suite
+
+- **Source-text tests can pass while the page is broken.** US04 AC2 and AC3 and US06 AC1, AC2 and AC6 include them. I broke a copy of the code on purpose for US06 and the page-wiring breaks were caught, but only because the test matches the text.
+- **Break tests did not cover everything.** See section 7 for what was broken and what was not.
+- **Numbering:** the rules tests (US01) and the scores tests (US08) use AC numbers that do not match the backlog (see section 3). CLAUDE.md says tests map to the backlog by story and AC number, so these should be renamed.
+- **US04b has no Given/When/Then.** The backlog still says "to be written", so its tests number the rule bullets.
+- **The browser check is not repeatable from the repo.** The script that ran it lives outside the repository.
+
+## 7. Break-test results
+
+The assignment's check: break something on a covered path, run the suite, it must go red, revert. I did this on 2026-11-29. The logic breaks were made in a scratch copy of `src/` (a clean copy showed 0 red tests first, so every red test below is caused by the break). The rules breaks edited `firestore.rules` in place and were reverted with git; the file is identical to main.
+
+**Logic breaks: 29 of 29 caught.**
+
+| Story | Break | Went red |
+| --- | --- | --- |
+| US02 | Zero distance accepted | `validateClubDistance rejects zero` |
+| US02 | "Distance is required" text changed | `US02 AC3: a blank distance is rejected with "Distance is required"` (and the whitespace one) |
+| US02 | Handicap cap 54 changed to 99 | `parseHandicap caps at 54 and returns null for blank or junk` |
+| US02 | Distance floored instead of rounded | `validateClubDistance rounds a decimal to the nearest whole yard` |
+| US02 | Bag sorted lowest first | `US02: the bag list is ordered from highest yardage to lowest` (and one more) |
+| US03 | Course search made case-sensitive | `US03 AC1: searching by part of a name finds the course, ignoring case` (and one more) |
+| US03 | Round never advances | `US03 AC3: started at hole 7, after scoring hole 7 the round is on hole 8 with no confirmation step` (and one more) |
+| US03 | Round advances past the last hole | `the round never advances past the last hole` |
+| US08 | Negative score accepted | `US08 AC8: validateScore rejects a negative score with the exact backlog message` |
+| US08 | "Score must be 0 or greater" text changed | the same test (and one more) |
+| US08 | Standing adds par instead of subtracting it | `US08 AC7: standing totals strokes and tracks holes played` (and three more) |
+| US08 | Standing sums strokes wrongly | the same test (and four more) |
+| US04b | Rough factor 0.92 changed to 1 | `US04b AC3: each lie divides the distance by its own factor` (and two more) |
+| US04b | Deep rough factor 0.85 changed to 1 | the same test (and one more) |
+| US04b | 25% rule changed to 50% | `US04b AC2: within 25% of the gap above the shorter club, the shorter club at full swing` (and three more) |
+| US04b | Greenside sand 50 yards changed to 20 | `US04b AC6: sand within 50 yards of the pin is always the Sand Wedge` (and one more) |
+| US04b | 7-iron cap changed to a 4 iron | `US04b AC5: nothing longer than a 7 iron from deep rough or sand beyond 50 yards` |
+| US04b | Driver allowed off the tee only changed | `US04b AC4: driver only off the tee` (and one more) |
+| US04b | Greenside sand picks the Lob Wedge | `US04b AC6: sand within 50 yards of the pin is always the Sand Wedge` |
+| US05 | Rough factor 1.15 changed to 1 | `US05 AC4: rough adds distance, so the swing is lighter than from the fairway` |
+| US05 | Short-sided rule switched off | `US05 AC6: a short-sided pin means a Pitch` |
+| US05 | Moderate uphill adds nothing | `US05 AC5: uphill adds strength and downhill takes it off, by the size of the slope` |
+| US05 | Steep downhill changed from -25% to -5% | the same test |
+| US05 | Swing allowed above 100% | `US05 AC3: strength is never above 100 and never below 5` |
+| US05 | Sand no longer a Pitch | `US05 AC4: from the sand it is the Sand Wedge` |
+| US05 | Fringe no longer putts | `US05 AC4: from the fringe it is a putt, with the line in the reason` (and two more) |
+| US05 | Obstacle ignored | `US05 AC6: an obstacle in the way means a Pitch` (and one more) |
+| US05 | Chip cutoff made exclusive | `US05 AC3: the shot cutoffs are 10 and 20 yards` |
+| US05 | 30-yard area changed to 60 | `US05 AC1: the 30-yard area around the pin fits the map` (and one more) |
+
+**US06: 9 breaks, all caught** (listed in the header of `us06.test.js`, run when the tests were written).
+
+**Firestore rules: 3 of 3 caught.**
+
+| Break | Went red |
+| --- | --- |
+| Any signed-in user reaches anyone's data (`request.auth.uid == uid` replaced with `true`) | `US01 AC2 (negative): signed-in user A cannot read users/B`, `...cannot write users/B` |
+| Users data open to everyone, including signed-out visitors | the two above plus `US01 AC3 (negative): signed-out cannot read users`, `...cannot write users` |
+| Clients may write `courses` | `US01 AC4 (negative): signed-in user cannot write courses` |
+
+The rules suite also has its own `tripwire` test, which builds a loosened ruleset and checks the negative cases then succeed.
+
+**Not broken, so not proven:**
+- The page-source tests for US04 AC2 and AC3. A logic break cannot reach them, and I did not break the page.
+- The US06 page wiring beyond the three page breaks already listed in its header.
+- `formatHandicap`, the club catalog, `holeYardage` and the Drumlins hole table.
+- The US01 sign-in page, which has no automated test (section 3).
