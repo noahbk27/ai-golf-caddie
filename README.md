@@ -15,19 +15,43 @@ They are not a pro. They play once or twice a week, use a rangefinder, and want 
 
 ## What it does
 
-**Core decision-making system**
-- **Club recommendation** — suggests the right club based on distance, lie (fairway/rough/sand), and current score
-- **Short game guidance** — bird's-eye view of the area around the green with recommended approach (chip, pitch, pitch-and-run)
-- **Putting line and speed** — slope visualization and suggested putting line and force for greens
-- **Competitive match mode** — adjusts shot recommendations based on whether the golfer is up or down in the match
-- **Shot learning** — learns from actual results to improve recommendations over time
+**Built (MVP slice, runs on the Firebase emulators)**
+- **Club recommendation** (US04) — suggests a club from the distance to the pin, the lie (tee, fairway, rough, deep rough, sand) and the golfer's own saved club distances. It never suggests a club the golfer doesn't own. The lie factors are placeholders, not measured.
+- **Short game guidance** (US05) — tap where the ball is on a bird's-eye map of the green's surroundings (fringe, fairway, rough, sand) to get a putt, bump & run, chip or pitch with a club and swing strength. The numbers are placeholders.
+- **Putting guidance** (US06) — ball position, slope arrows, putting line and soft/medium/firm speed. The slope is synthetic (derived from the course and hole number), not real green data.
+- **Sign-in** (US01) — email and password through Firebase Authentication.
+- **Handicap and clubs** (US02) — a signed handicap with one decimal (negative is a plus handicap) and one carry yardage per club.
+- **Start a round** (US03) — pick a course from a seeded list (8 placeholder courses and Drumlins Country Club), or a free-text course.
+- **Record score** (US08) — enter a score per hole and see the running score.
 
-**Account and personalization**
-- Sign in with email and password
-- Manage handicap and club distances (carry ranges for each club)
-- Start a round by selecting a course
-- Auto-detect hole via GPS or manually select
-- Track scores and match results
+Distance to the pin and the hole are entered by hand, which keeps recommendations working offline. There is no GPS.
+
+**Planned, not built**
+- **Competitive match mode** (US07) — adjusts shot recommendations based on whether the golfer is up or down in the match
+- **Shot learning** (US09) — learns from actual results to improve recommendations over time
+- **Public summary page** (US10)
+
+## How to run it
+
+The app runs on the Firebase emulators only (nothing is stored in the browser, and there is no live URL yet). Only the web build works.
+
+**You need:** Node 18 or newer, Java (the Firestore emulator needs it) and the Firebase CLI (`npm install -g firebase-tools`). No `firebase login` is needed.
+
+1. `npm install` at the repo root (once).
+2. Start the emulators from the repo root: `firebase emulators:start`. This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
+3. In a second terminal, from the repo root, create the demo account, its sample bag and the courses: `node scripts/seed-demo-user.js`. Safe to re-run. The emulators forget everything when they stop, so do this every time they start.
+4. Open http://127.0.0.1:5000 and sign in with the demo account `demo@caddie.app` / `birdie18` (demo-only, synthetic data).
+5. Stop the emulators with `Ctrl+C` in the first terminal.
+
+If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.
+
+**Tests** (stop the emulators first; the rules tests and the smoke test need those ports free)
+
+| What | Command |
+| --- | --- |
+| Logic tests (Node's built-in runner, no install) | `cd src/test && npm test` |
+| Firestore security rules | `npm run test:rules` from the repo root |
+| Smoke test: the emulators start and Hosting serves the sign-in page | `node scripts/smoke.js` from the repo root |
 
 
 ## Interviews and research
@@ -42,39 +66,49 @@ Both identified decision-making — not swing mechanics — as the primary block
 
 ## Status
 
-Through CP-M2 (Sep 27). Concept brief, interview notes, edited backlog, and the PRD are in. Next: Lab 4 architecture map (Oct 1) and CP-M3 (Oct 11).
+CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs on the Firebase emulators. Tests cover the pure logic modules (recommendation, short game, profile, rounds, scores, Drumlins data) and the Firestore security rules. The putting module (US06) has no tests yet. No live URL yet: deploying to Firebase Hosting is [issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11).
 
 | Milestone | File | State |
 | --- | --- | --- |
 | CP-M1 | docs/01-concept-brief.md | done |
 | W03 | docs/research/ | done |
-| Lab 3 | docs/backlog.md | done |
+| Lab 3 | docs/Backlog.md | done |
 | CP-M2 | docs/02-prd.md | done |
-| CP-M3 | docs/03-architecture.md | not started |
-| CP-M4 | src/, tests/, docs/test-plan.md | not started |
-| Live URL | — | not yet |
+| CP-M3 | docs/03-architecture.md | done |
+| CP-M4 | src/, src/test/, scripts/ | MVP built; putting tests missing |
+| Live URL | — | not yet (#11) |
 
 
 ## Repository map
 
 ```
 golf-decision-system/
-├── README.md                 what it is, who it's for, live URL, how to run it
+├── README.md                 what it is, who it's for, status, how to run it
 ├── CLAUDE.md                 standing context for the agent
+├── firebase.json             emulator and Hosting config (Hosting serves src/)
+├── firestore.rules           deny by default; a user reaches only their own data
+├── scripts/
+│   ├── seed-demo-user.js     demo account, sample bag and courses in the emulators
+│   ├── smoke.js              end-to-end check against the emulators
+│   └── rules.test.js         Firestore rules tests
+├── src/                      the prototype: plain HTML and JS, no build step
+│   ├── *.html                one page per screen
+│   ├── assets/               modules the pages call (recommend, shortgame, putting, ...)
+│   └── test/                 logic tests (node --test)
 └── docs/
     ├── 01-concept-brief.md   CP-M1
     ├── 02-prd.md             CP-M2
-    ├── backlog.md            Lab 3 — stories, AC, MoSCoW, MVP slice
-    ├── research/             interview notes — Week 3
-    │   ├── interview-01.md
-    │   └── interview-02.md
-    ├── design/               ui notes, wireframes
+    ├── 03-architecture.md    CP-M3 — stack, data model, decisions
+    ├── Backlog.md            stories, AC, MoSCoW, MVP slice
+    ├── todo.md               work in progress
+    ├── changelog.md          completed items
+    ├── research/             interview notes and API exploration
     └── decisions/            one short file per decision that could have gone the other way
 ```
 
 ## Key decisions (so far)
 
-**Why personal sign-in and handicap setup?** Both golfers personalize their approach — one relies on recent club success (I1-#1), the other uses a rangefinder but misjudges distance (I2-#1). Storing handicap and club distance ranges lets the system adapt to each golfer's actual carry distances and skill level.
+**Why personal sign-in and handicap setup?** Both golfers personalize their approach — one relies on recent club success (I1-#1), the other uses a rangefinder but misjudges distance (I2-#1). Storing handicap and one carry distance per club lets the system adapt to each golfer's actual carry distances and skill level.
 
 **Why club recommendation before putting?** Both interviews reported regret about club selection and short-game decisions (I1-#2, I1-#3, I2-#2). Putting came up as hard (I1-#5), and it is in the MVP slice alongside club recommendation and short game. Club recommendation is built first because it comes up on nearly every hole, while putting comes up only once the ball is on the green. Club and approach decisions are the more frequent blocker, so they get built and tested first.
 

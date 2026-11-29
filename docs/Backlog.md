@@ -190,6 +190,14 @@
 
 ---
 
+## Documentation
+
+### DOC · README runs the app and matches the build (#34)
+
+README status, run instructions and "What it does" are brought in line with the build so a classmate can run the app from it (D12). `src/README.md` describes the HTML prototype. Version v1.1.0.
+
+---
+
 ## Cut in the edit pass
 
 | Was | Why it's gone |
