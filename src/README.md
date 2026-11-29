@@ -1,6 +1,6 @@
 # Tech Stack
 
-This document describes the technology stack being considered for AI Golf Caddie.
+This document describes the technology stack for AI Golf Caddie. The prototype in this folder is plain HTML and JavaScript (no build step) on Firebase; Flutter is the target stack. To run the prototype, see the "How to run it" section of the [root README](../README.md).
 
 ## Overview
 
@@ -64,5 +64,6 @@ firebase deploy         # publish to Firebase Hosting
 
 - Flutter and the Firebase CLI are installed.
 - The Android toolchain is not installed yet, so Android builds are not possible. Web builds work.
-- The stack is still under evaluation and is not final.
-- The current files in this folder are HTML prototype pages.
+- The files in this folder are the HTML/JS prototype, not Flutter. Its sign-in, handicap, clubs, courses, rounds and scores run on the Firebase Authentication and Firestore emulators. Nothing is stored in localStorage.
+- The Flutter app is the target; the pure logic in `assets/` (recommendation, short game, putting) is written so it can be translated to Dart.
+- See `docs/decisions/stack-flutter-firebase.md` and `docs/decisions/web-first-on-firebase.md` for why.
