@@ -66,7 +66,7 @@ Both identified decision-making — not swing mechanics — as the primary block
 
 ## Status
 
-CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs on the Firebase emulators. Tests cover the pure logic modules (recommendation, short game, profile, rounds, scores, Drumlins data) and the Firestore security rules. The putting module (US06) has no tests yet. No live URL yet: deploying to Firebase Hosting is [issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11).
+CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs on the Firebase emulators. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, Drumlins data) and the Firestore security rules. No live URL yet: deploying to Firebase Hosting is [issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11).
 
 | Milestone | File | State |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs 
 | Lab 3 | docs/Backlog.md | done |
 | CP-M2 | docs/02-prd.md | done |
 | CP-M3 | docs/03-architecture.md | done |
-| CP-M4 | src/, src/test/, scripts/ | MVP built; putting tests missing |
+| CP-M4 | src/, src/test/, scripts/ | MVP built; logic tests and rules tests pass |
 | Live URL | — | not yet (#11) |
 
 
