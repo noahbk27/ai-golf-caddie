@@ -124,3 +124,10 @@ function recommendSpeed(distanceFeet, severity, forwardPush) {
 
   return { label, intensity, elevationNote };
 }
+
+// Lets the tests load this file with require(); a browser ignores it.
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    PUTT_GEOMETRY, slopeForHole, distanceInFeet, puttingLine, describeBreak, recommendSpeed,
+  };
+}
