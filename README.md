@@ -35,17 +35,30 @@ Distance to the pin and the hole are entered by hand, which keeps recommendation
 
 The app runs on the Firebase emulators only (nothing is stored in the browser, and there is no live URL yet). Only the web build works.
 
-**You need:** Node 18 or newer, Java (the Firestore emulator needs it) and the Firebase CLI (`npm install -g firebase-tools`). No `firebase login` is needed.
+**1. Install first**
+- Git
+- Node.js 20 or newer
+- Java 21 or newer (the Firestore emulator needs it)
+- Firebase CLI 15 or newer: `npm install -g firebase-tools` (no `firebase login` needed)
+
+**2. Get the code**
+
+```
+git clone https://github.com/noahbk27/ai-golf-caddie.git
+cd ai-golf-caddie
+```
+
+**3. Start it**
 
 1. `npm install` at the repo root (once).
 2. Start the emulators from the repo root: `firebase emulators:start`. This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
 3. In a second terminal, from the repo root, create the demo account, its sample bag and the courses: `node scripts/seed-demo-user.js`. Safe to re-run. The emulators forget everything when they stop, so do this every time they start.
-4. Open http://127.0.0.1:5000 and sign in with the demo account `demo@caddie.app` / `birdie18` (demo-only, synthetic data).
+4. Open **http://127.0.0.1:5000** and sign in with the demo account `demo@caddie.app` / `birdie18` (demo-only, synthetic data).
 5. Stop the emulators with `Ctrl+C` in the first terminal.
 
 If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.
 
-**Tests** (stop the emulators first; the rules tests and the smoke test need those ports free)
+**4. Run the tests** (stop the emulators first; the rules tests and the smoke test need those ports free)
 
 | What | Command |
 | --- | --- |
