@@ -104,6 +104,23 @@ test('US08b AC5 (negative): user A can list their own finished rounds and scores
   await assertFails(signedOut().collection('users/A/rounds').get());
 });
 
+test('US08b AC8/AC10/AC12: user A can edit a score and delete their own round, but cannot edit or delete user B\'s', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc('users/A/rounds/r1').set({ courseId: 'c1', startedAt: 1, endedAt: 2 });
+    await db.doc('users/A/rounds/r1/scores/1').set({ strokes: 4 });
+    await db.doc('users/B/rounds/r9').set({ courseId: 'c1', startedAt: 1, endedAt: 2 });
+    await db.doc('users/B/rounds/r9/scores/1').set({ strokes: 5 });
+  });
+  await assertSucceeds(asA().doc('users/A/rounds/r1/scores/1').set({ strokes: 6 }));
+  await assertFails(asA().doc('users/B/rounds/r9/scores/1').set({ strokes: 1 }));
+  await assertFails(asA().doc('users/B/rounds/r9/scores/1').delete());
+  await assertFails(asA().doc('users/B/rounds/r9').delete());
+  await assertFails(signedOut().doc('users/A/rounds/r1').delete());
+  await assertSucceeds(asA().doc('users/A/rounds/r1/scores/1').delete());
+  await assertSucceeds(asA().doc('users/A/rounds/r1').delete());
+});
+
 test('US01 AC4: signed-in user reads courses', async () => {
   await assertSucceeds(asA().doc('courses/c1').get());
 });

@@ -16,6 +16,7 @@ import {
   doc,
   getDocs,
   setDoc,
+  deleteDoc,
   collection,
   query,
   orderBy,
@@ -83,6 +84,20 @@ export async function getPastRounds(uid) {
     out.push({ round, course, scores: await getScoresForRound(uid, round.id) });
   }
   return out;
+}
+
+/**
+ * Deletes a round and all its scores (US08b). Firestore does not delete a
+ * document's subcollections with it, so the score documents go too.
+ */
+export async function deleteRound(uid, roundId) {
+  const scores = await getDocs(collection(db, 'users', uid, 'rounds', roundId, 'scores'));
+  await writeWithoutBlocking(
+    Promise.all([
+      ...scores.docs.map((d) => deleteDoc(d.ref)),
+      deleteDoc(doc(db, 'users', uid, 'rounds', roundId)),
+    ])
+  );
 }
 
 /** Marks the active round finished; its scores stay as history. */

@@ -10,8 +10,14 @@
     .history-row:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
     .history-main { min-width: 0; overflow-wrap: anywhere; }
     .history-sub { display: block; font-size: 12px; color: var(--ink-500); margin-top: 2px; }
-    #back-to-list { margin: 16px 0 6px; }
     .history-score { font-weight: 600; white-space: nowrap; }
+    .hole-edit { display: flex; align-items: center; gap: 8px; }
+    .hole-edit input { width: 64px; font: inherit; padding: 6px 8px; border: 1px solid var(--paper-100); border-radius: 6px; background: #fff; color: var(--ink-900); }
+    .hole-edit button, .confirm-row button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--turf-600); background: none; color: var(--turf-600); cursor: pointer; }
+    .confirm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 6px; }
+    .danger { border-color: var(--pin-600) !important; color: var(--pin-600) !important; }
+    #back-to-list { margin: 16px 0 6px; }
+    #delete-round { margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -37,6 +43,15 @@
       <p class="greeting" id="detail-course"></p>
       <p class="section-hint" id="detail-summary"></p>
       <ul class="next-steps" id="holes"></ul>
+      <p class="error-message" id="edit-error" role="alert"></p>
+
+      <button type="button" class="signout danger" id="delete-round">Delete round</button>
+      <div class="confirm-row" id="confirm-delete" hidden>
+        <span>Delete this round and its scores?</span>
+        <button type="button" class="danger" id="confirm-yes">Yes, delete</button>
+        <button type="button" id="confirm-no">Cancel</button>
+      </div>
+
       <a class="back-link" href="#" id="back-to-list">Back to all rounds</a>
     </div>
 
@@ -46,8 +61,10 @@
   <script src="assets/round-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
-    import { getPastRounds } from './assets/rounds.js';
+    import { getPastRounds, deleteRound } from './assets/rounds.js';
+    import { saveScore } from './assets/scores.js';
     const session = await requireSession();
+    const uid = session.uid;
     document.getElementById('signout').addEventListener('click', signOut);
 
     const emptyView = document.getElementById('empty');
@@ -55,15 +72,20 @@
     const detailView = document.getElementById('detail-view');
     const roundsList = document.getElementById('rounds');
     const holesList = document.getElementById('holes');
+    const editError = document.getElementById('edit-error');
+    const confirmRow = document.getElementById('confirm-delete');
 
     const dateText = (ms) => new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-    function row(main, sub, right) {
+    let items = [];     // { round, course, scores, li } for each finished round
+    let current = null; // the item open in the detail view
+
+    function makeRow(main, sub, scoreNode, asButton) {
       const li = document.createElement('li');
-      const inner = document.createElement(right.button ? 'button' : 'div');
+      const inner = document.createElement(asButton ? 'button' : 'div');
       inner.className = 'history-row';
-      if (right.button) inner.type = 'button';
+      if (asButton) inner.type = 'button';
       const text = document.createElement('span');
       text.className = 'history-main';
       text.textContent = main;
@@ -73,54 +95,108 @@
         s.textContent = sub;
         text.appendChild(s);
       }
-      const score = document.createElement('span');
-      score.className = 'history-score';
-      score.textContent = right.text;
-      inner.append(text, score);
+      inner.append(text, scoreNode);
       li.appendChild(inner);
       return { li, inner };
     }
 
-    function showList() {
+    const scoreText = (text) => {
+      const s = document.createElement('span');
+      s.className = 'history-score';
+      s.textContent = text;
+      return s;
+    };
+
+    function showError(message) { editError.textContent = message; editError.classList.add('visible'); }
+    function clearError() { editError.textContent = ''; editError.classList.remove('visible'); }
+
+    function summaryOf(item) { return summarizeRound(item.round, item.scores, item.course); }
+
+    function renderList() {
+      roundsList.innerHTML = '';
+      items.forEach((item) => {
+        const summary = summaryOf(item);
+        const { li, inner } = makeRow(
+          summary.courseName,
+          `${dateText(summary.startedAt)} · ${plural(summary.holesPlayed, 'hole')}`,
+          scoreText(`${summary.totalStrokes} (${summary.relativeLabel})`),
+          true
+        );
+        inner.addEventListener('click', () => showDetail(item));
+        roundsList.appendChild(li);
+      });
+      emptyView.hidden = items.length > 0;
+      listView.hidden = items.length === 0;
       detailView.hidden = true;
-      listView.hidden = false;
     }
 
-    function showDetail(item) {
-      const s = item.summary;
+    function renderDetail() {
+      const s = summaryOf(current);
       document.getElementById('detail-course').textContent = s.courseName;
       document.getElementById('detail-summary').textContent =
         `${dateText(s.startedAt)}. ${s.totalStrokes} strokes, ${s.relativeLabel} through ${plural(s.holesPlayed, 'hole')}.`;
       holesList.innerHTML = '';
-      holeRows(item.scores, item.course).forEach((h) => {
-        const sub = h.par === null ? null : `Par ${h.par}`;
-        holesList.appendChild(row(`Hole ${h.hole}`, sub, { text: String(h.strokes) }).li);
+      holeRows(current.scores, current.course).forEach((h) => {
+        const edit = document.createElement('span');
+        edit.className = 'hole-edit';
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.inputMode = 'numeric';
+        input.value = h.strokes;
+        input.setAttribute('aria-label', `Strokes on hole ${h.hole}`);
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.textContent = 'Save';
+        save.dataset.hole = h.hole;
+        save.addEventListener('click', () => saveHole(h.hole, input.value));
+        edit.append(input, save);
+        holesList.appendChild(makeRow(`Hole ${h.hole}`, h.par === null ? null : `Par ${h.par}`, edit, false).li);
       });
+    }
+
+    function showDetail(item) {
+      current = item;
+      clearError();
+      confirmRow.hidden = true;
+      renderDetail();
       listView.hidden = true;
       detailView.hidden = false;
     }
 
+    // Edit: the same validation and the same save as the score page, so a
+    // corrected score replaces the old one (US08 replace rule).
+    async function saveHole(hole, raw) {
+      clearError();
+      const check = validateScore(raw);
+      if (!check.ok) {
+        showError(check.message);
+        renderDetail(); // put the old score back in the box
+        return;
+      }
+      await saveScore(uid, current.round.id, hole, check.strokes);
+      current.scores[hole] = check.strokes;
+      renderDetail();
+    }
+
     document.getElementById('back-to-list').addEventListener('click', (event) => {
       event.preventDefault();
-      showList();
+      current = null;
+      renderList();
     });
 
-    const past = await getPastRounds(session.uid);
-    if (past.length === 0) {
-      emptyView.hidden = false;
-    } else {
-      past.forEach(({ round, course, scores }) => {
-        const summary = summarizeRound(round, scores, course);
-        const { li, inner } = row(
-          summary.courseName,
-          `${dateText(summary.startedAt)} · ${plural(summary.holesPlayed, 'hole')}`,
-          { button: true, text: `${summary.totalStrokes} (${summary.relativeLabel})` }
-        );
-        inner.addEventListener('click', () => showDetail({ summary, course, scores }));
-        roundsList.appendChild(li);
-      });
-      listView.hidden = false;
-    }
+    // Delete: ask first, then remove the round and its scores.
+    document.getElementById('delete-round').addEventListener('click', () => { confirmRow.hidden = false; });
+    document.getElementById('confirm-no').addEventListener('click', () => { confirmRow.hidden = true; });
+    document.getElementById('confirm-yes').addEventListener('click', async () => {
+      await deleteRound(uid, current.round.id);
+      items = items.filter((i) => i !== current);
+      current = null;
+      confirmRow.hidden = true;
+      renderList();
+    });
+
+    items = await getPastRounds(uid);
+    renderList();
   </script>
 </body>
 </html>

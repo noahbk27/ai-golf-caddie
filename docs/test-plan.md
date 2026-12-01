@@ -8,8 +8,8 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 109 tests, 109 pass (2026-12-01, with US08b) |
-| Firestore security rules | `npm run test:rules` from the repo root (stop the emulators first) | 12 tests, 12 pass (2026-12-01, with US08b) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 114 tests, 114 pass (2026-12-01, with US08b) |
+| Firestore security rules | `npm run test:rules` from the repo root (stop the emulators first) | 13 tests, 13 pass (2026-12-01, with US08b) |
 | Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 97.87% of branches (2026-12-01) |
 
 The tests are in `src/test/` and `scripts/rules.test.js`, not a root `tests/` folder. The documented commands use those paths.
@@ -131,7 +131,15 @@ Tests are in `src/test/us08b.test.js` and `scripts/rules.test.js`. The browser c
 | 6 | Offline, rounds this device has already loaded still show | `US08b AC6` only checks the page makes no extra network call (source text). Browser: with the Firestore emulator port blocked, a reload still showed the round from the cache. This was not tested with a real offline device | P, B |
 | 7 | 375 px, no sideways scroll | `US08b AC7` checks the viewport tag and text wrapping (source text). Browser: no horizontal overflow on the list, the round detail and the dashboard | P, B |
 
-One caveat on the browser check: the first runs of the script lost a score because the script left a page before its write was sent. After waiting for the page to settle, all three scores saved. I did not investigate whether a golfer leaving a page fast enough could lose a write in the real app.
+| 8 | Changing a hole's strokes replaces the old score; total and score against par update | `US08b AC8: changing a hole's strokes replaces the old score ...` (logic, plus the save call by source text); rules test `US08b AC8/AC10/AC12`. Browser: hole 2 changed from 3 to 6 gave "15 strokes, +2", and the list showed "15 (+2)" after a reload | L, P, R, B |
+| 9 | Negative or blank edit shows "Score must be 0 or greater", old score kept (negative) | `US08b AC9 (negative) ...` (`validateScore` on `-1`, blank and spaces; source text that validation comes before saving). Browser: "-1" showed the message and hole 1 stayed 5 | L, P, B |
+| 10 | Delete round and confirm removes the round and all its scores | `US08b AC10 ...` (source text of `deleteRound`: score documents, then the round); rules test `US08b AC8/AC10/AC12`. Browser: the round vanished at once and after a reload, and a query of all `scores` documents found none left over from it | P, R, B |
+| 11 | Delete round, then Cancel keeps it (negative) | `US08b AC11 (negative) ...` (source text: Delete only shows the question, one call site of `deleteRound`). Browser: asked, cancelled, the round was still listed | P, B |
+| 12 | Another golfer's round cannot be changed or deleted (negative) | Rules test `US08b AC8/AC10/AC12` (user A's set and delete on user B's round and scores refused; signed out refused); `US08b AC12 (negative)` checks the page builds no paths of its own | R, P |
+
+Not tested: the delete is not atomic. It sends the score deletions and the round deletion together, so a failure part way could leave scores without a round, or the reverse. A signal loss mid-delete is not covered.
+
+One caveat on the browser check: the first runs of the script lost scores. The cause was the script, not the app: it clicked Save before the page had attached its click handler. After waiting for the page to be ready, all scores saved every time.
 
 ## 4. Negative cases
 
@@ -145,7 +153,7 @@ One caveat on the browser check: the first runs of the script lost a score becau
 | US05 | No Sand Wedge; tap outside 30 yards; tap on the green; empty bag; no Gap Wedge | `shortgame.test.js` |
 | US06 | The backlog has no negative AC for putting | Not applicable |
 | US08 | Negative, blank and non-numeric score | `scores.test.js` |
-| US08b | No finished rounds; a round in progress left out; another golfer's rounds | `us08b.test.js`, and the US08b rules test in `scripts/rules.test.js` |
+| US08b | No finished rounds; a round in progress left out; another golfer's rounds; a negative or blank edit; Cancel on delete; another golfer's round edited or deleted | `us08b.test.js`, and the two US08b rules tests in `scripts/rules.test.js` |
 
 ## 5. What I chose not to cover, and why
 
@@ -223,6 +231,10 @@ The rules suite also has its own `tripwire` test, which builds a loosened rulese
 - The US06 page wiring beyond the three page breaks already listed in its header.
 - `formatHandicap`, the club catalog, `holeYardage` and the Drumlins hole table.
 - The US01 sign-in page, which has no automated test (section 3).
+
+### US08b edit and delete break tests (2026-12-01)
+
+Seven more breaks in a scratch copy, **7 of 7 caught**: validation skipped on edit (`US08b AC9`), delete leaving the scores behind (`US08b AC10`), delete leaving the round document (`US08b AC10`), delete without asking (`US08b AC11`), edit not updating the page's scores (`US08b AC8`), edit saving to the wrong hole (`US08b AC8`), a hand-built `users/` path in the page (`US08b AC12`). These are source-text tests, so they prove the code is written that way; the browser check is what showed it works.
 
 ### US08b break tests (2026-12-01)
 
