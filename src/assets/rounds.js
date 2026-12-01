@@ -64,6 +64,27 @@ export async function getActiveRound(uid) {
   return { ...round, course, currentHole: currentHole(round.startHole, scored, course.holes) };
 }
 
+/**
+ * The golfer's finished rounds, newest first, each as { round, course, scores }
+ * with scores as { [hole]: strokes } (US08b). A round whose course is no
+ * longer in the course list is skipped. Reads only users/{uid}/rounds, so it
+ * can never return another golfer's rounds.
+ * Pages that import this must load assets/round-logic.js first (finishedRounds).
+ */
+export async function getPastRounds(uid) {
+  const snap = await getDocs(collection(db, 'users', uid, 'rounds'));
+  const rounds = finishedRounds(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  const courses = await getCourses();
+
+  const out = [];
+  for (const round of rounds) {
+    const course = courses.find((c) => c.id === round.courseId);
+    if (!course) continue;
+    out.push({ round, course, scores: await getScoresForRound(uid, round.id) });
+  }
+  return out;
+}
+
 /** Marks the active round finished; its scores stay as history. */
 export async function endRound(uid) {
   const active = await getActiveRound(uid);

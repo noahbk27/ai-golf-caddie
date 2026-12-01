@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Round history — Caddie</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .history-row { width: 100%; background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .history-row:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
+    .history-main { min-width: 0; overflow-wrap: anywhere; }
+    .history-sub { display: block; font-size: 12px; color: var(--ink-500); margin-top: 2px; }
+    #back-to-list { margin: 16px 0 6px; }
+    .history-score { font-weight: 600; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="panel-head">
+      <p class="wordmark">Caddie</p>
+      <button class="signout" id="signout">Sign out</button>
+    </div>
+
+    <h1>Round history</h1>
+
+    <div id="empty" hidden>
+      <p class="lede">No finished rounds yet</p>
+      <a class="back-link" href="start-round.html">Start a round</a>
+    </div>
+
+    <div id="list-view" hidden>
+      <p class="lede">Your finished rounds, newest first. Tap one to see each hole.</p>
+      <ul class="next-steps" id="rounds"></ul>
+    </div>
+
+    <div id="detail-view" hidden>
+      <p class="greeting" id="detail-course"></p>
+      <p class="section-hint" id="detail-summary"></p>
+      <ul class="next-steps" id="holes"></ul>
+      <a class="back-link" href="#" id="back-to-list">Back to all rounds</a>
+    </div>
+
+    <a class="back-link" href="dashboard.html">Back to dashboard</a>
+  </main>
+
+  <script src="assets/round-logic.js"></script>
+  <script type="module">
+    import { requireSession, signOut } from './assets/auth.js';
+    import { getPastRounds } from './assets/rounds.js';
+    const session = await requireSession();
+    document.getElementById('signout').addEventListener('click', signOut);
+
+    const emptyView = document.getElementById('empty');
+    const listView = document.getElementById('list-view');
+    const detailView = document.getElementById('detail-view');
+    const roundsList = document.getElementById('rounds');
+    const holesList = document.getElementById('holes');
+
+    const dateText = (ms) => new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+    function row(main, sub, right) {
+      const li = document.createElement('li');
+      const inner = document.createElement(right.button ? 'button' : 'div');
+      inner.className = 'history-row';
+      if (right.button) inner.type = 'button';
+      const text = document.createElement('span');
+      text.className = 'history-main';
+      text.textContent = main;
+      if (sub) {
+        const s = document.createElement('span');
+        s.className = 'history-sub';
+        s.textContent = sub;
+        text.appendChild(s);
+      }
+      const score = document.createElement('span');
+      score.className = 'history-score';
+      score.textContent = right.text;
+      inner.append(text, score);
+      li.appendChild(inner);
+      return { li, inner };
+    }
+
+    function showList() {
+      detailView.hidden = true;
+      listView.hidden = false;
+    }
+
+    function showDetail(item) {
+      const s = item.summary;
+      document.getElementById('detail-course').textContent = s.courseName;
+      document.getElementById('detail-summary').textContent =
+        `${dateText(s.startedAt)}. ${s.totalStrokes} strokes, ${s.relativeLabel} through ${plural(s.holesPlayed, 'hole')}.`;
+      holesList.innerHTML = '';
+      holeRows(item.scores, item.course).forEach((h) => {
+        const sub = h.par === null ? null : `Par ${h.par}`;
+        holesList.appendChild(row(`Hole ${h.hole}`, sub, { text: String(h.strokes) }).li);
+      });
+      listView.hidden = true;
+      detailView.hidden = false;
+    }
+
+    document.getElementById('back-to-list').addEventListener('click', (event) => {
+      event.preventDefault();
+      showList();
+    });
+
+    const past = await getPastRounds(session.uid);
+    if (past.length === 0) {
+      emptyView.hidden = false;
+    } else {
+      past.forEach(({ round, course, scores }) => {
+        const summary = summarizeRound(round, scores, course);
+        const { li, inner } = row(
+          summary.courseName,
+          `${dateText(summary.startedAt)} · ${plural(summary.holesPlayed, 'hole')}`,
+          { button: true, text: `${summary.totalStrokes} (${summary.relativeLabel})` }
+        );
+        inner.addEventListener('click', () => showDetail({ summary, course, scores }));
+        roundsList.appendChild(li);
+      });
+      listView.hidden = false;
+    }
+  </script>
+</body>
+</html>

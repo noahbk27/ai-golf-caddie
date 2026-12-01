@@ -78,6 +78,52 @@ function standing(scores, course) {
   return { holesPlayed, totalStrokes, relativeToPar: totalStrokes - parSoFar };
 }
 
+/** "E" for even, "+3" over par, "-2" under par. */
+function relativeLabel(relativeToPar) {
+  if (relativeToPar === 0) return 'E';
+  return relativeToPar > 0 ? `+${relativeToPar}` : String(relativeToPar);
+}
+
+/**
+ * Rounds the golfer has finished (US08b), newest first. A round with no
+ * `endedAt` is still in progress and is left out.
+ */
+function finishedRounds(rounds) {
+  return rounds
+    .filter((r) => r.endedAt !== null && r.endedAt !== undefined)
+    .sort((a, b) => b.startedAt - a.startedAt);
+}
+
+/**
+ * One line of the history list: course, date, holes played, total strokes and
+ * score against par. `scores` maps hole number to strokes. The par comparison
+ * is the same one the running standing uses (so it is a placeholder on
+ * courses without per-hole pars).
+ */
+function summarizeRound(round, scores, course) {
+  const { holesPlayed, totalStrokes, relativeToPar } = standing(scores, course);
+  return {
+    id: round.id,
+    courseName: course.name,
+    startedAt: round.startedAt,
+    holesPlayed,
+    totalStrokes,
+    relativeToPar,
+    relativeLabel: relativeLabel(relativeToPar),
+  };
+}
+
+/** Hole-by-hole rows for one round, in hole order: { hole, strokes, par }. par is null when the course has no per-hole pars. */
+function holeRows(scores, course) {
+  return Object.keys(scores)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .map((hole) => ({ hole, strokes: scores[hole], par: holePar(course, hole) }));
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { filterCourses, currentHole, holeYardage, holePar, validateScore, standing };
+  module.exports = {
+    filterCourses, currentHole, holeYardage, holePar, validateScore, standing,
+    relativeLabel, finishedRounds, summarizeRound, holeRows,
+  };
 }
