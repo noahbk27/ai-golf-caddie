@@ -217,6 +217,19 @@ Tests are in `scripts/rules-runner.test.js` (the runner's helpers and promises, 
 | US08 | Negative, blank and non-numeric score | `scores.test.js` |
 | US08b | No finished rounds; a round in progress left out; another golfer's rounds; a negative or blank edit; Cancel on delete; another golfer's round edited or deleted | `us08b.test.js`, and the two US08b rules tests in `scripts/rules.test.js` |
 
+### DEV · Emulator data survives a restart (#44)
+
+Checked by hand against the real emulators, not by an automated test (the repo has none that start the emulators twice). Done on 2026-12-01 on spare ports so a running app was not disturbed.
+
+| AC | Result |
+| --- | --- |
+| 1. First start with no `emulator-data/` folder | Started with no error; the seed worked |
+| 2. Same account and rounds after a stop and a start | Account (same user ID) and a saved round came back after an export and a restart that imported it. **Not yet confirmed:** the save on `Ctrl+C` itself. The test environment could not send `Ctrl+C`, so the export was made with the same exporter on demand (`npm run emulators:save`), not by the exit hook |
+| 3. Seed on loaded data (negative) | Not run on loaded data yet. By reading `scripts/seed-demo-user.js`: an existing account is kept, the bag is written only when empty, courses only when none exist, and rounds are never touched |
+| 4. Delete `emulator-data/` and start again | Not run; the first-start run (AC1) is the same state |
+| 5. Tests leave the folder alone (negative) | By construction: `npm run test:rules` and `scripts/smoke.js` start the emulators without `--import` or `--export-on-exit`. Not run against a populated folder |
+| 6. Folder is ignored by git (negative) | `git check-ignore emulator-data/` |
+
 ## 5. What I chose not to cover, and why
 
 | Not covered | Why |

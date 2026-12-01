@@ -79,17 +79,17 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 | --- | --- | --- | --- |
 | Prototype (`src/`) | none | open `src/index.html` | `cd src/test && npm test` (Node's built-in test runner, `node --test`) |
 | Flutter app (target) | Flutter SDK, `flutter pub get` | `flutter run -d chrome` | `flutter analyze && flutter test` |
-| Firebase emulators | Firebase CLI and Java, no login (project ID is `demo-ai-golf-caddie`) | `firebase emulators:start` (Hosting serves `src/` on 5000, Auth 9099, Firestore 8080) | `node scripts/smoke.js` from the repo root |
+| Firebase emulators | Firebase CLI and Java, no login (project ID is `demo-ai-golf-caddie`) | `npm run emulators` (Hosting serves `src/` on 5000, Auth 9099, Firestore 8080; loads and saves `emulator-data/`) | `node scripts/smoke.js` from the repo root |
 | Firestore rules (`firestore.rules`) | `npm install` at the repo root (once) | loaded by the Firestore emulator | `npm run test:rules` from the repo root (starts its own Firestore emulator on 8080 and refuses to start, changing nothing, if the emulators are running; afterwards it stops the leftover Firestore emulator that Firebase leaves behind on Windows, and nothing else. `npm run test:rules:cleanup` proves that, in about two minutes) |
 
 ### Running the app (when asked to "run the app")
 
-1. From the repo root, start the emulators in the background: `firebase emulators:start`. No `firebase login` is needed. Startup takes about a minute because Java and the Firestore emulator load first.
+1. From the repo root, start the emulators in the background: `npm run emulators` (it loads the saved data in `emulator-data/` if there is any, and saves it again on a clean `Ctrl+C`). No `firebase login` is needed. Startup takes about a minute because Java and the Firestore emulator load first.
 2. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are all listening. Don't open the browser before then.
-3. Create the demo account, its sample bag and the placeholder courses in the emulators: `node scripts/seed-demo-user.js` (safe to re-run). The emulators forget everything when they stop, so do this every time they start.
+3. Create the demo account, its sample bag and the placeholder courses in the emulators: `node scripts/seed-demo-user.js` (safe to re-run, and it leaves saved rounds alone). The data is kept in `emulator-data/`, so this is only needed the first time or after deleting that folder. Never wipe or reseed the emulators the user may be testing in: it deletes their rounds.
 4. Open **http://127.0.0.1:5000**. Hosting serves `src/`.
 5. Sign in with the demo account: `demo@caddie.app` / `birdie18` (demo-only). The browser keeps an offline copy of Firestore data between emulator restarts; if it disagrees with the freshly seeded emulator, clear the site data for 127.0.0.1:5000.
-6. Tell the user the URL and that nothing was left running except the emulators. Stop them when asked or when finished: `Ctrl+C` in the terminal that started them. If you started them in the background, kill the whole process tree (on Windows, `taskkill /pid <pid> /T /F`) and confirm the three ports are free.
+6. Tell the user the URL and that nothing was left running except the emulators. Stop them when asked or when finished: `Ctrl+C` in the terminal that started them. If you started them in the background, run `npm run emulators:save` first (a forced kill skips the save), then kill the whole process tree (on Windows, `taskkill /pid <pid> /T /F`) and confirm the three ports are free.
 
 Sign-in (Firebase Authentication), handicap and clubs, courses, rounds and scores (Firestore) all run on the emulators since #8 to #10, so the app no longer works without them. Nothing is stored in localStorage any more.
 

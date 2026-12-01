@@ -255,6 +255,19 @@ README status, run instructions and "What it does" are brought in line with the 
 
 `docs/test-plan.md`: each US01 to US06 and US08 criterion beside the test that covers it, the negative cases, and what is not covered and why. CP-M4 deliverable #3. Version v1.1.0.
 
+### DEV · Emulator data survives a restart (#44)
+
+Accounts, bag, rounds and scores are saved when the emulators stop and loaded when they start (`npm run emulators`, folder `emulator-data/`, ignored by git), so a golfer's rounds are still there at the next sign-in. Local only; a live Firebase project is #11. Version v1.1.0.
+
+**Acceptance criteria**
+
+- Given I start the emulators with `npm run emulators` for the first time, when they are up, then they start with no error and the demo seed works.
+- Given I have played and ended a round, when I stop the emulators with Ctrl+C and start them again with the same command, then I can sign in with the same account and Round history still shows the round and its scores.
+- Given I run the seed script on loaded data, when it finishes, then there is still one demo user, one bag and nine courses, and my rounds are still there. (negative)
+- Given I delete `emulator-data/` and start again, when the emulators are up, then they start empty and the seed script recreates the demo account.
+- Given I run `npm run test:rules` or `node scripts/smoke.js`, when they finish, then `emulator-data/` is unchanged. (negative)
+- Given `git status`, when `emulator-data/` exists, then it is not listed as untracked. (negative)
+
 ---
 
 ### DEV · Drop Mapbox, plan OpenStreetMap for the later map feature (#47)

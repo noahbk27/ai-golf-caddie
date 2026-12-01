@@ -3,6 +3,8 @@
   "private": true,
   "description": "Firebase tooling for AI Golf Caddie (rules tests). The prototype in src/ has its own package.json.",
   "scripts": {
+    "emulators": "firebase emulators:start --import=emulator-data --export-on-exit=emulator-data",
+    "emulators:save": "firebase emulators:export emulator-data --force",
     "test:scripts": "node --test scripts/courses.test.js scripts/rules-runner.test.js",
     "test:rules": "node scripts/run-rules-tests.js",
     "test:rules:cleanup": "node scripts/check-rules-cleanup.js"
