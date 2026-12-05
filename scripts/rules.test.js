@@ -135,6 +135,26 @@ test('US01 AC4 (negative): signed-out cannot read courses', async () => {
   await assertFails(signedOut().doc('courses/c1').get());
 });
 
+test('US01b AC7 (negative): a new golfer with no data of their own reads none of another golfer\'s profile, clubs, rounds or scores', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await db.doc('users/B/rounds/r1').set({ courseId: 'c1', startHole: 1, endedAt: 2 });
+    await db.doc('users/B/rounds/r1/scores/1').set({ strokes: 4 });
+  });
+  const newGolfer = env.authenticatedContext('newGolfer').firestore();
+  // The new golfer's own space starts empty and is theirs.
+  await assertSucceeds(newGolfer.doc('users/newGolfer').set({ handicap: 18 }));
+  const mine = await assertSucceeds(newGolfer.collection('users/newGolfer/rounds').get());
+  assert.equal(mine.size, 0);
+  // Another golfer's data is refused whether read one document at a time or listed.
+  await assertFails(newGolfer.doc('users/B').get());
+  await assertFails(newGolfer.collection('users/B/clubs').get());
+  await assertFails(newGolfer.collection('users/B/rounds').get());
+  await assertFails(newGolfer.doc('users/B/rounds/r1/scores/1').get());
+  // And A, who signed up first, cannot see the new golfer's either.
+  await assertFails(asA().doc('users/newGolfer').get());
+});
+
 test('nothing broader: paths outside users and courses are denied', async () => {
   await assertFails(asA().doc('other/x').get());
   await assertFails(asA().doc('other/x').set({ v: 2 }));

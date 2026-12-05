@@ -16,6 +16,24 @@
 
 ---
 
+### US01b · Golfer creates an account
+
+**Story.** As a golfer, I want to create an account with an email and password so that my handicap, clubs and rounds are saved to me and are there whenever I sign in again, days or weeks later.
+
+**Acceptance criteria**
+
+1. Given I am on the sign-in page, when I choose "Create account", enter a new email and a password of at least 6 characters, and submit, then my account is created, I am signed in, and I land on club setup (US02) because it is my first time.
+2. Given I enter an email that already has an account, when I submit, then I stay on the page and see "That email already has an account. Sign in instead". (negative)
+3. Given I enter a password shorter than 6 characters, when I submit, then no account is created and I see "Password must be at least 6 characters". (negative)
+4. Given I enter something that is not an email, when I submit, then no account is created and I see "Enter a valid email". (negative)
+5. Given I leave the email or the password blank, when I submit, then no account is created and I see "Email and password are required". (negative)
+6. Given I created an account and finished a round, when I sign out and sign in again later, then my handicap, clubs and rounds are still there. (this is the "saved for each account" promise)
+7. Given two golfers each have an account, when one signs in, then they see only their own handicap, clubs and rounds, never the other's. (negative)
+
+**Evidence.** Product owner's request, 2026-12-05: an instructor must be able to make his own account, sign in, see past rounds and enter new ones that save.
+
+---
+
 ### US02 · Set up handicap and club distances
 
 **Story.** As a golfer, I want to input my handicap and club distances so that the system can provide personalized recommendations based on my skill and equipment.

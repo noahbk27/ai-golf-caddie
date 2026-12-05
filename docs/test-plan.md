@@ -8,13 +8,13 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 114 tests, 114 pass (2026-12-01, with US08b) |
-| Firestore security rules | `npm run test:rules` from the repo root (stop the emulators first) | 13 tests, 13 pass (2026-12-01, with US08b) |
-| Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 97.87% of branches (2026-12-01) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 125 tests, 125 pass (2026-12-05, with US01b) |
+| Firestore security rules | `npm run test:rules` from the repo root (stop the emulators first) | 14 tests, 14 pass (2026-12-05, with US01b) |
+| Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 98.02% of branches (2026-12-05) |
 
 The tests are in `src/test/` and `scripts/rules.test.js`, not a root `tests/` folder. The documented commands use those paths.
 
-Coverage only measures the pure modules in `src/assets/` (recommend, shortgame, putting, profile-logic, round-logic, drumlins-holes). The modules that talk to Firebase (`auth.js`, `db.js`, `profile.js`, `rounds.js`, `scores.js`) are not unit-tested; see section 5.
+Coverage only measures the pure modules in `src/assets/` (recommend, shortgame, putting, profile-logic, round-logic, drumlins-holes, auth-logic). The modules that talk to Firebase (`auth.js`, `db.js`, `profile.js`, `rounds.js`, `scores.js`) are not unit-tested; see section 5.
 
 ## 2. What kind of check covers each AC
 
@@ -40,6 +40,24 @@ Test names are quoted from the files. "US04b" is the club-selection rules story;
 | 3 | Signed out, opening a page that saves data redirects to sign-in | Redirect: none automated; a signed-out visit to `dashboard.html` redirected to `index.html`. Data: `US01 AC3 (negative): signed-out cannot read users`, `...signed-out cannot write users` | B for the redirect, R for the data |
 
 The rules tests in `scripts/rules.test.js` are labelled US01 AC1 to AC4 from issue #7. Those numbers do not match this backlog's US01 AC1 to AC3. They cover the access rule behind AC3 (and a user cannot read or write another user's data), not the sign-in page itself.
+
+### US01b · Golfer creates an account (#45, added 2026-12-05)
+
+Tests are in `src/test/us01b.test.js` and `scripts/rules.test.js`. The browser column is a headless Chrome check at 375 px against the emulators on 2026-12-05 (script not committed), using a made-up email created for the run.
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | New email and a password of 6 or more characters creates the account, signs in and lands on club setup | `US01b AC1: a new email and a password of 6 or more characters are accepted, and success goes to club setup` (logic, plus the Firebase call and the redirect by source text). Browser: an account made from the sign-in page landed on `club-setup.html` with an empty bag, then a handicap and a 7 Iron were saved | L, P, B |
+| 2 | Email that already has an account: stay, see "That email already has an account. Sign in instead" (negative) | `US01b AC2 (negative) ...` (message, the Firebase error code mapping, source text that a refusal re-enables the button). Browser: the demo email showed the message, stayed on the page and the button worked again | L, P, B |
+| 3 | Password under 6 characters: no account, "Password must be at least 6 characters" (negative) | `US01b AC3 (negative) ...` (5 characters refused, 6 accepted). Browser: message shown and no request sent to Firebase | L, B |
+| 4 | Not an email: no account, "Enter a valid email" (negative) | `US01b AC4 (negative) ...` (six malformed addresses). Browser: "bob" showed the message and sent no request | L, B |
+| 5 | Blank email or password: no account, "Email and password are required" (negative) | `US01b AC5 (negative) ...` (blank, spaces only, undefined). Browser: both blank and blank password showed the message and sent no request | L, B |
+| 6 | After creating an account and finishing a round, signing out and in again still shows my handicap, clubs and rounds | `US01b AC6 ...` only checks by source text that storage is keyed by uid and nothing uses `localStorage`. Browser: made an account, saved handicap 15.5 and a 7 Iron, ended a two-hole round, signed out, signed in again: all three were there. "Days or weeks later" was not tested; the data is in Firestore, and on the emulators it survives a restart only with #44 | P, B |
+| 7 | One golfer never sees another's handicap, clubs or rounds (negative) | Rules test `US01b AC7 (negative): a new golfer with no data of their own reads none of another golfer's ...`; `US01b AC7 (negative)` checks the pages read by the signed-in uid. Browser: the demo golfer, signed in after the new golfer, saw no rounds, the empty state and their own handicap 14.0 | R, P, B |
+
+Three small details were added to this story on 2026-12-05 and each has a test: the email is trimmed (`US01b detail: the email is trimmed ...`), the button is disabled while a request runs and a second submit is ignored (`US01b detail: the button is disabled ...`), and switching between Sign in and Create account clears the message (`US01b detail: switching between ...`). `US01b: an unknown failure shows "can't reach the server" ...` covers the one message the backlog does not list: a failure that is none of the known reasons shows that text, never Firebase's own wording. Browser: a tap that clicked the button twice, with spaces around the email, sent exactly one sign-up request and created the account; a sign-in error was gone after switching mode and back.
+
+Not tested: a real phone, a slow or dropped connection during sign-up, and the live Firebase project (that is #11). The emulators accept any password of 6 or more characters; the live project's own password policy was not read.
 
 ### US02 · Handicap and club distances
 
@@ -147,6 +165,7 @@ One caveat on the browser check: the first runs of the script lost scores. The c
 | --- | --- | --- |
 | US01 | Wrong password | Browser check only |
 | US01 | Signed out cannot read or write `users`; user A cannot read or write user B; nobody writes `courses`; signed out cannot read `courses`; paths outside `users` and `courses` are denied | Rules tests, including `tripwire: a loosened ruleset (allow read, write: if true) makes the negative cases succeed` |
+| US01b | Email already in use; password too short; not an email; blank email or password; a new golfer reading another golfer's data | `us01b.test.js`, and the US01b rules test in `scripts/rules.test.js` |
 | US02 | Blank, whitespace-only, non-numeric, zero and negative club distance | `profile.test.js` |
 | US03 | Unknown course; blank search; hole out of range | `rounds.test.js` |
 | US04 | Club not in the bag; empty bag; no club fits the lie | `us04.test.js`, `recommend.test.js` |
@@ -231,6 +250,31 @@ The rules suite also has its own `tripwire` test, which builds a loosened rulese
 - The US06 page wiring beyond the three page breaks already listed in its header.
 - `formatHandicap`, the club catalog, `holeYardage` and the Drumlins hole table.
 - The US01 sign-in page, which has no automated test (section 3).
+
+### US01b break tests (2026-12-05)
+
+Sixteen breaks in a scratch copy of `src/` with a clean baseline of 0 red, one change at a time, then discarded. **16 of 16 caught.**
+
+| Break | Went red |
+| --- | --- |
+| Minimum password 6 changed to 5 | `US01b AC3` |
+| Email not trimmed in `validateSignUp` | `US01b AC5` and the trim detail |
+| Email pattern accepts anything | `US01b AC4` |
+| Blank check removed | `US01b AC5` |
+| Email-in-use message reworded | `US01b AC2` |
+| Unknown reason shows the weak-password text | the unknown-failure test |
+| `auth/email-already-in-use` no longer mapped | `US01b AC2` |
+| Sign-up does not trim in `auth.js` | the trim detail |
+| Unknown error no longer falls back to "unavailable" | the unknown-failure test |
+| Success goes to the dashboard, not club setup | `US01b AC1` |
+| A second submit while busy no longer ignored | the disabled-button detail |
+| Button no longer disabled while busy | the disabled-button detail |
+| Sign-in request no longer marks busy | the disabled-button detail |
+| Page no longer trims the email | the trim detail |
+| Switching modes no longer clears the message | the clear-messages detail |
+| A failed sign-up leaves the button disabled | `US01b AC2` and the disabled-button detail |
+
+These are logic and source-text tests, so they prove the code is written that way; the browser check is what showed it works. The US01b rules test was not broken on its own: the existing `tripwire` test shows a loosened ruleset makes the negative cases pass, but I did not loosen the rules to see this one test go red.
 
 ### US08b edit and delete break tests (2026-12-01)
 
