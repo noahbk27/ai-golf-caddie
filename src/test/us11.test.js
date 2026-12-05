@@ -63,7 +63,7 @@ test('#11 AC2 (negative): no demo login, password value or mock auth appears in 
 
 test('#11 AC2 (negative): Hosting does not publish tests, scripts, config files or dotfiles', () => {
   const ignore = JSON.parse(read('firebase.json')).hosting.ignore;
-  for (const pattern of ['test/**', '**/.*', '**/node_modules/**', 'firebase.json']) assert.ok(ignore.includes(pattern), pattern);
+  for (const pattern of ['test/**', '**/.*', '**/node_modules/**', 'firebase.json', '**/*.md']) assert.ok(ignore.includes(pattern), pattern);
   assert.equal(JSON.parse(read('firebase.json')).hosting.public, 'src', 'only src/ is served, so scripts/ and docs/ are not');
 });
 

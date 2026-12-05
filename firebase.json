@@ -1,7 +1,7 @@
 {
   "hosting": {
     "public": "src",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "test/**"]
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "test/**", "**/*.md"]
   },
   "firestore": { "rules": "firestore.rules" },
   "emulators": {

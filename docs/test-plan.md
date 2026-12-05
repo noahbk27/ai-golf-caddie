@@ -178,7 +178,7 @@ Tests are in `src/test/us11.test.js` (source and file checks), `scripts/courses.
 
 Not tested: a real phone (the check is headless Chrome at 375 px); the offline case was the browser's own network switch, not a device in a tunnel; slow or flaky connections; the live project's password policy beyond a 13-character test password being accepted; and whether the Firebase API key should be limited to the site's address in the Google Cloud console (optional, the owner's call). Console: no errors while online; the only messages were Firestore's "could not reach backend" notices during the deliberately offline step.
 
-Found, not fixed: `src/README.md` is inside the published folder, so https://ai-golf-caddie-281e1.web.app/README.md serves the stack notes, including the tool versions and local install paths. No secret is in it. Adding `**/*.md` to the Hosting ignore list would stop that; it is not done because it was not in the plan.
+Found and fixed in the same PR: `src/README.md` was inside the published folder, so `/README.md` served the stack notes, including the tool versions and local install paths (no secret in it). `**/*.md` is now in the Hosting ignore list (`#11 AC2: Hosting does not publish tests ...` checks it). After the redeploy, 25 files are published (the 26 above minus `README.md`), `/README.md` returns 404, and the other pages still return 200. The live browser run above was made before this change; only the ignore list changed after it, not any page or script.
 
 ## 4. Negative cases
 
