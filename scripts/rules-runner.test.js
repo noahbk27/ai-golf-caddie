@@ -1,0 +1,99 @@
+/**
+ * Tests for the rules-test runner (issue #50): the helpers in rules-runner-lib.js
+ * and the promises made by scripts/run-rules-tests.js. Run: npm run test:scripts
+ *
+ * The source-text checks pass even if the runner misbehaves. What proves it is
+ * scripts/check-rules-cleanup.js (npm run test:rules:cleanup), which runs the
+ * real command on Windows and then looks at the ports and processes.
+ */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {
+  NEEDED_PORTS, GOLFER_PORTS, CHECK_PORTS, LEFTOVER_PORTS,
+  listenersByPort, isFirestoreEmulatorCommand, busyMessage, isSafeTestFilePath,
+} = require('./rules-runner-lib.js');
+
+const RUNNER = fs.readFileSync(path.join(__dirname, 'run-rules-tests.js'), 'utf8');
+const PKG = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+
+const NETSTAT = [
+  '  Proto  Local Address          Foreign Address        State           PID',
+  '  TCP    0.0.0.0:135            0.0.0.0:0              LISTENING       1304',
+  '  TCP    127.0.0.1:4400         0.0.0.0:0              LISTENING       27776',
+  '  TCP    127.0.0.1:8080         0.0.0.0:0              LISTENING       1012',
+  '  TCP    127.0.0.1:9150         0.0.0.0:0              LISTENING       1012',
+  '  TCP    [::1]:5000             [::]:0                 LISTENING       16520',
+  '  TCP    127.0.0.1:8080         127.0.0.1:50321        ESTABLISHED     1012',
+  '  TCP    127.0.0.1:50321        127.0.0.1:8080         ESTABLISHED     9999',
+  '  TCP    0.0.0.0:80800          0.0.0.0:0              LISTENING       4242',
+].join('\r\n');
+
+test('netstat: listeners on the ports asked about are found, with their pids', () => {
+  assert.deepEqual(listenersByPort(NETSTAT, [8080, 9150]), { 8080: [1012], 9150: [1012] });
+  assert.deepEqual(listenersByPort(NETSTAT, [4400, 5000]), { 4400: [27776], 5000: [16520] });
+});
+
+test('netstat: established connections, other ports and a longer port number are not mistaken for a listener', () => {
+  assert.deepEqual(listenersByPort(NETSTAT, [50321]), {});
+  assert.deepEqual(listenersByPort(NETSTAT, [8080]), { 8080: [1012] }); // not 80800, not the ESTABLISHED row
+  assert.deepEqual(listenersByPort('', [8080]), {});
+});
+
+test('the Firestore emulator is recognised only by its Java command line', () => {
+  const real = '"C:\\Program Files\\Java\\jdk-21\\bin\\java.exe" -Dgoogle.cloud_firestore.debug_log_level=FINE -Duser.language=en -jar C:\\Users\\x\\.cache\\firebase\\emulators\\cloud-firestore-emulator-v1.22.0.jar --host 127.0.0.1 --port 8080';
+  assert.equal(isFirestoreEmulatorCommand(real), true);
+  assert.equal(isFirestoreEmulatorCommand('java -Dgoogle.cloud_firestore.debug_log_level=FINE -jar C:\\x\\cloud-firestore-emulator-v1.22.0.jar'), true);
+  for (const other of ['', undefined, 'node server.js --port 8080', '"C:\\Program Files\\nodejs\\node.exe" cloud-firestore-emulator-v1.jar',
+    'java -jar some-other-app.jar --port 8080', 'notepad.exe cloud-firestore-emulator-v1.22.0.jar']) {
+    assert.equal(isFirestoreEmulatorCommand(other), false, String(other));
+  }
+});
+
+test('#50 AC4: the refusal names every busy port and says nothing was stopped', () => {
+  const m = busyMessage([5000, 8080, 9099]);
+  for (const s of ['5000 (Hosting)', '8080 (Firestore)', '9099 (Auth)', 'Not started', 'Nothing was stopped or changed', 'Ctrl+C']) assert.ok(m.includes(s), s);
+});
+
+test('the ports checked before the run include the ones the test binds and the golfer\'s own emulators', () => {
+  for (const p of [8080, 9150, 4400, 4500, 5000, 9099]) assert.ok(CHECK_PORTS.includes(p), String(p));
+  assert.deepEqual(NEEDED_PORTS, [8080, 9150, 4400, 4500]);
+  assert.deepEqual(GOLFER_PORTS, [5000, 9099]);
+  assert.deepEqual(LEFTOVER_PORTS, [8080, 9150]);
+});
+
+test('a test file path with a space, a quote, a parent folder or a shell character is refused', () => {
+  assert.equal(isSafeTestFilePath('scripts/rules.test.js'), true);
+  assert.equal(isSafeTestFilePath('C:\\repo\\scripts\\x.test.js'), true);
+  for (const bad of ['a b.js', 'a"b.js', '../x.js', 'x.js; rm -rf /', 'x.js && y', '$(x).js', '', undefined, 5]) assert.equal(isSafeTestFilePath(bad), false, String(bad));
+});
+
+test('npm run test:rules goes through the runner, and the runner is in the scripts tests', () => {
+  assert.equal(PKG.scripts['test:rules'], 'node scripts/run-rules-tests.js');
+  assert.match(PKG.scripts['test:scripts'], /rules-runner\.test\.js/);
+  assert.equal(PKG.scripts['test:rules:cleanup'], 'node scripts/check-rules-cleanup.js');
+});
+
+test('#50 AC4: the runner checks the ports and refuses before it starts anything', () => {
+  const check = RUNNER.indexOf('const busy = await busyPorts();');
+  const start = RUNNER.indexOf("spawn(command");
+  assert.ok(check > -1 && start > -1 && check < start, 'the port check comes before the emulator starts');
+  assert.match(RUNNER, /if \(busy\.length\) \{\s*console\.error\(busyMessage\(busy\)\);\s*process\.exit\(1\);/);
+});
+
+test('#50 AC1/AC2: cleanup runs after the tests finish, whether they passed or failed', () => {
+  assert.match(RUNNER, /const code = await new Promise[\s\S]*?const report = await cleanUp\(\);/);
+  assert.match(RUNNER, /process\.exit\(code\);/); // the test run's own exit code is kept, so a failure still fails
+});
+
+test('the runner only stops a process on 8080 or 9150 whose command line is the Firestore emulator, and never itself', () => {
+  assert.match(RUNNER, /if \(pid !== process\.pid && isFirestoreEmulatorCommand\(commandLineOf\(pid\)\)\) \{\s*execFileSync\('taskkill'/);
+  assert.equal((RUNNER.match(/taskkill/g) || []).length, 1, 'exactly one place that stops a process');
+  assert.doesNotMatch(RUNNER, /taskkill['"],\s*\[[^\]]*'\/IM'|Stop-Process -Name|killall|pkill|process\.kill\(/);
+  assert.match(RUNNER, /\/\^\\d\+\$\/\.test\(String\(pid\)\)/); // a pid is checked to be a number before it reaches PowerShell
+});
+
+test('the runner waits for a clean exit before force-stopping anything', () => {
+  assert.match(RUNNER, /for \(let i = 0; i < 10; i\+\+\) \{\s*if \(!\(await portInUse\(8080\)\) && !\(await portInUse\(9150\)\)\) return \{ stopped: \[\], left: \[\] \};\s*await sleep\(500\);/);
+});
