@@ -155,6 +155,22 @@ test('US01b AC7 (negative): a new golfer with no data of their own reads none of
   await assertFails(asA().doc('users/newGolfer').get());
 });
 
+test('#11: a golfer can delete their own profile, clubs, rounds and scores, but not another golfer\'s (so test accounts can clean up after themselves)', async () => {
+  const db = asA();
+  await assertSucceeds(db.doc('users/A/clubs/7 Iron').set({ distance: 160 }));
+  await assertSucceeds(db.doc('users/A/rounds/r1').set({ courseId: 'c1', startHole: 1 }));
+  await assertSucceeds(db.doc('users/A/rounds/r1/scores/1').set({ strokes: 4 }));
+  await assertSucceeds(db.doc('users/A/rounds/r1/scores/1').delete());
+  await assertSucceeds(db.doc('users/A/rounds/r1').delete());
+  await assertSucceeds(db.doc('users/A/clubs/7 Iron').delete());
+  await assertSucceeds(db.doc('users/A').delete());
+  // Another golfer's data, and the shared courses, cannot be deleted.
+  await assertFails(db.doc('users/B/clubs/Driver').delete());
+  await assertFails(db.doc('users/B').delete());
+  await assertFails(db.doc('courses/c1').delete());
+  await assertFails(signedOut().doc('users/A').delete());
+});
+
 test('nothing broader: paths outside users and courses are denied', async () => {
   await assertFails(asA().doc('other/x').get());
   await assertFails(asA().doc('other/x').set({ v: 2 }));
