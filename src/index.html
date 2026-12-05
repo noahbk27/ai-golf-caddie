@@ -62,11 +62,6 @@
       <span id="mode-prompt">New here?</span>
       <button type="button" class="mode-toggle" id="mode-toggle">Create account</button>
     </p>
-
-    <p class="note" id="demo-note">
-      <strong>Demo access</strong><br />
-      email <strong>demo@caddie.app</strong> · password <strong>birdie18</strong>
-    </p>
   </main>
 
   <script src="assets/auth-logic.js"></script>
@@ -84,7 +79,6 @@
     const submitButton = document.getElementById('submit-button');
     const modeToggle = document.getElementById('mode-toggle');
     const modePrompt = document.getElementById('mode-prompt');
-    const demoNote = document.getElementById('demo-note');
 
     let creating = false; // false: Sign in, true: Create account (US01b)
     let busy = false;     // true while a request is running
@@ -134,7 +128,6 @@
       modePrompt.textContent = creating ? 'Already have an account?' : 'New here?';
       modeToggle.textContent = creating ? 'Sign in' : 'Create account';
       passwordInput.autocomplete = creating ? 'new-password' : 'current-password';
-      demoNote.hidden = creating;
       document.title = (creating ? 'Create account' : 'Sign in') + ' — Caddie';
     }
 

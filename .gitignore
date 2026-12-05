@@ -7,3 +7,6 @@ firebase-debug.log
 ui-debug.log
 firestore-debug.log
 .firebase/
+
+# Service-account keys: kept outside the repo, never committed (backup pattern)
+*admin*.json
