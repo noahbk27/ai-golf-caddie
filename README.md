@@ -23,6 +23,7 @@ They are not a pro. They play once or twice a week, use a rangefinder, and want 
 - **Handicap and clubs** (US02) — a signed handicap with one decimal (negative is a plus handicap) and one carry yardage per club.
 - **Start a round** (US03) — pick a course from a seeded list (8 placeholder courses and Drumlins Country Club), or a free-text course.
 - **Record score** (US08) — enter a score per hole and see the running score.
+- **Round history** (US08b) — rounds save when you tap End round. See your finished rounds, newest first, tap one for the strokes on each hole, fix a hole's score, or delete the round.
 
 Distance to the pin and the hole are entered by hand, which keeps recommendations working offline. There is no GPS.
 
@@ -79,7 +80,7 @@ Both identified decision-making — not swing mechanics — as the primary block
 
 ## Status
 
-CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs on the Firebase emulators. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, Drumlins data) and the Firestore security rules. No live URL yet: deploying to Firebase Hosting is [issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11).
+CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs on the Firebase emulators. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, Drumlins data) and the Firestore security rules. No live URL yet: deploying to Firebase Hosting is [issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11).
 
 | Milestone | File | State |
 | --- | --- | --- |

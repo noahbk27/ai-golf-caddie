@@ -8,9 +8,9 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 100 tests, 100 pass |
-| Firestore security rules | `npm run test:rules` from the repo root (stop the emulators first) | 11 tests, 11 pass |
-| Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 97.76% of branches |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 114 tests, 114 pass (2026-12-01, with US08b) |
+| Firestore security rules | `npm run test:rules` from the repo root (stop the emulators first) | 13 tests, 13 pass (2026-12-01, with US08b) |
+| Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 97.87% of branches (2026-12-01) |
 
 The tests are in `src/test/` and `scripts/rules.test.js`, not a root `tests/` folder. The documented commands use those paths.
 
@@ -117,6 +117,30 @@ The slope is synthetic: it comes from a hash of the course and hole, not from re
 
 The scores tests are labelled US08 AC7, AC8 and AC9, which are the backlog's AC3, AC4 and AC5. The labels come from an earlier AC list and were not renumbered.
 
+### US08b · View past rounds and scores (#42, added 2026-12-01)
+
+Tests are in `src/test/us08b.test.js` and `scripts/rules.test.js`. The browser column is a headless Chrome check at 375 px against the emulators on 2026-12-01 (script not committed).
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | Finished rounds listed newest first with date, course, holes, strokes, score against par | `US08b AC1: finished rounds are listed newest first ...`; `US08b AC1: score against par uses the real par of each hole ...`. Browser: one finished Drumlins round showed "Dec 1, 2026 · 3 holes, 12 (-1)" | L, B |
+| 2 | Tapping a round shows the strokes for each hole | `US08b AC2: tapping a round shows the strokes for each hole played, in hole order` (logic, plus the page's click wiring by source text). Browser: holes 1 to 3 showed 5, 3, 4 with their pars | L, P, B |
+| 3 | No finished round: "No finished rounds yet" and a link to start one (negative) | `US08b AC3 (negative) ...` (source text for the message and link). Browser: shown on a fresh account | P, B |
+| 4 | A round in progress is not in the list (negative) | `US08b AC4 (negative): a round in progress is not in the finished list`. Browser: with a second round in progress the list still had one row | L, B |
+| 5 | I see only my own rounds (negative) | Rules test `US08b AC5 (negative): user A can list their own finished rounds and scores but not user B's`; `US08b AC5 (negative)` checks `getPastRounds` reads only `users/{uid}/rounds` | R, P |
+| 6 | Offline, rounds this device has already loaded still show | `US08b AC6` only checks the page makes no extra network call (source text). Browser: with the Firestore emulator port blocked, a reload still showed the round from the cache. This was not tested with a real offline device | P, B |
+| 7 | 375 px, no sideways scroll | `US08b AC7` checks the viewport tag and text wrapping (source text). Browser: no horizontal overflow on the list, the round detail and the dashboard | P, B |
+
+| 8 | Changing a hole's strokes replaces the old score; total and score against par update | `US08b AC8: changing a hole's strokes replaces the old score ...` (logic, plus the save call by source text); rules test `US08b AC8/AC10/AC12`. Browser: hole 2 changed from 3 to 6 gave "15 strokes, +2", and the list showed "15 (+2)" after a reload | L, P, R, B |
+| 9 | Negative or blank edit shows "Score must be 0 or greater", old score kept (negative) | `US08b AC9 (negative) ...` (`validateScore` on `-1`, blank and spaces; source text that validation comes before saving). Browser: "-1" showed the message and hole 1 stayed 5 | L, P, B |
+| 10 | Delete round and confirm removes the round and all its scores | `US08b AC10 ...` (source text of `deleteRound`: score documents, then the round); rules test `US08b AC8/AC10/AC12`. Browser: the round vanished at once and after a reload, and a query of all `scores` documents found none left over from it | P, R, B |
+| 11 | Delete round, then Cancel keeps it (negative) | `US08b AC11 (negative) ...` (source text: Delete only shows the question, one call site of `deleteRound`). Browser: asked, cancelled, the round was still listed | P, B |
+| 12 | Another golfer's round cannot be changed or deleted (negative) | Rules test `US08b AC8/AC10/AC12` (user A's set and delete on user B's round and scores refused; signed out refused); `US08b AC12 (negative)` checks the page builds no paths of its own | R, P |
+
+Not tested: the delete is not atomic. It sends the score deletions and the round deletion together, so a failure part way could leave scores without a round, or the reverse. A signal loss mid-delete is not covered.
+
+One caveat on the browser check: the first runs of the script lost scores. The cause was the script, not the app: it clicked Save before the page had attached its click handler. After waiting for the page to be ready, all scores saved every time.
+
 ## 4. Negative cases
 
 | Story | Negative case | Test |
@@ -129,6 +153,7 @@ The scores tests are labelled US08 AC7, AC8 and AC9, which are the backlog's AC3
 | US05 | No Sand Wedge; tap outside 30 yards; tap on the green; empty bag; no Gap Wedge | `shortgame.test.js` |
 | US06 | The backlog has no negative AC for putting | Not applicable |
 | US08 | Negative, blank and non-numeric score | `scores.test.js` |
+| US08b | No finished rounds; a round in progress left out; another golfer's rounds; a negative or blank edit; Cancel on delete; another golfer's round edited or deleted | `us08b.test.js`, and the two US08b rules tests in `scripts/rules.test.js` |
 
 ## 5. What I chose not to cover, and why
 
@@ -206,3 +231,26 @@ The rules suite also has its own `tripwire` test, which builds a loosened rulese
 - The US06 page wiring beyond the three page breaks already listed in its header.
 - `formatHandicap`, the club catalog, `holeYardage` and the Drumlins hole table.
 - The US01 sign-in page, which has no automated test (section 3).
+
+### US08b edit and delete break tests (2026-12-01)
+
+Seven more breaks in a scratch copy, **7 of 7 caught**: validation skipped on edit (`US08b AC9`), delete leaving the scores behind (`US08b AC10`), delete leaving the round document (`US08b AC10`), delete without asking (`US08b AC11`), edit not updating the page's scores (`US08b AC8`), edit saving to the wrong hole (`US08b AC8`), a hand-built `users/` path in the page (`US08b AC12`). These are source-text tests, so they prove the code is written that way; the browser check is what showed it works.
+
+### US08b break tests (2026-12-01)
+
+Made in a scratch copy of `src/` with a clean baseline of 0 red, then reverted. The rules break edited `firestore.rules` in place and was restored from a copy (the file shows no change in git).
+
+**8 of 9 caught.**
+
+| Break | Went red |
+| --- | --- |
+| Rounds sorted oldest first | `US08b AC1: finished rounds are listed newest first ...` |
+| Rounds in progress included | `US08b AC1` and `US08b AC4` tests |
+| `+` sign dropped from over-par label | `US08b AC1` |
+| History reads every golfer's rounds (`collectionGroup`) | `US08b AC5` (and one more) |
+| Empty-state text changed | `US08b AC3` |
+| Dashboard link removed | `US08b: the dashboard links to the history page` |
+| Tapping a round does nothing | `US08b AC2` |
+| Per-hole par dropped from the rows | `US08b AC2` |
+| Users rule loosened to any signed-in user (rules break) | `US08b AC5 (negative): user A can list their own ...` (3 of 12 red) |
+| **Missed:** hole rows not sorted | Nothing. JavaScript already orders whole-number keys, so removing the `.sort` changes no output. The sort is a safety net, not a behavior the tests can pin |

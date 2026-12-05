@@ -160,6 +160,29 @@
 
 ---
 
+### US08b · View past rounds and scores
+
+**Story.** As a golfer who has finished rounds, I want to see my previous rounds and the score on each hole, fix a mistake, or delete a round, so that my history stays accurate. A round is saved automatically when I tap End round.
+
+**Acceptance criteria**
+
+- Given I have finished one or more rounds, when I open Round history, then I see them newest first, each with its date, course, holes played, total strokes and score against par.
+- Given I'm viewing the list, when I tap a round, then I see my strokes for each hole I played.
+- Given I have not finished a round, when I open Round history, then I see "No finished rounds yet" and a link to start one. (negative)
+- Given I have a round in progress, when I open Round history, then it is not in the list of finished rounds. (negative)
+- Given another golfer has finished rounds, when I open Round history, then I see only my own. (negative)
+- Given I'm offline, when I open Round history, then I still see the rounds this device has already loaded.
+- Given I'm on a 375-px-wide screen, when I open Round history or a round, then nothing scrolls sideways.
+- Given I'm viewing a round, when I change the strokes on a hole and save, then the new score replaces the old one and the round's total and score against par update.
+- Given I'm editing a hole, when I enter a negative or blank score and save, then I see "Score must be 0 or greater" and the old score is kept. (negative)
+- Given I'm viewing a round, when I tap Delete round and confirm, then the round and all its scores are removed and it no longer appears in my history.
+- Given I tap Delete round, when I cancel, then the round and its scores are kept. (negative)
+- Given another golfer's round, when I try to change or delete it, then it is refused. (negative)
+
+**Evidence.** CB — score tracking enables learning and statistics. Stored since US03 and US08; this story only reads it back.
+
+---
+
 ### US09 · Shot learning and pattern detection
 
 **Story.** As a golfer, I want the app to learn from my actual shot results so that recommendations improve over time based on my real performance.
