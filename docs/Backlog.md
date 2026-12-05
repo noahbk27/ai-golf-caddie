@@ -243,6 +243,22 @@ README status, run instructions and "What it does" are brought in line with the 
 
 ---
 
+### DEV · Drop Mapbox, plan OpenStreetMap for the later map feature (#47)
+
+**Story.** As the product owner, I want Mapbox removed from the project so that nothing depends on a token or an outside account that did not work, while the later map feature (#40) is planned on Leaflet and OpenStreetMap.
+
+**Acceptance criteria**
+
+1. Given the repo, when I search tracked files for "mapbox" (any case), then the only matches are: the research note, which opens with a "not used" banner; the decision record; the backlog, changelog and todo text that say it was dropped; and the README, if it names `mapbox-api-notes.md`.
+2. Given a fresh clone, when I look for `src/assets/config.js` or a `.gitignore` line for it, then neither exists, and no page or module imports a Mapbox token. (negative)
+3. Given `docs/decisions/mapbox-dropped.md`, when I read it, then it says Mapbox is dropped, why, and that OpenStreetMap (through Leaflet) is the planned replacement for the later map feature.
+4. Given issue #40, when I open it, then its title says Leaflet and OpenStreetMap instead of Mapbox, it carries the `post-mvp` label, it says it needs its own backlog story and tests before any code, and it is still open.
+5. Given the app after this change, when I run the tests and open the pages, then 125 logic tests and 14 rules tests still pass and the pages load nothing from outside except the Firebase files. (negative)
+
+**Evidence.** Product owner's decision, 2026-12-05: the Mapbox work did not run (satellite tiles returned 429) and the owner does not want the service.
+
+---
+
 ## Cut in the edit pass
 
 | Was | Why it's gone |

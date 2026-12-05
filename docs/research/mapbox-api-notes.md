@@ -1,3 +1,5 @@
+> **Not used.** Mapbox was dropped on 2026-12-05 (see `docs/decisions/mapbox-dropped.md`). OpenStreetMap through Leaflet is the plan for the later map feature (issue #40). This note is kept as a record of the 2026-11-02 exploration; the body below is unchanged.
+
 # Mapbox Geocoding API (v6, forward search): exploration notes
 
 AI Golf Caddie · Noah Kallor · 2026-11-02
