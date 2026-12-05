@@ -289,6 +289,21 @@ README status, run instructions and "What it does" are brought in line with the 
 
 ---
 
+### DEV · The rules test cleans up its emulator (#50)
+
+**Story.** As the developer, I want `npm run test:rules` to leave no Firestore emulator running so that the next test run or `firebase emulators:start` is never blocked by a leftover Java process on port 8080.
+
+**Acceptance criteria**
+
+1. Given I run `npm run test:rules` and every test passes, when I check ports 8080 and 9099, then nothing is listening and no Firestore emulator `java.exe` is left running.
+2. Given I run `npm run test:rules` and a test fails, when it finishes, then ports 8080 and 9099 are free and no Firestore emulator `java.exe` is left running. (negative)
+3. Given I run `npm run test:rules` twice in a row, when the second run starts, then it starts and passes without my killing anything by hand. (negative)
+4. Given the golfer's own emulators are running on 5000, 8080 and 9099, when I run `npm run test:rules`, then it refuses to start, says the ports are in use, and does not stop or kill the golfer's emulators. (negative)
+
+**Evidence.** Observed after the rules tests on 2026-12-05 during #45, #47 and #11: the emulator's `java.exe` stayed running with its parent gone and held port 8080, and was killed by hand each time.
+
+---
+
 ## Cut in the edit pass
 
 | Was | Why it's gone |

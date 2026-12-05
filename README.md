@@ -60,12 +60,13 @@ cd ai-golf-caddie
 
 If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.
 
-**4. Run the tests** (stop the emulators first; the rules tests and the smoke test need those ports free)
+**4. Run the tests** (stop the emulators first: the smoke test needs those ports free, and the rules test refuses to start while they are up)
 
 | What | Command |
 | --- | --- |
 | Logic tests (Node's built-in runner, no install) | `cd src/test && npm test` |
-| Firestore security rules | `npm run test:rules` from the repo root |
+| Firestore security rules | `npm run test:rules` from the repo root. It starts its own Firestore emulator, so it refuses to start (and stops nothing) while the emulators are running, and it cleans up after itself |
+| That the rules test leaves nothing running (Windows, about two minutes) | `npm run test:rules:cleanup` from the repo root |
 | Course script: its checks and the promises it makes (no delete, courses only, no key printed) | `npm run test:scripts` from the repo root |
 | Smoke test: the emulators start and Hosting serves the sign-in page | `node scripts/smoke.js` from the repo root |
 
@@ -115,6 +116,10 @@ golf-decision-system/
 │   ├── courses-lib.js        the script's checks and comparison (pure, tested)
 │   ├── courses-data.json     the courses published live (Drumlins)
 │   ├── courses.test.js       tests for the course script
+│   ├── run-rules-tests.js    runs the rules tests and cleans up the emulator after them
+│   ├── rules-runner-lib.js   the runner's helpers (pure, tested)
+│   ├── rules-runner.test.js  tests for the runner's helpers and promises
+│   ├── check-rules-cleanup.js  runs the real command and checks nothing is left (Windows)
 │   └── rules.test.js         Firestore rules tests
 ├── src/                      the prototype: plain HTML and JS, no build step
 │   ├── *.html                one page per screen
