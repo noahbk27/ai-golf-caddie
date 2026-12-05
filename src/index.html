@@ -5,12 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sign in — Caddie</title>
   <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    /* US01b: the Create account switch, and a button that is busy (a request is running). */
+    .mode-switch { margin: 18px 0 0; text-align: center; }
+    .mode-toggle {
+      background: none; border: 0; padding: 10px 6px; min-height: 44px;
+      color: var(--turf-600); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer;
+    }
+    .mode-toggle:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
+    .mode-toggle:disabled { opacity: 0.5; cursor: default; }
+    button[type="submit"]:disabled { opacity: 0.6; cursor: wait; }
+  </style>
 </head>
 <body>
   <main class="card">
     <p class="wordmark">Caddie</p>
-    <h1>Sign in</h1>
-    <p class="lede">Your clubs, distances, and rounds, saved to your account.</p>
+    <h1 id="page-title">Sign in</h1>
+    <p class="lede" id="lede">Your clubs, distances, and rounds, saved to your account.</p>
 
     <form id="signin-form" novalidate>
       <div class="field" id="email-field">
@@ -44,17 +55,23 @@
 
       <p class="error-message" id="error-message" role="alert"></p>
 
-      <button type="submit">Sign in</button>
+      <button type="submit" id="submit-button">Sign in</button>
     </form>
 
-    <p class="note">
+    <p class="mode-switch">
+      <span id="mode-prompt">New here?</span>
+      <button type="button" class="mode-toggle" id="mode-toggle">Create account</button>
+    </p>
+
+    <p class="note" id="demo-note">
       <strong>Demo access</strong><br />
       email <strong>demo@caddie.app</strong> · password <strong>birdie18</strong>
     </p>
   </main>
 
+  <script src="assets/auth-logic.js"></script>
   <script type="module">
-    import { getSession, signIn } from './assets/auth.js';
+    import { getSession, signIn, signUp } from './assets/auth.js';
     const form = document.getElementById('signin-form');
     const emailField = document.getElementById('email-field');
     const passwordField = document.getElementById('password-field');
@@ -62,6 +79,15 @@
     const passwordInput = document.getElementById('password');
     const errorMessage = document.getElementById('error-message');
     const toggleButton = document.getElementById('toggle-password');
+    const pageTitle = document.getElementById('page-title');
+    const lede = document.getElementById('lede');
+    const submitButton = document.getElementById('submit-button');
+    const modeToggle = document.getElementById('mode-toggle');
+    const modePrompt = document.getElementById('mode-prompt');
+    const demoNote = document.getElementById('demo-note');
+
+    let creating = false; // false: Sign in, true: Create account (US01b)
+    let busy = false;     // true while a request is running
 
     // If already signed in, there's nothing to do here.
     if (await getSession()) {
@@ -89,23 +115,69 @@
       passwordField.classList.remove('has-error');
     }
 
+    // Busy: the button is disabled and a second submit (a double tap, or Enter
+    // again) is ignored, so one tap never sends two requests.
+    function setBusy(value) {
+      busy = value;
+      submitButton.disabled = value;
+      modeToggle.disabled = value;
+    }
+
+    function setMode(createMode) {
+      creating = createMode;
+      clearError(); // an old error must not follow the golfer into the other mode
+      pageTitle.textContent = creating ? 'Create account' : 'Sign in';
+      lede.textContent = creating
+        ? 'Make an account so your clubs, distances, and rounds are saved to you.'
+        : 'Your clubs, distances, and rounds, saved to your account.';
+      submitButton.textContent = creating ? 'Create account' : 'Sign in';
+      modePrompt.textContent = creating ? 'Already have an account?' : 'New here?';
+      modeToggle.textContent = creating ? 'Sign in' : 'Create account';
+      passwordInput.autocomplete = creating ? 'new-password' : 'current-password';
+      demoNote.hidden = creating;
+      document.title = (creating ? 'Create account' : 'Sign in') + ' — Caddie';
+    }
+
+    modeToggle.addEventListener('click', () => setMode(!creating));
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (busy) return;
       clearError();
 
-      const email = emailInput.value;
+      const email = emailInput.value.trim(); // a phone may add a space after autocomplete
       const password = passwordInput.value;
+      emailInput.value = email;
+
+      if (creating) {
+        const problem = validateSignUp(email, password);
+        if (problem) {
+          showError(problem);
+          return;
+        }
+        setBusy(true);
+        const result = await signUp(email, password);
+        if (result.ok) {
+          window.location.href = 'club-setup.html'; // first time here: set up handicap and clubs
+          return; // stay disabled while the page changes
+        }
+        setBusy(false);
+        showError(signUpMessage(result.reason));
+        return;
+      }
 
       if (!email || !password) {
         showError('Email or password is incorrect');
         return;
       }
 
+      setBusy(true);
       const success = await signIn(email, password);
 
       if (success) {
         window.location.href = 'dashboard.html';
       } else {
+        setBusy(false);
         showError('Email or password is incorrect');
         passwordInput.value = '';
         passwordInput.focus();

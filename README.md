@@ -20,6 +20,7 @@ They are not a pro. They play once or twice a week, use a rangefinder, and want 
 - **Short game guidance** (US05) — tap where the ball is on a bird's-eye map of the green's surroundings (fringe, fairway, rough, sand) to get a putt, bump & run, chip or pitch with a club and swing strength. The numbers are placeholders.
 - **Putting guidance** (US06) — ball position, slope arrows, putting line and soft/medium/firm speed. The slope is synthetic (derived from the course and hole number), not real green data.
 - **Sign-in** (US01) — email and password through Firebase Authentication.
+- **Create account** (US01b) — on the sign-in page, choose "Create account", enter an email and a password of at least 6 characters, and you land on club setup. Each account's handicap, clubs and rounds are saved to that account and are there the next time it signs in. On the emulators that means this machine only; a live project for other people is planned (#11).
 - **Handicap and clubs** (US02) — a signed handicap with one decimal (negative is a plus handicap) and one carry yardage per club.
 - **Start a round** (US03) — pick a course from a seeded list (8 placeholder courses and Drumlins Country Club), or a free-text course.
 - **Record score** (US08) — enter a score per hole and see the running score.
@@ -54,7 +55,7 @@ cd ai-golf-caddie
 1. `npm install` at the repo root (once).
 2. Start the emulators from the repo root: `firebase emulators:start`. This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
 3. In a second terminal, from the repo root, create the demo account, its sample bag and the courses: `node scripts/seed-demo-user.js`. Safe to re-run. The emulators forget everything when they stop, so do this every time they start.
-4. Open **http://127.0.0.1:5000** and sign in with the demo account `demo@caddie.app` / `birdie18` (demo-only, synthetic data).
+4. Open **http://127.0.0.1:5000** and either sign in with the demo account `demo@caddie.app` / `birdie18` (demo-only, synthetic data) or tap "Create account" to make your own.
 5. Stop the emulators with `Ctrl+C` in the first terminal.
 
 If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.

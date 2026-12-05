@@ -13,6 +13,7 @@
 import {
   getAuth,
   connectAuthEmulator,
+  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
@@ -36,6 +37,29 @@ export async function signIn(email, password) {
     return true;
   } catch {
     return false;
+  }
+}
+
+// Firebase's error codes, reduced to the few reasons the page has a message for.
+const SIGN_UP_REASONS = {
+  'auth/email-already-in-use': 'email-in-use',
+  'auth/weak-password': 'weak-password',
+  'auth/invalid-email': 'invalid-email',
+};
+
+/**
+ * Creates an account and signs the golfer in (US01b). Resolves {ok: true}, or
+ * {ok: false, reason} where reason is 'email-in-use', 'weak-password',
+ * 'invalid-email' or 'unavailable' (anything else, such as no connection).
+ * The page checks the form first with validateSignUp (auth-logic.js); Firebase
+ * is still asked, so a refusal here is reported even if the check let it by.
+ */
+export async function signUp(email, password) {
+  try {
+    await createUserWithEmailAndPassword(auth, email.trim(), password);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: SIGN_UP_REASONS[err && err.code] || 'unavailable' };
   }
 }
 
