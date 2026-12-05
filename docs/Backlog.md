@@ -34,6 +34,20 @@
 
 ---
 
+### US01c · Golfer resets a forgotten password
+
+**Story.** As a golfer, I want to reset my password by email so that I am not locked out of my saved rounds.
+
+**Acceptance criteria**
+
+1. Given I tap "Forgot password" and enter my account email, when I submit, then I am sent a reset link and see "Check your email".
+2. Given I enter an email with no account, when I submit, then I see the same "Check your email", so nobody can find out who has an account. (negative)
+3. Given I enter something that is not an email, when I submit, then I see "Enter a valid email". (negative)
+
+**Evidence.** Product owner, 2026-12-05: a live app has real people who will forget passwords. Not started and not in the MVP slice; added when #11 made accounts real.
+
+---
+
 ### US02 · Set up handicap and club distances
 
 **Story.** As a golfer, I want to input my handicap and club distances so that the system can provide personalized recommendations based on my skill and equipment.
@@ -256,6 +270,22 @@ README status, run instructions and "What it does" are brought in line with the 
 5. Given the app after this change, when I run the tests and open the pages, then 125 logic tests and 14 rules tests still pass and the pages load nothing from outside except the Firebase files. (negative)
 
 **Evidence.** Product owner's decision, 2026-12-05: the Mapbox work did not run (satellite tiles returned 429) and the owner does not want the service.
+
+---
+
+### DEV · Live on Firebase Hosting (#11)
+
+**Story.** As the product owner, I want the app live at a real URL on my Firebase project so that other people, such as my instructor, can create an account, see their past rounds and enter new ones that are saved for later.
+
+**Acceptance criteria**
+
+1. Given the live URL on a phone, when I create an account or sign in, then I reach my dashboard.
+2. Given the deployed files and the sign-in page source, when I search them, then no password value, demo login or mock auth appears. (negative)
+3. Given I signed in once online, when I lose signal, then the recommendation screen and score saving still work.
+4. Given I start a round on the live app, when I search for a course, then the courses I chose to publish appear (Drumlins).
+5. Given two accounts on the live app, when one signs in, then it sees none of the other's handicap, clubs or rounds. (negative)
+
+**Evidence.** Product owner's request, 2026-12-05: an instructor can make an account, sign in later and see past rounds.
 
 ---
 

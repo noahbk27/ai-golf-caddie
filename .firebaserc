@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-ai-golf-caddie"
+    "default": "demo-ai-golf-caddie",
+    "live": "ai-golf-caddie-281e1"
   }
 }
