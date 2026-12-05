@@ -8,8 +8,9 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 125 tests, 125 pass (2026-12-05, with US01b) |
-| Firestore security rules | `npm run test:rules` from the repo root (stop the emulators first) | 14 tests, 14 pass (2026-12-05, with US01b) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 134 tests, 134 pass (2026-12-05, with #11) |
+| Firestore security rules | `npm run test:rules` from the repo root (stop the emulators first) | 15 tests, 15 pass (2026-12-05, with #11) |
+| Course script (`scripts/courses.test.js`) | `npm run test:scripts` from the repo root | 17 tests, 17 pass (2026-12-05). Not in the coverage report below, which only measures `src/assets/` |
 | Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 98.02% of branches (2026-12-05) |
 
 The tests are in `src/test/` and `scripts/rules.test.js`, not a root `tests/` folder. The documented commands use those paths.
@@ -159,6 +160,26 @@ Not tested: the delete is not atomic. It sends the score deletions and the round
 
 One caveat on the browser check: the first runs of the script lost scores. The cause was the script, not the app: it clicked Save before the page had attached its click handler. After waiting for the page to be ready, all scores saved every time.
 
+### DEV · Live on Firebase Hosting (#11, added 2026-12-05)
+
+Tests are in `src/test/us11.test.js` (source and file checks), `scripts/courses.test.js` (the course script) and `scripts/rules.test.js`. The browser column is a headless Chrome check at 375 px against the live site https://ai-golf-caddie-281e1.web.app on 2026-12-05 (script not committed), using made-up accounts that were deleted afterwards.
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | On the live URL, create an account or sign in and reach the dashboard | `#11 AC1: on any address except localhost the app uses the real project, and the live alias exists`; `#11 AC1: the emulator is only wired up on localhost ...` (source text). Live: an account made on the live site (button clicked twice, one sign-up request) reached club setup; signing in again reached the dashboard | P, B |
+| 2 | No password value, demo login or mock auth in the deployed files and sign-in page source (negative) | `#11 AC2 (negative): no demo login, password value or mock auth appears in any file Hosting serves` scans every file `src/` would publish; `... Hosting does not publish tests, scripts, config files or dotfiles`; `... no key file or key path is tracked, and the key pattern is ignored` (also checks the docs); `#11 AC2: the demo seed can only reach the emulators`. Live: 26 files deployed, equal to the 26 files in `src/` outside `test/`; `/test/...`, `/firebase.json`, `/assets/config.js` and `/scripts/...` returned 404; no demo login or key text in any served file | P, B |
+| 3 | After one online sign-in, with no signal the recommendation screen and score saving still work | `#11 AC3: offline persistence is on ...` (source text). Live: with the browser's network switched off, "Get recommendation" still answered (7 Iron), the score page opened from the cache and saved a 3, and after going back online the round ended with 3 holes, so the offline score reached the server | P, B |
+| 4 | Starting a round on the live app offers the published courses (Drumlins) | `#11 AC4: the course data file publishes Drumlins only`; `scripts/courses.test.js` (the script's checks, no delete, courses only). Live: searching "Drumlins" showed "Drumlins Country Club, 18 holes, par 70"; "Pine Hollow" showed nothing | P, B |
+| 5 | Two accounts: one sees none of the other's handicap, clubs or rounds (negative) | `#11 AC5 (negative) ...` (the rule's text); rules tests `US01b AC7 (negative) ...` and `#11: a golfer can delete their own profile, clubs, rounds and scores, but not another golfer's`. Live: a second account saw 0 clubs, a blank handicap and no rounds while the first had a round | R, P, B |
+
+**The course script, run against the Firestore emulator (20 checks, all passed).** A dry run wrote nothing; an update changed only the field that differed; `--apply` wrote 1; a re-run wrote 0; a deleted course was added back and no duplicate appeared; a course not in the file survived `--apply`; a fingerprint of all user data was identical before and after; and the script refused: no `--project`, `--emulator` without the emulator address or with a non-demo project, live mode with the emulator address set, no key, a missing key file, a demo project with a key, an unknown argument, and a data file with a bad id and an extra field. With a throwaway fake key for a different project (never a real key) it refused by project name and printed nothing from inside the file, and a file that is not a key was refused without being echoed. The real key was used only for a dry run, then one `--apply` that wrote `courses/drumlins`, then a second dry run that showed it unchanged. Each run printed only the project name and the course list.
+
+**The first live run had three failures that were the script's, not the app's:** it clicked the first lie pill (Tee), so a Driver was recommended and the check expected a 7 Iron; that stopped the offline score step, so it was rerun after fixing the script, and all 13 steps passed. Both runs created and deleted their own accounts. Afterwards `firebase auth:export` showed 0 users in the live project.
+
+Not tested: a real phone (the check is headless Chrome at 375 px); the offline case was the browser's own network switch, not a device in a tunnel; slow or flaky connections; the live project's password policy beyond a 13-character test password being accepted; and whether the Firebase API key should be limited to the site's address in the Google Cloud console (optional, the owner's call). Console: no errors while online; the only messages were Firestore's "could not reach backend" notices during the deliberately offline step.
+
+Found, not fixed: `src/README.md` is inside the published folder, so https://ai-golf-caddie-281e1.web.app/README.md serves the stack notes, including the tool versions and local install paths. No secret is in it. Adding `**/*.md` to the Hosting ignore list would stop that; it is not done because it was not in the plan.
+
 ## 4. Negative cases
 
 | Story | Negative case | Test |
@@ -166,6 +187,7 @@ One caveat on the browser check: the first runs of the script lost scores. The c
 | US01 | Wrong password | Browser check only |
 | US01 | Signed out cannot read or write `users`; user A cannot read or write user B; nobody writes `courses`; signed out cannot read `courses`; paths outside `users` and `courses` are denied | Rules tests, including `tripwire: a loosened ruleset (allow read, write: if true) makes the negative cases succeed` |
 | US01b | Email already in use; password too short; not an email; blank email or password; a new golfer reading another golfer's data | `us01b.test.js`, and the US01b rules test in `scripts/rules.test.js` |
+| #11 | Demo login or password value in a served file; tests or config published; a key or key path committed; the course script deleting, writing outside `courses/`, or mixing emulator and live; another account's data; deleting another golfer's data | `us11.test.js`, `courses.test.js`, and the `#11` and `US01b AC7` tests in `scripts/rules.test.js` |
 | US02 | Blank, whitespace-only, non-numeric, zero and negative club distance | `profile.test.js` |
 | US03 | Unknown course; blank search; hole out of range | `rounds.test.js` |
 | US04 | Club not in the bag; empty bag; no club fits the lie | `us04.test.js`, `recommend.test.js` |
@@ -250,6 +272,16 @@ The rules suite also has its own `tripwire` test, which builds a loosened rulese
 - The US06 page wiring beyond the three page breaks already listed in its header.
 - `formatHandicap`, the club catalog, `holeYardage` and the Drumlins hole table.
 - The US01 sign-in page, which has no automated test (section 3).
+
+### #11 break tests (2026-12-05)
+
+Made in scratch copies with a clean baseline of 0 red, one change at a time, then discarded.
+
+**`src/test/us11.test.js`: 20 of 20 caught.** A demo password, demo email, password-input value, browser storage or key text in a served file (5, all `#11 AC2`); tests no longer ignored by Hosting; Hosting serving the project root; the live alias removed; the default project switched to the real one; the live config pointing at the wrong project; the emulator config chosen on the live site; the auth or Firestore emulator connected unconditionally (`#11 AC1`); offline persistence removed (`#11 AC3`); the seed script pointed at the live project; a key pattern removed from `.gitignore`; a key path written in the README (`#11 AC2`); a second course in the publish list (`#11 AC4`); the rules opened to everyone and the isolation rules test removed (`#11 AC5`).
+
+**`scripts/courses.test.js`: 17 of 17 caught, after one fix.** The first pass caught 16 of 17. The miss was the key-project check: the test only looked for the message text, so the comparison could be removed without a failure. The test now requires the comparison to guard the message, and the same break is caught. The 17 breaks: an id with a slash allowed, unknown fields allowed, the pars no longer having to add up, a repeated id allowed, the plan always saying update, the plan marking stored courses as delete, `toData` keeping unknown fields, a delete call added, `writeCourse` skipping the id check, the script also reading `users`, writing by default (no dry run), the emulator-variable guard removed, `--project` no longer required, the key-project check removed, a key path written into the script, the key contents printed on a read failure, and a second course in the data file.
+
+These are logic and source-text tests, so they prove the code and files are written that way; the emulator run and the live check are what showed it works.
 
 ### US01b break tests (2026-12-05)
 

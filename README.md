@@ -20,7 +20,7 @@ They are not a pro. They play once or twice a week, use a rangefinder, and want 
 - **Short game guidance** (US05) — tap where the ball is on a bird's-eye map of the green's surroundings (fringe, fairway, rough, sand) to get a putt, bump & run, chip or pitch with a club and swing strength. The numbers are placeholders.
 - **Putting guidance** (US06) — ball position, slope arrows, putting line and soft/medium/firm speed. The slope is synthetic (derived from the course and hole number), not real green data.
 - **Sign-in** (US01) — email and password through Firebase Authentication.
-- **Create account** (US01b) — on the sign-in page, choose "Create account", enter an email and a password of at least 6 characters, and you land on club setup. Each account's handicap, clubs and rounds are saved to that account and are there the next time it signs in. On the emulators that means this machine only; a live project for other people is planned (#11).
+- **Create account** (US01b) — on the sign-in page, choose "Create account", enter an email and a password of at least 6 characters, and you land on club setup. Each account's handicap, clubs and rounds are saved to that account and are there the next time it signs in. On the live site (https://ai-golf-caddie-281e1.web.app) accounts are real and anyone can make one; on the emulators they live on this machine only.
 - **Handicap and clubs** (US02) — a signed handicap with one decimal (negative is a plus handicap) and one carry yardage per club.
 - **Start a round** (US03) — pick a course from a seeded list (8 placeholder courses and Drumlins Country Club), or a free-text course.
 - **Record score** (US08) — enter a score per hole and see the running score.
@@ -35,7 +35,7 @@ Distance to the pin and the hole are entered by hand, which keeps recommendation
 
 ## How to run it
 
-The app runs on the Firebase emulators only (nothing is stored in the browser, and there is no live URL yet). Only the web build works.
+**Live:** https://ai-golf-caddie-281e1.web.app runs on a real Firebase project (Authentication, Firestore, Hosting). Tap "Create account" to make your own account; your handicap, clubs and rounds are saved to it and are there whenever you sign in again. Only Drumlins Country Club is in the live course list, and "course not found" lets you type any other. The steps below run a copy on your own machine against the Firebase emulators, which is what the tests use. Nothing is stored in the browser. Only the web build works.
 
 **1. Install first**
 - Git
@@ -55,7 +55,7 @@ cd ai-golf-caddie
 1. `npm install` at the repo root (once).
 2. Start the emulators from the repo root: `firebase emulators:start`. This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
 3. In a second terminal, from the repo root, create the demo account, its sample bag and the courses: `node scripts/seed-demo-user.js`. Safe to re-run. The emulators forget everything when they stop, so do this every time they start.
-4. Open **http://127.0.0.1:5000** and either sign in with the demo account `demo@caddie.app` / `birdie18` (demo-only, synthetic data) or tap "Create account" to make your own.
+4. Open **http://127.0.0.1:5000** and either sign in with the demo account `demo@caddie.app` / `birdie18` or tap "Create account" to make your own. The demo account is demo-only, synthetic data, and exists only on the emulators after the seed step above; it is not on the live site, and its login is deliberately not on the sign-in page.
 5. Stop the emulators with `Ctrl+C` in the first terminal.
 
 If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.
@@ -66,7 +66,13 @@ If the app shows old data after a restart, clear the site data for 127.0.0.1:500
 | --- | --- |
 | Logic tests (Node's built-in runner, no install) | `cd src/test && npm test` |
 | Firestore security rules | `npm run test:rules` from the repo root |
+| Course script: its checks and the promises it makes (no delete, courses only, no key printed) | `npm run test:scripts` from the repo root |
 | Smoke test: the emulators start and Hosting serves the sign-in page | `node scripts/smoke.js` from the repo root |
+
+**5. Publish to the live project** (owner only)
+
+- Deploy the rules first, then the site: `firebase deploy --only firestore:rules --project live`, then `firebase deploy --only hosting --project live`. The `live` alias is in `.firebaserc`; the default project is the demo one, so tests and emulators never touch the real project.
+- Add or update courses in the live database from `scripts/courses-data.json`: `node scripts/upsert-courses.js --key "<path to key>" --project ai-golf-caddie-281e1`. That is a dry run that writes nothing. Add `--apply` to write. `<path to key>` is a service-account key file kept outside the repo; it is never committed (`*admin*.json` is git-ignored) and the script never prints it. The script only touches `courses/`, never deletes, and adds or updates by course id, so running it twice changes nothing.
 
 
 ## Interviews and research
@@ -81,7 +87,7 @@ Both identified decision-making — not swing mechanics — as the primary block
 
 ## Status
 
-CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs on the Firebase emulators. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, Drumlins data) and the Firestore security rules. No live URL yet: deploying to Firebase Hosting is [issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11).
+CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs on the Firebase emulators. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, Drumlins data) and the Firestore security rules. The app is live at https://ai-golf-caddie-281e1.web.app ([issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11)); the live rules and the course script are tested, and the site was checked in a browser at 375 px including offline.
 
 | Milestone | File | State |
 | --- | --- | --- |
@@ -91,7 +97,7 @@ CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs 
 | CP-M2 | docs/02-prd.md | done |
 | CP-M3 | docs/03-architecture.md | done |
 | CP-M4 | src/, src/test/, scripts/, docs/test-plan.md | MVP built; logic tests and rules tests pass; test plan written |
-| Live URL | — | not yet (#11) |
+| Live URL | https://ai-golf-caddie-281e1.web.app | live (#11) |
 
 
 ## Repository map
@@ -105,6 +111,10 @@ golf-decision-system/
 ├── scripts/
 │   ├── seed-demo-user.js     demo account, sample bag and courses in the emulators
 │   ├── smoke.js              end-to-end check against the emulators
+│   ├── upsert-courses.js     add or update courses in Firestore from courses-data.json (dry run by default)
+│   ├── courses-lib.js        the script's checks and comparison (pure, tested)
+│   ├── courses-data.json     the courses published live (Drumlins)
+│   ├── courses.test.js       tests for the course script
 │   └── rules.test.js         Firestore rules tests
 ├── src/                      the prototype: plain HTML and JS, no build step
 │   ├── *.html                one page per screen
