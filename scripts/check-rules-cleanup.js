@@ -96,6 +96,10 @@ async function afterState() {
     } finally {
       for (const server of standIns) server.close();
     }
+  } catch (e) {
+    // Never crash without printing: for example, a leftover emulator from a broken runner
+    // still holds 8080, so the stand-in for the golfer's emulators cannot start.
+    check(`the check stopped early (${e.code === 'EADDRINUSE' ? 'something is still listening on 8080, 9099 or 5000' : 'unexpected error'})`, false, String(e.message).split('\n')[0]);
   } finally {
     fs.rmSync(TMP, { recursive: true, force: true });
   }
