@@ -8,7 +8,7 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 134 tests, 134 pass (2026-12-05, with #11) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 138 tests, 138 pass (2026-12-06, with #44) |
 | Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 15 tests, 15 pass (2026-12-05, with #50) |
 | Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`) | `npm run test:scripts` from the repo root | 28 tests, 28 pass (2026-12-05): 17 for the course script, 11 for the rules runner. Not in the coverage report below, which only measures `src/assets/` |
 | The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05) |
@@ -219,12 +219,12 @@ Tests are in `scripts/rules-runner.test.js` (the runner's helpers and promises, 
 
 ### DEV · Emulator data survives a restart (#44)
 
-Checked by hand against the real emulators, not by an automated test (the repo has none that start the emulators twice). Done on 2026-12-01 on spare ports so a running app was not disturbed.
+Checked by hand against the real emulators, not by an automated test (the repo has none that start the emulators twice). Done on 2026-12-01 on spare ports so a running app was not disturbed, and again by the owner on 2026-12-06 with `Ctrl+C` (below). `src/test/us44.test.js` (4 tests) covers the safety rule in source text: `emulator-data/` is git-ignored, Hosting publishes only `src/`, the README warns about plain-text passwords, and `npm run emulators` imports and exports the folder.
 
 | AC | Result |
 | --- | --- |
 | 1. First start with no `emulator-data/` folder | Started with no error; the seed worked |
-| 2. Same account and rounds after a stop and a start | Account (same user ID) and a saved round came back after an export and a restart that imported it. **Not yet confirmed:** the save on `Ctrl+C` itself. The test environment could not send `Ctrl+C`, so the export was made with the same exporter on demand (`npm run emulators:save`), not by the exit hook |
+| 2. Same account and rounds after a stop and a start | Account (same user ID) and a saved round came back after an export and a restart that imported it. **Save on `Ctrl+C` confirmed by the owner on 2026-12-06:** after one `Ctrl+C` the folder held `auth_export`, `firestore_export` and the metadata file; after a restart without seeding, a new account signed in (private window) and its 2-hole, 9-stroke round, 7 Iron at 150 and handicap 12 were all there. On 2026-12-01 the export was made on demand (`npm run emulators:save`) because the test environment could not send `Ctrl+C` |
 | 3. Seed on loaded data (negative) | Not run on loaded data yet. By reading `scripts/seed-demo-user.js`: an existing account is kept, the bag is written only when empty, courses only when none exist, and rounds are never touched |
 | 4. Delete `emulator-data/` and start again | Not run; the first-start run (AC1) is the same state |
 | 5. Tests leave the folder alone (negative) | By construction: `npm run test:rules` and `scripts/smoke.js` start the emulators without `--import` or `--export-on-exit`. Not run against a populated folder |

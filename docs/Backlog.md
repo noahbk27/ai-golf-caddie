@@ -317,6 +317,22 @@ Accounts, bag, rounds and scores are saved when the emulators stop and loaded wh
 
 ---
 
+### DEV · Stopping the emulators leaves no Firestore emulator running (#52)
+
+**Story.** As the developer, I want `npm run emulators` to leave no Firestore emulator running after `Ctrl+C` so that the next start is never blocked by a leftover Java process on port 8080. Same cause as #50 (Firebase stops only the Java launcher, and on Windows the server survives holding 8080 and 9150). Windows only. Version v1.1.0. Do after #50 (merged), reusing its process-recognition helpers in `scripts/rules-runner-lib.js`.
+
+**Acceptance criteria**
+
+1. Given the emulators are running from `npm run emulators`, when I stop them once with `Ctrl+C` and wait for the prompt, then nothing is listening on 5000, 8080, 9099 or 9150 and no Firestore emulator `java.exe` is left running.
+2. Given I stop them with `Ctrl+C`, when I start them again with `npm run emulators`, then the save on exit still wrote `emulator-data/` and the restart imports it (#44 still passes).
+3. Given a leftover Firestore emulator from an earlier crash holds 8080 or 9150, when I run `npm run emulators`, then it does not start, prints the leftover process ID and the command to stop it, and neither stops it nor asks me anything. (negative)
+4. Given AC1 has just happened, when I run `npm run emulators` again straight away, then it starts cleanly without my killing anything by hand.
+5. Given any other program holds one of those ports, when I run `npm run emulators`, then it is reported by port and process ID and never stopped. (negative)
+
+**Evidence.** Product owner's #44 test, 2026-12-06: after both `Ctrl+C` stops a `java.exe` stayed on 8080, and the first time it made the next start fail with "Could not start Firestore Emulator, port taken."
+
+---
+
 ## Cut in the edit pass
 
 | Was | Why it's gone |
