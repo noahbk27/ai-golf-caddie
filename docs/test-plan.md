@@ -10,8 +10,9 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 | --- | --- | --- |
 | Logic tests (Node's built-in runner) | `cd src/test && npm test` | 138 tests, 138 pass (2026-12-06, with #44) |
 | Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 15 tests, 15 pass (2026-12-05, with #50) |
-| Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`) | `npm run test:scripts` from the repo root | 28 tests, 28 pass (2026-12-05): 17 for the course script, 11 for the rules runner. Not in the coverage report below, which only measures `src/assets/` |
-| The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05) |
+| Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 39 tests, 39 pass (2026-12-06): 17 for the course script, 11 for the rules runner, 11 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
+| The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05); re-run after the #52 refactor, 11 pass (2026-12-06) |
+| `npm run emulators` leaves nothing running (Windows) | `npm run test:emulators:cleanup` from the repo root, a few minutes | 14 checks, 14 pass (2026-12-06). Does not cover the save on `Ctrl+C` (AC2): that is the owner's `Ctrl+C` test |
 | Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 98.02% of branches (2026-12-05) |
 
 The tests are in `src/test/` and `scripts/rules.test.js`, not a root `tests/` folder. The documented commands use those paths.
@@ -199,6 +200,24 @@ Tests are in `scripts/rules-runner.test.js` (the runner's helpers and promises, 
 **Results.** 28 script tests pass (11 new). The end-to-end check: 11 of 11 pass. The real-emulators run is a one-off, not in the check.
 
 **Not tested:** other machines or operating systems (the cleanup is Windows only; elsewhere the runner waits, reports anything still listening and exits 1, which was not run); the golfer starting emulators in the middle of a rules run (the port check is at the start only); a very slow shutdown beyond the five-second wait (it is stopped by force, which is the point, but the emulator's own data is not needed).
+
+### DEV · Stopping the emulators leaves no Firestore emulator running (#52, added 2026-12-06)
+
+`npm run emulators` now runs `scripts/run-emulators.js`. The port and process helpers moved from the rules runner into `scripts/emulator-ports.js`, shared by both; `rules-runner-lib.js` gained `classifyBusy`, `startBlockedMessage`, `quoteArg` and `EMULATOR_START_ARGS`. Tags: P = page-source or file text, U = unit, B = real emulators on this machine, O = the owner's `Ctrl+C` test.
+
+| AC | What it says | Test | Tag |
+| --- | --- | --- | --- |
+| 1 | After one `Ctrl+C` nothing listens on 5000, 8080, 9099, 9150 and no Firestore emulator java is left | Check (`npm run test:emulators:cleanup`): a start and stop through the wrapper, then the four ports free and no java; the wrapper reports the pid it stopped. A script cannot send `Ctrl+C`, so the stop is the end of `emulators:exec`, which leaves the same leftover. `#52 AC1/AC2: the wrapper ignores Ctrl+C ... and waits` is the source-text check of the Ctrl+C handling | B, P, O |
+| 2 | The save on exit still writes `emulator-data/` and the restart imports it | `the default arguments load and save emulator-data/`; `#44: npm run emulators loads and saves emulator-data/`. The save itself: **pending, owner's `Ctrl+C` test** | U, P, O |
+| 3 | A leftover Firestore emulator makes the start refuse, naming its pid and the command to stop it; it is not stopped and nothing is asked (negative) | `#52 AC3: a Firestore emulator alone on 8080 and 9150 is a leftover ...`; `#52 AC3/AC5: the wrapper checks the ports and refuses before it starts anything, and asks nothing`. Check: a leftover made on purpose by running Firebase directly; the start exited 1, named the pid and `taskkill /pid <pid> /T /F`, finished with stdin closed, and the leftover was still running afterwards | U, P, B |
+| 4 | A second start straight after a stop works with no manual kill | Check: two runs in a row, the second exits 0 with no "Not started", nothing left | B |
+| 5 | Any other program on a port is named by port and pid and never stopped (negative) | `#52 AC5: any other program on a port is named by port and pid, with no stop command`; `a Firestore-looking jar on a port that is not 8080 or 9150 is "other", and so is an unknown owner`; `emulators that are already running are not offered as something to kill`; `the wrapper has no way to stop a process before the start`. Check with stand-ins on 5000 and 8080: exit 1, both named with a pid and "not a Firestore emulator", no stop command, both still listening | U, P, B |
+
+**Results (2026-12-06).** 39 script tests pass (11 new), 138 logic tests and 15 rules tests pass. The end-to-end check: 14 of 14. The #50 check re-run after the refactor: 11 of 11.
+
+**Break tests.** Behavior: with the cleanup removed after the run, AC1 and AC4 went red (4 checks) and the rest stayed green; with the refusal also stopping the leftover first, the AC3 "did not stop the leftover" check went red (the check then stopped early on its own teardown, which was already gone). Unit: 15 of 15 caught from a baseline of 0 red (running emulators classed as leftover; leftover not limited to 8080 and 9150; stop command dropped; the message asking a question; unknown owner dropped; `quoteArg` never quoting; the export flag dropped; Ctrl+C no longer ignored; the refusal not exiting; the wrapper gaining a kill; the wrapper signalling Firebase itself; the wrapper asking for input; `npm run emulators` pointing back at Firebase directly; the new test file left out of `test:scripts`; a second `taskkill` in the shared cleanup).
+
+**Not tested:** the save on a real `Ctrl+C` and the wrapper's wait on one (the owner's test); other operating systems (the cleanup is Windows only); a window closed or a process tree killed (skips the save and the cleanup, by design); a failure partway through the cleanup other than "something else holds the port".
 
 ## 4. Negative cases
 

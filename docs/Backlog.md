@@ -333,6 +333,14 @@ Accounts, bag, rounds and scores are saved when the emulators stop and loaded wh
 
 ---
 
+### Low priority note · Demo login failed after a restart, not reproduced
+
+Not to be worked on now. After the #44 `Ctrl+C` test on 2026-12-06, `demo@caddie.app` / `birdie18` didn't sign in after a restart, even though `emulator-data/auth_export/accounts.json` contained the account with that password. It may have been a typo. If it can be reproduced, find out why.
+
+Context from my own #44 checks the same day: with the saved folder loaded, the seed reported the demo account already existed, and after an empty start the seed created it again; sign-in itself was not tried in either run, so this neither confirms nor rules out the failure.
+
+---
+
 ## Cut in the edit pass
 
 | Was | Why it's gone |

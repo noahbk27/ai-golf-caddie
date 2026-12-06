@@ -16,6 +16,8 @@ const {
 } = require('./rules-runner-lib.js');
 
 const RUNNER = fs.readFileSync(path.join(__dirname, 'run-rules-tests.js'), 'utf8');
+// The port and process helpers moved here in #52, shared with scripts/run-emulators.js.
+const PORTS = fs.readFileSync(path.join(__dirname, 'emulator-ports.js'), 'utf8');
 const PKG = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
 
 const NETSTAT = [
@@ -76,7 +78,7 @@ test('npm run test:rules goes through the runner, and the runner is in the scrip
 });
 
 test('#50 AC4: the runner checks the ports and refuses before it starts anything', () => {
-  const check = RUNNER.indexOf('const busy = await busyPorts();');
+  const check = RUNNER.indexOf('const busy = await busyPorts(CHECK_PORTS);');
   const start = RUNNER.indexOf("spawn(command");
   assert.ok(check > -1 && start > -1 && check < start, 'the port check comes before the emulator starts');
   assert.match(RUNNER, /if \(busy\.length\) \{\s*console\.error\(busyMessage\(busy\)\);\s*process\.exit\(1\);/);
@@ -88,12 +90,12 @@ test('#50 AC1/AC2: cleanup runs after the tests finish, whether they passed or f
 });
 
 test('the runner only stops a process on 8080 or 9150 whose command line is the Firestore emulator, and never itself', () => {
-  assert.match(RUNNER, /if \(pid !== process\.pid && isFirestoreEmulatorCommand\(commandLineOf\(pid\)\)\) \{\s*execFileSync\('taskkill'/);
-  assert.equal((RUNNER.match(/taskkill/g) || []).length, 1, 'exactly one place that stops a process');
-  assert.doesNotMatch(RUNNER, /taskkill['"],\s*\[[^\]]*'\/IM'|Stop-Process -Name|killall|pkill|process\.kill\(/);
-  assert.match(RUNNER, /\/\^\\d\+\$\/\.test\(String\(pid\)\)/); // a pid is checked to be a number before it reaches PowerShell
+  assert.match(PORTS, /if \(pid !== process\.pid && isFirestoreEmulatorCommand\(commandLineOf\(pid\)\)\) \{\s*execFileSync\('taskkill'/);
+  assert.equal((PORTS.match(/taskkill/g) || []).length, 1, 'exactly one place that stops a process');
+  assert.doesNotMatch(PORTS, /taskkill['"],\s*\[[^\]]*'\/IM'|Stop-Process -Name|killall|pkill|process\.kill\(/);
+  assert.match(PORTS, /\/\^\\d\+\$\/\.test\(String\(pid\)\)/); // a pid is checked to be a number before it reaches PowerShell
 });
 
 test('the runner waits for a clean exit before force-stopping anything', () => {
-  assert.match(RUNNER, /for \(let i = 0; i < 10; i\+\+\) \{\s*if \(!\(await portInUse\(8080\)\) && !\(await portInUse\(9150\)\)\) return \{ stopped: \[\], left: \[\] \};\s*await sleep\(500\);/);
+  assert.match(PORTS, /for \(let i = 0; i < 10; i\+\+\) \{\s*if \(!\(await portInUse\(8080\)\) && !\(await portInUse\(9150\)\)\) return \{ stopped: \[\], left: \[\] \};\s*await sleep\(500\);/);
 });
