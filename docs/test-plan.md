@@ -8,7 +8,7 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 134 tests, 134 pass (2026-12-05, with #11) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 138 tests, 138 pass (2026-12-06, with #44) |
 | Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 15 tests, 15 pass (2026-12-05, with #50) |
 | Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`) | `npm run test:scripts` from the repo root | 28 tests, 28 pass (2026-12-05): 17 for the course script, 11 for the rules runner. Not in the coverage report below, which only measures `src/assets/` |
 | The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05) |
@@ -216,6 +216,19 @@ Tests are in `scripts/rules-runner.test.js` (the runner's helpers and promises, 
 | US06 | The backlog has no negative AC for putting | Not applicable |
 | US08 | Negative, blank and non-numeric score | `scores.test.js` |
 | US08b | No finished rounds; a round in progress left out; another golfer's rounds; a negative or blank edit; Cancel on delete; another golfer's round edited or deleted | `us08b.test.js`, and the two US08b rules tests in `scripts/rules.test.js` |
+
+### DEV · Emulator data survives a restart (#44)
+
+Checked by hand against the real emulators, not by an automated test (the repo has none that start the emulators twice). Done on 2026-12-01 on spare ports so a running app was not disturbed, and again by the owner on 2026-12-06 with `Ctrl+C` (below). `src/test/us44.test.js` (4 tests) covers the safety rule in source text: `emulator-data/` is git-ignored, Hosting publishes only `src/`, the README warns about plain-text passwords, and `npm run emulators` imports and exports the folder.
+
+| AC | Result |
+| --- | --- |
+| 1. First start with no `emulator-data/` folder | Started with no error; the seed worked |
+| 2. Same account and rounds after a stop and a start | Account (same user ID) and a saved round came back after an export and a restart that imported it. **Save on `Ctrl+C` confirmed by the owner on 2026-12-06:** after one `Ctrl+C` the folder held `auth_export`, `firestore_export` and the metadata file; after a restart without seeding, a new account signed in (private window) and its 2-hole, 9-stroke round, 7 Iron at 150 and handicap 12 were all there. On 2026-12-01 the export was made on demand (`npm run emulators:save`) because the test environment could not send `Ctrl+C` |
+| 3. Seed on loaded data (negative) | Run on 2026-12-06 against the owner's saved folder (started with `--import` only, so nothing was exported over it; the folder was copied first and compared afterwards, identical). The seed ran twice and printed "already exists; nothing to do", "already has clubs; left as is", "already seeded; left as is". After both runs: 2 Auth accounts (`demo@caddie.app`, the owner's test account), 9 courses, the demo bag with 10 clubs, the test account's one round with its two scores (4 and 5), no duplicates. Not captured: the Auth account count before the first seed, because the first version of my check script read the wrong endpoint and showed 0; the seed's own "already exists" message and the unchanged Firestore counts cover it |
+| 4. Delete `emulator-data/` and start again | Run on 2026-12-06 with the real `npm run emulators`, the folder moved aside: it started with no import line and no error, Auth had 0 accounts, Firestore 0 courses and 0 users; the seed then created the demo user, 10 clubs and 9 courses. Stopped by force so nothing was saved, then the owner's folder was moved back (identical to its copy) |
+| 5. Tests leave the folder alone (negative) | By construction: `npm run test:rules` and `scripts/smoke.js` start the emulators without `--import` or `--export-on-exit`. Not run against a populated folder |
+| 6. Folder is ignored by git (negative) | `git check-ignore emulator-data/` |
 
 ## 5. What I chose not to cover, and why
 

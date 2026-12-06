@@ -255,6 +255,19 @@ README status, run instructions and "What it does" are brought in line with the 
 
 `docs/test-plan.md`: each US01 to US06 and US08 criterion beside the test that covers it, the negative cases, and what is not covered and why. CP-M4 deliverable #3. Version v1.1.0.
 
+### DEV · Emulator data survives a restart (#44)
+
+Accounts, bag, rounds and scores are saved when the emulators stop and loaded when they start (`npm run emulators`, folder `emulator-data/`, ignored by git), so a golfer's rounds are still there at the next sign-in. Local only; a live Firebase project is #11. Version v1.1.0.
+
+**Acceptance criteria**
+
+- Given I start the emulators with `npm run emulators` for the first time, when they are up, then they start with no error and the demo seed works.
+- Given I have played and ended a round, when I stop the emulators with Ctrl+C and start them again with the same command, then I can sign in with the same account and Round history still shows the round and its scores.
+- Given I run the seed script on loaded data, when it finishes, then there is still one demo user, one bag and nine courses, and my rounds are still there. (negative)
+- Given I delete `emulator-data/` and start again, when the emulators are up, then they start empty and the seed script recreates the demo account.
+- Given I run `npm run test:rules` or `node scripts/smoke.js`, when they finish, then `emulator-data/` is unchanged. (negative)
+- Given `git status`, when `emulator-data/` exists, then it is not listed as untracked. (negative)
+
 ---
 
 ### DEV · Drop Mapbox, plan OpenStreetMap for the later map feature (#47)
@@ -301,6 +314,22 @@ README status, run instructions and "What it does" are brought in line with the 
 4. Given the golfer's own emulators are running on 5000, 8080 and 9099, when I run `npm run test:rules`, then it refuses to start, says the ports are in use, and does not stop or kill the golfer's emulators. (negative)
 
 **Evidence.** Observed after the rules tests on 2026-12-05 during #45, #47 and #11: the emulator's `java.exe` stayed running with its parent gone and held port 8080, and was killed by hand each time.
+
+---
+
+### DEV · Stopping the emulators leaves no Firestore emulator running (#52)
+
+**Story.** As the developer, I want `npm run emulators` to leave no Firestore emulator running after `Ctrl+C` so that the next start is never blocked by a leftover Java process on port 8080. Same cause as #50 (Firebase stops only the Java launcher, and on Windows the server survives holding 8080 and 9150). Windows only. Version v1.1.0. Do after #50 (merged), reusing its process-recognition helpers in `scripts/rules-runner-lib.js`.
+
+**Acceptance criteria**
+
+1. Given the emulators are running from `npm run emulators`, when I stop them once with `Ctrl+C` and wait for the prompt, then nothing is listening on 5000, 8080, 9099 or 9150 and no Firestore emulator `java.exe` is left running.
+2. Given I stop them with `Ctrl+C`, when I start them again with `npm run emulators`, then the save on exit still wrote `emulator-data/` and the restart imports it (#44 still passes).
+3. Given a leftover Firestore emulator from an earlier crash holds 8080 or 9150, when I run `npm run emulators`, then it does not start, prints the leftover process ID and the command to stop it, and neither stops it nor asks me anything. (negative)
+4. Given AC1 has just happened, when I run `npm run emulators` again straight away, then it starts cleanly without my killing anything by hand.
+5. Given any other program holds one of those ports, when I run `npm run emulators`, then it is reported by port and process ID and never stopped. (negative)
+
+**Evidence.** Product owner's #44 test, 2026-12-06: after both `Ctrl+C` stops a `java.exe` stayed on 8080, and the first time it made the next start fail with "Could not start Firestore Emulator, port taken."
 
 ---
 
