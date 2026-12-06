@@ -9,8 +9,9 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
 | Logic tests (Node's built-in runner) | `cd src/test && npm test` | 134 tests, 134 pass (2026-12-05, with #11) |
-| Firestore security rules | `npm run test:rules` from the repo root (stop the emulators first) | 15 tests, 15 pass (2026-12-05, with #11) |
-| Course script (`scripts/courses.test.js`) | `npm run test:scripts` from the repo root | 17 tests, 17 pass (2026-12-05). Not in the coverage report below, which only measures `src/assets/` |
+| Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 15 tests, 15 pass (2026-12-05, with #50) |
+| Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`) | `npm run test:scripts` from the repo root | 28 tests, 28 pass (2026-12-05): 17 for the course script, 11 for the rules runner. Not in the coverage report below, which only measures `src/assets/` |
+| The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05) |
 | Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 98.02% of branches (2026-12-05) |
 
 The tests are in `src/test/` and `scripts/rules.test.js`, not a root `tests/` folder. The documented commands use those paths.
@@ -180,6 +181,25 @@ Not tested: a real phone (the check is headless Chrome at 375 px); the offline c
 
 Found and fixed in the same PR: `src/README.md` was inside the published folder, so `/README.md` served the stack notes, including the tool versions and local install paths (no secret in it). `**/*.md` is now in the Hosting ignore list (`#11 AC2: Hosting does not publish tests ...` checks it). After the redeploy, 25 files are published (the 26 above minus `README.md`), `/README.md` returns 404, and the other pages still return 200. The live browser run above was made before this change; only the ignore list changed after it, not any page or script.
 
+### DEV · The rules test cleans up its emulator (#50, added 2026-12-05)
+
+Tests are in `scripts/rules-runner.test.js` (the runner's helpers and promises, by logic and source text) and `scripts/check-rules-cleanup.js` (runs the real `npm run test:rules` on Windows and then looks at the ports and processes). The check is the proof; the source-text tests pass even if the runner misbehaves.
+
+**Cause (observed, not guessed).** Watching the processes through a run: Firebase starts the Firestore emulator as two Java processes, a launcher and the server it starts. At the end it prints "Firestore Emulator has exited upon receiving signal: SIGINT", which ends the launcher only. On Windows that does not reach the server, which is left running with no parent, holding ports 8080 and 9150. It was still there 25 seconds later and, earlier in the day, over a minute later, so it is not a slow exit. This was seen on Windows 11, Node 24, Java 21 and Firebase CLI 15.x; it was not tried on another machine.
+
+**The fix.** `npm run test:rules` now runs `scripts/run-rules-tests.js`. Before the run it refuses to start, changing nothing, if any port the run needs (8080, 9150, 4400, 4500) or a port of the golfer's own emulators (5000, 9099) is in use. After the run it waits up to five seconds for a clean exit, then stops what is still listening on 8080 or 9150 only if its command line is the Firestore emulator jar. The run's own exit code is kept, so a failing test still fails. Anything else on those ports is reported and left alone.
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 1 | A passing run leaves ports 8080 and 9099 free and no Firestore emulator `java.exe` | `#50 AC1/AC2: cleanup runs after the tests finish ...` (source text). Check: exit 0; 8080, 9150, 9099 and 5000 free; no emulator `java.exe`; the run printed "Cleanup: stopped the leftover Firestore emulator (pid ...) that Firebase's shutdown missed" | P, B |
+| 2 | A failing run does too, and still fails (negative) | Same source test. Check: a test that throws on purpose gave exit 1 with its message shown, and afterwards the ports were free and no emulator `java.exe` was left | P, B |
+| 3 | Two runs in a row, the second needs no manual kill (negative) | Check: the second run passed with no "Not started" and left nothing behind | B |
+| 4 | With the golfer's emulators running, it refuses, names the ports and kills nothing (negative) | `#50 AC4: the refusal names every busy port and says nothing was stopped`; `#50 AC4: the runner checks the ports and refuses before it starts anything`; `the runner only stops a process ... whose command line is the Firestore emulator, and never itself`. Check with stand-ins on 8080, 9099 and 5000: exit 1, the three ports named, no emulator output, all three still listening. Also run once beside the real `firebase emulators:start`: it refused, named all six busy ports, and afterwards Hosting still answered 200, ports 5000, 8080 and 9099 were still up and the two Java processes were still the real emulator's | P, B |
+
+**Results.** 28 script tests pass (11 new). The end-to-end check: 11 of 11 pass. The real-emulators run is a one-off, not in the check.
+
+**Not tested:** other machines or operating systems (the cleanup is Windows only; elsewhere the runner waits, reports anything still listening and exits 1, which was not run); the golfer starting emulators in the middle of a rules run (the port check is at the start only); a very slow shutdown beyond the five-second wait (it is stopped by force, which is the point, but the emulator's own data is not needed).
+
 ## 4. Negative cases
 
 | Story | Negative case | Test |
@@ -187,6 +207,7 @@ Found and fixed in the same PR: `src/README.md` was inside the published folder,
 | US01 | Wrong password | Browser check only |
 | US01 | Signed out cannot read or write `users`; user A cannot read or write user B; nobody writes `courses`; signed out cannot read `courses`; paths outside `users` and `courses` are denied | Rules tests, including `tripwire: a loosened ruleset (allow read, write: if true) makes the negative cases succeed` |
 | US01b | Email already in use; password too short; not an email; blank email or password; a new golfer reading another golfer's data | `us01b.test.js`, and the US01b rules test in `scripts/rules.test.js` |
+| #50 | The rules test leaving the emulator running after a pass or a failure; a second run needing a manual kill; starting beside, or stopping, the golfer's own emulators | `rules-runner.test.js` and `check-rules-cleanup.js` |
 | #11 | Demo login or password value in a served file; tests or config published; a key or key path committed; the course script deleting, writing outside `courses/`, or mixing emulator and live; another account's data; deleting another golfer's data | `us11.test.js`, `courses.test.js`, and the `#11` and `US01b AC7` tests in `scripts/rules.test.js` |
 | US02 | Blank, whitespace-only, non-numeric, zero and negative club distance | `profile.test.js` |
 | US03 | Unknown course; blank search; hole out of range | `rounds.test.js` |
@@ -272,6 +293,16 @@ The rules suite also has its own `tripwire` test, which builds a loosened rulese
 - The US06 page wiring beyond the three page breaks already listed in its header.
 - `formatHandicap`, the club catalog, `holeYardage` and the Drumlins hole table.
 - The US01 sign-in page, which has no automated test (section 3).
+
+### #50 break tests (2026-12-05)
+
+**Behavior breaks, against the real runner and the end-to-end check.** Two breaks, each restored from git afterwards, and the orphan the first one left was found and killed by hand.
+- **Cleanup step removed:** the check went red. 2 of 9 passed; AC1's ports and process check failed, as did AC2 and AC3 (the second run refused because the first had left the emulator on 8080).
+- **Refusal removed:** all three AC4 checks went red (the run no longer refused, named no ports and printed no "Not started"); AC1 to AC3 stayed green.
+
+The first attempt at the first break found a defect in the check itself: with the leftover emulator on 8080, the stand-in listener could not start, and the script crashed before printing anything. It now reports "the check stopped early" as a FAIL and always prints its results; the break was then rerun as above.
+
+**Unit breaks on `scripts/rules-runner.test.js`, in a scratch copy: 15 of 15 caught.** Netstat matching established connections; any Java command, or any command naming the jar, taken as the emulator; port 8080 or the golfer's Auth port dropped from the pre-check; the refusal no longer saying nothing was stopped; a path with a space accepted; no refusal when ports are busy; the cleanup step removed; exiting 0 when tests failed; stopping any process on the ports, or the runner itself; no wait for a clean exit; a second kill command added; `test:rules` put back to the plain exec command.
 
 ### #11 break tests (2026-12-05)
 

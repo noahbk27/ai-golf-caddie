@@ -3,8 +3,9 @@
   "private": true,
   "description": "Firebase tooling for AI Golf Caddie (rules tests). The prototype in src/ has its own package.json.",
   "scripts": {
-    "test:scripts": "node --test scripts/courses.test.js",
-    "test:rules": "firebase emulators:exec --only firestore \"node --test scripts/rules.test.js\""
+    "test:scripts": "node --test scripts/courses.test.js scripts/rules-runner.test.js",
+    "test:rules": "node scripts/run-rules-tests.js",
+    "test:rules:cleanup": "node scripts/check-rules-cleanup.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
