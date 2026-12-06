@@ -333,6 +333,20 @@ Accounts, bag, rounds and scores are saved when the emulators stop and loaded wh
 
 ---
 
+### Low priority note · The prompt comes back before the shutdown has finished
+
+Not to be worked on now. After one `Ctrl+C` in `npm run emulators` (2026-12-06, #52 test), the PowerShell prompt reappeared in the middle of the shutdown output, before the export finished and before the "Cleanup:" line, so the terminal looks ready while Firebase is still saving. Starting another command then could race the save and the cleanup. Unverified guess: the batch-file layers (`npm.cmd`, `firebase.cmd`) exit on `Ctrl+C` and return the prompt while the node wrapper keeps running. Not fixed in #52 or #54.
+
+---
+
+### Low priority note · Demo login failed after a restart, not reproduced
+
+Not to be worked on now. After the #44 `Ctrl+C` test on 2026-12-06, `demo@caddie.app` / `birdie18` didn't sign in after a restart, even though `emulator-data/auth_export/accounts.json` contained the account with that password. It may have been a typo. If it can be reproduced, find out why.
+
+Context from my own #44 checks the same day: with the saved folder loaded, the seed reported the demo account already existed, and after an empty start the seed created it again; sign-in itself was not tried in either run, so this neither confirms nor rules out the failure.
+
+---
+
 ## Cut in the edit pass
 
 | Was | Why it's gone |

@@ -79,7 +79,7 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 | --- | --- | --- | --- |
 | Prototype (`src/`) | none | open `src/index.html` | `cd src/test && npm test` (Node's built-in test runner, `node --test`) |
 | Flutter app (target) | Flutter SDK, `flutter pub get` | `flutter run -d chrome` | `flutter analyze && flutter test` |
-| Firebase emulators | Firebase CLI and Java, no login (project ID is `demo-ai-golf-caddie`) | `npm run emulators` (Hosting serves `src/` on 5000, Auth 9099, Firestore 8080; loads and saves `emulator-data/`) | `node scripts/smoke.js` from the repo root |
+| Firebase emulators | Firebase CLI and Java, no login (project ID is `demo-ai-golf-caddie`) | `npm run emulators` (Hosting serves `src/` on 5000, Auth 9099, Firestore 8080; loads and saves `emulator-data/`; refuses to start, naming port and process ID, if a port is taken, and after `Ctrl+C` stops the leftover Firestore emulator Firebase leaves behind on Windows) | `node scripts/smoke.js` from the repo root |
 | Firestore rules (`firestore.rules`) | `npm install` at the repo root (once) | loaded by the Firestore emulator | `npm run test:rules` from the repo root (starts its own Firestore emulator on 8080 and refuses to start, changing nothing, if the emulators are running; afterwards it stops the leftover Firestore emulator that Firebase leaves behind on Windows, and nothing else. `npm run test:rules:cleanup` proves that, in about two minutes) |
 
 ### Running the app (when asked to "run the app")

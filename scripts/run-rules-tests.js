@@ -19,15 +19,12 @@
  *
  * Exit code: the test run's own, or 1 if the ports could not be freed.
  */
-const { spawn, execFileSync } = require('node:child_process');
-const net = require('node:net');
+const { spawn } = require('node:child_process');
 const path = require('node:path');
-const {
-  CHECK_PORTS, LEFTOVER_PORTS, listenersByPort, isFirestoreEmulatorCommand, busyMessage, isSafeTestFilePath,
-} = require('./rules-runner-lib.js');
+const { CHECK_PORTS, busyMessage, isSafeTestFilePath } = require('./rules-runner-lib.js');
+const { busyPorts, cleanUp } = require('./emulator-ports.js');
 
 const ROOT = path.join(__dirname, '..');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function parseArgs(argv) {
   let file = 'scripts/rules.test.js';
@@ -39,58 +36,10 @@ function parseArgs(argv) {
   return { file };
 }
 
-// A port is in use if something accepts a connection on it.
-function portInUse(port) {
-  return new Promise((resolve) => {
-    const socket = net.connect({ port, host: '127.0.0.1' });
-    const done = (busy) => { socket.destroy(); resolve(busy); };
-    socket.setTimeout(700, () => done(false));
-    socket.once('connect', () => done(true));
-    socket.once('error', () => done(false));
-  });
-}
-async function busyPorts() {
-  const busy = [];
-  for (const p of CHECK_PORTS) if (await portInUse(p)) busy.push(p);
-  return busy;
-}
-
-function netstatListeners() {
-  const text = execFileSync('netstat', ['-ano', '-p', 'tcp'], { encoding: 'utf8' });
-  return listenersByPort(text, LEFTOVER_PORTS);
-}
-function commandLineOf(pid) {
-  if (!/^\d+$/.test(String(pid))) return '';
-  try {
-    return execFileSync('powershell', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`], { encoding: 'utf8' }).trim();
-  } catch { return ''; }
-}
-
-// Waits a few seconds for a clean exit, then stops what the run left behind. Returns a report.
-async function cleanUp() {
-  for (let i = 0; i < 10; i++) {
-    if (!(await portInUse(8080)) && !(await portInUse(9150))) return { stopped: [], left: [] };
-    await sleep(500);
-  }
-  // The orphan only happens on Windows, where this knows how to find and stop it.
-  if (process.platform !== 'win32') return { stopped: [], left: ['(not Windows: stop it by hand)'] };
-
-  const stopped = [];
-  for (const pid of new Set(Object.values(netstatListeners()).flat())) {
-    if (pid !== process.pid && isFirestoreEmulatorCommand(commandLineOf(pid))) {
-      execFileSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
-      stopped.push(pid);
-    }
-  }
-  await sleep(1000);
-  // Whatever still listens now is not the Firestore emulator (or could not be stopped).
-  return { stopped, left: [...new Set(Object.values(netstatListeners()).flat())] };
-}
-
 async function main() {
   const { file } = parseArgs(process.argv.slice(2));
 
-  const busy = await busyPorts();
+  const busy = await busyPorts(CHECK_PORTS);
   if (busy.length) {
     console.error(busyMessage(busy));
     process.exit(1);

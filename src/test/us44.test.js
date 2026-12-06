@@ -30,8 +30,13 @@ test('#44 negative: the README warns the folder holds plain-text emulator passwo
   assert.match(readme, /git add -f|force-add/i);
 });
 
+// Since #52 `npm run emulators` goes through scripts/run-emulators.js, which starts
+// Firebase with the arguments in EMULATOR_START_ARGS (scripts/rules-runner-lib.js).
 test('#44: npm run emulators loads and saves emulator-data/', () => {
   const scripts = JSON.parse(read('package.json')).scripts;
-  assert.match(scripts.emulators, /--import=emulator-data/);
-  assert.match(scripts.emulators, /--export-on-exit=emulator-data/);
+  assert.equal(scripts.emulators, 'node scripts/run-emulators.js');
+  const { EMULATOR_START_ARGS } = require(path.join(ROOT, 'scripts', 'rules-runner-lib.js'));
+  assert.ok(EMULATOR_START_ARGS.includes('--import=emulator-data'));
+  assert.ok(EMULATOR_START_ARGS.includes('--export-on-exit=emulator-data'));
+  assert.match(read('scripts', 'run-emulators.js'), /return EMULATOR_START_ARGS;/, 'the wrapper uses them when no arguments are given');
 });
