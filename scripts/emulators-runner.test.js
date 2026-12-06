@@ -110,3 +110,9 @@ test('the new runner and its end-to-end check are in package.json', () => {
   assert.match(PKG.scripts['test:scripts'], /emulators-runner\.test\.js/);
   assert.equal(PKG.scripts['test:emulators:cleanup'], 'node scripts/check-emulators-cleanup.js');
 });
+
+test('the seed script tells you to start the emulators with npm run emulators, so the wrapper and the save on exit are used', () => {
+  const seed = read('seed-demo-user.js');
+  assert.match(seed, /Start them first: npm run emulators/);
+  assert.doesNotMatch(seed, /Start them first: firebase emulators:start/);
+});

@@ -114,7 +114,7 @@ async function main() {
     await seedCourses();
   } catch (err) {
     if (err.cause || /fetch failed/.test(err.message)) {
-      console.error('Emulators are not reachable on 9099 and 8080. Start them first: firebase emulators:start');
+      console.error('Emulators are not reachable on 9099 and 8080. Start them first: npm run emulators (it loads and saves emulator-data/ and cleans up after Ctrl+C)');
     } else {
       console.error(err.message);
     }
