@@ -8,7 +8,8 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 154 tests, 154 pass (2026-12-06, with #57) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 164 tests, 164 pass (2026-12-06, with #61) |
+| Password reset in a real browser (`scripts/check-password-reset.js`, Windows, Chrome, Node 22+) | `npm run test:reset` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 12 checks, 12 pass (2026-12-06, with #61); 4 of 12 on the old code |
 | Club setup in a real browser (`scripts/check-club-setup.js`, Windows, Chrome, Node 22+) | `npm run test:clubs` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 17 checks, 17 pass (2026-12-06, with #57); 8 of 17 on the old code |
 | Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 15 tests, 15 pass (2026-12-05, with #50) |
 | Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 45 tests, 45 pass (2026-12-06): 22 for the course script and course lists (5 new in #55), 11 for the rules runner, 12 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
@@ -62,6 +63,29 @@ Tests are in `src/test/us01b.test.js` and `scripts/rules.test.js`. The browser c
 Three small details were added to this story on 2026-12-05 and each has a test: the email is trimmed (`US01b detail: the email is trimmed ...`), the button is disabled while a request runs and a second submit is ignored (`US01b detail: the button is disabled ...`), and switching between Sign in and Create account clears the message (`US01b detail: switching between ...`). `US01b: an unknown failure shows "can't reach the server" ...` covers the one message the backlog does not list: a failure that is none of the known reasons shows that text, never Firebase's own wording. Browser: a tap that clicked the button twice, with spaces around the email, sent exactly one sign-up request and created the account; a sign-in error was gone after switching mode and back.
 
 Not tested: a real phone, a slow or dropped connection during sign-up, and the live Firebase project (that is #11). The emulators accept any password of 6 or more characters; the live project's own password policy was not read.
+
+### US01c · Golfer resets a forgotten password (#61, added 2026-12-06)
+
+Firebase's `sendPasswordResetEmail` through `requestPasswordReset` in `auth.js`, with the form check and the messages in `auth-logic.js` (`validateReset`, `resetMessage`). "Forgot password?" on the sign-in page opens a reset screen on the same page. Unit and source tests are in `src/test/us01c.test.js`; the browser check is `scripts/check-password-reset.js` (`npm run test:reset`: Windows, Chrome, Node 22 or newer; plain emulators, never `emulator-data`; it reads the reset link from the Auth emulator's oobCodes endpoint because the emulator sends no email; exit 0 pass, 1 fail, 2 not run).
+
+| AC | Criterion | Test | Tag |
+| --- | --- | --- | --- |
+| 1 | The account email gets a reset link and "Check your email" | `US01c AC1`; browser: "Check your email" shown, the emulator holds the link, the link sets a new password and that password signs in (the send is made in the AC6 step; AC1 reads its link) | L, B |
+| 2 | An email with no account gets the same "Check your email" (negative) | `US01c AC2 (negative)` (`auth/user-not-found` reported as sent); browser: same message, no link made | L, B |
+| 3 | Not an email: "Enter a valid email" (negative) | `US01c AC3 (negative)` (five malformed addresses); browser: message shown, no link made | L, B |
+| 4 | Blank email: "Enter a valid email" (negative) | `US01c AC4 (negative)` (blank, spaces, null, undefined); browser: message shown, no link made | L, B |
+| 5 | No signal and any other error: their own messages, the form stays open with the email in it (negative) | `US01c AC5 (negative)` (both messages, the two Firebase codes, the email not cleared); browser: Chrome offline gives "Couldn't send the email. Check your connection and try again."; an injected `TOO_MANY_ATTEMPTS_TRY_LATER` refusal gives "Something went wrong. Please try again in a moment."; the email is still in the field and the button is usable in both | L, B |
+| 6 | Two quick taps send one link; the button is disabled while it runs (negative) | `US01c AC6 (negative)`; browser: disabled right after the first tap, exactly one link made | L, B |
+| 7 | "Back to sign in" returns to sign-in; no horizontal scrolling at 375 px | `US01c AC7`; browser: the reset screen and the sign-in page both fit in 375 px, the title is "Sign in" again with the password field and "Forgot password?" back | L, B |
+| 8 | Sign-in and sign-up unchanged; nothing stored or logged (negative) | `US01c AC8 (negative)` (sign-up checks unchanged, no `console`, `localStorage` or `sessionStorage` in the reset path); browser: sign-in with the new password and create account both work; no console error; none of the typed emails or passwords in the console, localStorage or sessionStorage | L, B |
+
+**Red on the old code (2026-12-06): 4 of 12 passed.** Passing: emulators start, create account (AC8), the console and storage check (vacuous without the feature), cleanup. Failing: AC1 (no reset link), AC2 to AC7 (no "Forgot password?" to tap: `Cannot read properties of null (reading 'click')`).
+
+**Green after the change: 12 of 12 passed**, run four times in a row, then nothing left running. Logic tests 164 pass (the 9 new ones, plus 1 changed: `US01b detail: the button is disabled ...` counts three `setBusy(false)` paths now, not two), script tests 45 pass, rules tests 15 pass, `npm run test:clubs` 17 of 17 still passes.
+
+**Break tests.** 12 of 12 caught in a scratch copy, baseline 0 red (the first pass had a baseline of 2 because the copy lacked `.gitignore`; fixed and re-run): an unknown email treated as an error, a blank email accepted, a network failure shown as the general message, the network wording changed, the network code no longer mapped, the busy guard removed, the button not disabled during the reset, the email cleared after a failure, "Back to sign in" renamed, the success text changed, the reset path logging the email, the sign-up unavailable message changed. Two behavior breaks against the real browser check: the reset button never disabled went red on AC6 (`disabledAfterFirst=false, links made=2`); an unknown email treated as an error went red on AC2 (the "Check your email" never appeared). The first run of the first break also failed AC7, which was a flaw in the check, not the page: it tapped "Forgot password?" before the page had attached its handlers (they attach after Firebase restores the session). It now taps until the reset screen shows.
+
+**Not tested:** a real email on the live site (to be done with the owner's own address after the deploy, and the Firebase "Password reset" template checked by the owner); a real phone; a reset link opened in a browser (the check sets the new password with the emulator's REST call, which is what Firebase's page does).
 
 ### US02 · Handicap and club distances
 

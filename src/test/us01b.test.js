@@ -87,7 +87,8 @@ test('US01b detail: the button is disabled while a request runs and a second sub
   // Busy is set before the request and cleared on every failure path (sign-up and sign-in).
   assert.match(PAGE, /setBusy\(true\);\s*const result = await signUp\(/);
   assert.match(PAGE, /setBusy\(true\);\s*const success = await signIn\(/);
-  assert.equal((PAGE.match(/setBusy\(false\)/g) || []).length, 2);
+  // Three paths clear it: sign-up and sign-in failures, and the password reset (US01c, #61).
+  assert.equal((PAGE.match(/setBusy\(false\)/g) || []).length, 3);
 });
 
 test('US01b detail: switching between Sign in and Create account clears any message', () => {

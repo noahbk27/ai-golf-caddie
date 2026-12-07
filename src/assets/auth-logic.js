@@ -1,8 +1,8 @@
 /**
- * Caddie — pure sign-up logic (US01b)
+ * Caddie — pure sign-up and password-reset logic (US01b, US01c)
  *
- * Checks what a golfer typed on the Create account form and turns a failure
- * reason into the one message the backlog defines. No storage, no network, no
+ * Checks what a golfer typed on the Create account and reset forms and turns a
+ * failure reason into the one message the backlog defines. No storage, no network, no
  * globals read: the Firebase call lives in auth.js. Pages load this as a plain
  * script and use the functions as globals; Node's test runner requires it
  * through the export block below.
@@ -18,6 +18,13 @@ const SIGNUP_MESSAGES = {
   weakPassword: 'Password must be at least 6 characters',
   emailInUse: 'That email already has an account. Sign in instead',
   unavailable: "Can't reach the server. Check your connection and try again",
+};
+
+const RESET_MESSAGES = {
+  invalidEmail: 'Enter a valid email',
+  sent: 'Check your email',
+  network: "Couldn't send the email. Check your connection and try again.",
+  unavailable: 'Something went wrong. Please try again in a moment.',
 };
 
 // One "@", something on both sides, and a dot in the domain, no spaces.
@@ -39,6 +46,26 @@ function validateSignUp(email, password) {
 }
 
 /**
+ * US01c: returns the message to show for what was typed on the reset form, or
+ * null if it can be sent. A blank email gets the same message as a bad one.
+ */
+function validateReset(email) {
+  const e = String(email == null ? '' : email).trim();
+  return EMAIL_PATTERN.test(e) ? null : RESET_MESSAGES.invalidEmail;
+}
+
+/**
+ * US01c: the message for a reset that could not be sent. 'network' is no
+ * signal; 'invalid-email' is an address Firebase refused; anything else is the
+ * general message, never a raw Firebase error.
+ */
+function resetMessage(reason) {
+  if (reason === 'network') return RESET_MESSAGES.network;
+  if (reason === 'invalid-email') return RESET_MESSAGES.invalidEmail;
+  return RESET_MESSAGES.unavailable;
+}
+
+/**
  * Maps the reason auth.js reports for a refused sign-up to its message.
  * Anything not recognised is treated as "can't reach the server", never as a
  * raw Firebase error, which would show the golfer wording we did not write.
@@ -53,5 +80,5 @@ function signUpMessage(reason) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { validateSignUp, signUpMessage, SIGNUP_MESSAGES, PASSWORD_MIN };
+  module.exports = { validateSignUp, signUpMessage, SIGNUP_MESSAGES, PASSWORD_MIN, validateReset, resetMessage, RESET_MESSAGES };
 }

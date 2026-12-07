@@ -16,6 +16,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
+  sendPasswordResetEmail,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { app, useEmulators } from './firebase.js';
 
@@ -60,6 +61,27 @@ export async function signUp(email, password) {
     return { ok: true };
   } catch (err) {
     return { ok: false, reason: SIGN_UP_REASONS[err && err.code] || 'unavailable' };
+  }
+}
+
+/**
+ * Asks Firebase to email a password reset link (US01c). Resolves {ok: true}, or
+ * {ok: false, reason} where reason is 'network' (no signal), 'invalid-email' or
+ * 'unavailable' (anything else, such as too many requests). An address with no
+ * account is reported as ok, the same as a real one: the Auth emulator says
+ * 'auth/user-not-found' where the live project (enumeration protection) does
+ * not, and the golfer must never be able to tell who has an account.
+ */
+export async function requestPasswordReset(email) {
+  try {
+    await sendPasswordResetEmail(auth, email.trim());
+    return { ok: true };
+  } catch (err) {
+    const code = err && err.code;
+    if (code === 'auth/user-not-found') return { ok: true };
+    if (code === 'auth/network-request-failed') return { ok: false, reason: 'network' };
+    if (code === 'auth/invalid-email') return { ok: false, reason: 'invalid-email' };
+    return { ok: false, reason: 'unavailable' };
   }
 }
 

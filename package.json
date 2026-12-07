@@ -9,7 +9,8 @@
     "test:rules": "node scripts/run-rules-tests.js",
     "test:rules:cleanup": "node scripts/check-rules-cleanup.js",
     "test:emulators:cleanup": "node scripts/check-emulators-cleanup.js",
-    "test:clubs": "node scripts/check-club-setup.js"
+    "test:clubs": "node scripts/check-club-setup.js",
+    "test:reset": "node scripts/check-password-reset.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
