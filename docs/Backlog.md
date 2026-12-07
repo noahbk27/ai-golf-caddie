@@ -370,6 +370,12 @@ Not to be worked on now. After one `Ctrl+C` in `npm run emulators` (2026-12-06, 
 
 ---
 
+### Low priority note · The site has no favicon (found in the #57 live check)
+
+Not to be worked on now. On 2026-12-06 the live site answered `/favicon.ico` with a 404, the only console entry during the #57 live check at 375 px. No page declares an icon either, so the browser tab and a phone home-screen shortcut show a blank default. Add a small icon (and a link tag in each page) and check the console is clean on the live URL; it needs a hosting redeploy.
+
+---
+
 ### Low priority note · Rejected saves are not shown to the golfer (found in #57)
 
 Not to be worked on now. Two gaps in how `writeWithoutBlocking` (used by rounds, scores, clubs and handicap) treats a write the server rejects, measured 2026-12-06 and recorded in the #57 section of `docs/test-plan.md`: (1) a write queued with no signal and rejected after reconnect is swallowed; Firestore removes the local copy about 2 seconds later and the golfer sees the club or score vanish with no message and nothing logged; (2) a write rejected online within 400 ms throws, and the rounds and scores pages do not catch it (an uncaught page error and no message), unlike the club setup page, which shows "Could not save. Try again." With the current rules a signed-in golfer writing their own data should not be rejected, so this is a silent-failure risk, not a seen bug. Decide the wording and where to show it before building.
