@@ -370,10 +370,34 @@ Not to be worked on now. After one `Ctrl+C` in `npm run emulators` (2026-12-06, 
 
 ---
 
-### Low priority bug · US02 club setup: tapping the next club right after Save loses it
+### Bug · US02 Club setup: a club saved right after another is lost (#57)
 
-Not to be worked on now. On the club setup page, if a golfer taps Save and then taps another club before the page has finished saving, the second club is not saved and the page throws `TypeError: Cannot read properties of null (reading 'indexOf')` (Firestore `doc`, called from `saveClub` in `assets/profile.js` with no club name). Cause, from reading `club-setup.html`: the Save handler runs `await saveClub(...)`, then `await refresh()`, then `closeEditor()`, which clears the selected club; a club tapped during that window is selected and then cleared before its own Save. Found on 2026-12-06 while checking #55 in a headless browser at 375 px: the first run lost the third club, a deliberate probe (tap the next club immediately after Save) lost another and threw the same error, and waiting for the editor to close before the next tap saved all three. A golfer entering clubs quickly on a phone could hit it. Possible fix, for later: disable Save while a save runs, and have `saveClub` refuse a missing club. Needs an acceptance criterion and a test before any code. Label: `US02`.
+**Story.** As a golfer entering my bag on my phone, I want every club I save to stay saved, even if I tap the next club straight away, so that I never find a club missing from my bag. Priority: next, because it loses data silently (not low priority). Version v1.1.0. Replaces the low-priority note added in #55.
 
+**Acceptance criteria**
+
+1. Given I tap Save for club A and then, before it has finished saving, tap club B, enter a yardage and tap Save, when both finish, then A and B are both in my bag with the yardages I entered.
+2. Given the same sequence, when A's save finishes, then B's editor is still open with B's title and the yardage I typed; it closes only when I save or cancel B.
+3. Given I save three clubs back to back (A, B, C with no pause), when they finish, then all three are in the bag.
+4. Given any sequence in 1 to 3, when it runs, then no error or exception appears in the browser console. (negative)
+5. Given I tap Save twice quickly for the same club, when it finishes, then it is saved once, the bag has one entry for it, and the Save button was disabled while the save ran. (negative)
+6. Given a blank, zero or non-numeric yardage, when I tap Save, then the same message as today shows and nothing is saved. (existing behavior, kept)
+7. Given a club name that is missing, when `saveClub` is called, then it refuses with a clear message and writes nothing. (negative)
+8. Given a committed check that drives the real page in headless Chrome at 375 px on the emulators (AC1 to AC5), when it runs on the code as it was before the fix, then it fails, and after the fix it passes.
+9. Given `docs/Backlog.md`, when I read it, then the low-priority note about this bug is gone, replaced by this entry.
+
+**Approach (not part of the criteria).** Save uses the club and yardage that were on screen when Save was tapped, and the editor closes after saving only if it is still showing that club. The Save button is disabled while its save runs (the same pattern as the #45 sign-up button). `saveClub` refuses a missing name through a small pure check in `profile-logic.js`. The committed check is `scripts/check-club-setup.js` (an npm script): it starts plain emulators, creates an account and drives the page over the DevTools protocol; it needs Chrome (path from `CHROME_PATH` or the standard Windows locations, "not run" with exit 2 if none), refuses to start if emulator ports are busy, and never touches `emulator-data`.
+
+**Decisions (owner, 2026-12-06).** When B is tapped during A's save, B opens and stays open (AC2). The browser check is committed. Whether a club save waits for the server with no signal is verified in this PR; `saveClub` is not changed to `writeWithoutBlocking` without the owner's approval, and if disabling Save would leave it stuck with no signal, work stops and the owner decides.
+
+**Definition of done**
+
+- The check was run red against today's code first and green after, and both outputs are in the test plan.
+- Unit tests for the new pure checks pass, along with the logic, script and rules tests, and the break tests are recorded.
+- Checked by hand in a browser at 375 px: three clubs added fast, none lost, no console error.
+- Test plan, changelog and todo updated, and the offline-save observation recorded as verified or not.
+
+**Evidence.** Found 2026-12-06 while checking #55 in a headless browser at 375 px: the first run lost the third club, and a deliberate probe lost another and threw `TypeError: Cannot read properties of null (reading 'indexOf')`. Waiting for the editor to close before the next tap saved all three.
 ---
 
 ## Cut in the edit pass
