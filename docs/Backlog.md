@@ -370,9 +370,9 @@ Not to be worked on now. After one `Ctrl+C` in `npm run emulators` (2026-12-06, 
 
 ---
 
-### Bug · US02 Club setup: a club saved right after another is lost (#57)
+### Bug · US02 Club setup: a club saved right after another is lost, and saves wait for the server with no signal (#57)
 
-**Story.** As a golfer entering my bag on my phone, I want every club I save to stay saved, even if I tap the next club straight away, so that I never find a club missing from my bag. Priority: next, because it loses data silently (not low priority). Version v1.1.0. Replaces the low-priority note added in #55.
+**Story.** As a golfer entering my bag on my phone, I want every club I save to stay saved, even if I tap the next club straight away or have no signal, so that I never find a club missing from my bag or a Save button that does nothing. Priority: next, because it loses data silently (not low priority). Version v1.1.0. Replaces the low-priority note added in #55.
 
 **Acceptance criteria**
 
@@ -383,21 +383,25 @@ Not to be worked on now. After one `Ctrl+C` in `npm run emulators` (2026-12-06, 
 5. Given I tap Save twice quickly for the same club, when it finishes, then it is saved once, the bag has one entry for it, and the Save button was disabled while the save ran. (negative)
 6. Given a blank, zero or non-numeric yardage, when I tap Save, then the same message as today shows and nothing is saved. (existing behavior, kept)
 7. Given a club name that is missing, when `saveClub` is called, then it refuses with a clear message and writes nothing. (negative)
-8. Given a committed check that drives the real page in headless Chrome at 375 px on the emulators (AC1 to AC5), when it runs on the code as it was before the fix, then it fails, and after the fix it passes.
+8. Given a committed check that drives the real page in headless Chrome at 375 px on the emulators (AC1 to AC5 and AC10 to AC12), when it runs on the code as it was before the fix, then it fails, and after the fix it passes.
 9. Given `docs/Backlog.md`, when I read it, then the low-priority note about this bug is gone, replaced by this entry.
+10. Given I have no signal, when I save a club, then it appears in my bag within a second, the editor closes and the Save button is usable again, and after the signal returns the club is on the server.
+11. Given I have no signal, when I change my handicap, then it is shown formatted (for example "11.0") right away, and after the signal returns it is on the server.
+12. Given I have no signal, when I remove a club, then it disappears from my bag right away, and after the signal returns it is removed on the server.
+13. Given `saveClub`, `saveHandicap` and `removeClub`, when I read `profile.js`, then each writes only through `writeWithoutBlocking`, the helper rounds and scores use, so a write the server rejects behaves as it does for them (what that is, is recorded in the test plan). (negative: no plain awaited write is left)
 
-**Approach (not part of the criteria).** Save uses the club and yardage that were on screen when Save was tapped, and the editor closes after saving only if it is still showing that club. The Save button is disabled while its save runs (the same pattern as the #45 sign-up button). `saveClub` refuses a missing name through a small pure check in `profile-logic.js`. The committed check is `scripts/check-club-setup.js` (an npm script): it starts plain emulators, creates an account and drives the page over the DevTools protocol; it needs Chrome (path from `CHROME_PATH` or the standard Windows locations, "not run" with exit 2 if none), refuses to start if emulator ports are busy, and never touches `emulator-data`.
+**Approach (not part of the criteria).** Save uses the club and yardage that were on screen when Save was tapped, and the editor closes after saving only if it is still showing that club. The Save button is disabled while its save runs (the same pattern as the #45 sign-up button); with `writeWithoutBlocking` that is at most 400 ms even with no signal. `saveClub` refuses a missing name through a small pure check in `profile-logic.js`. The committed check is `scripts/check-club-setup.js` (an npm script): it starts plain emulators, creates an account and drives the page over the DevTools protocol, including the offline cases; it needs Chrome (path from `CHROME_PATH` or the standard Windows locations, "not run" with exit 2 if none), refuses to start if emulator ports are busy, and never touches `emulator-data`.
 
-**Decisions (owner, 2026-12-06).** When B is tapped during A's save, B opens and stays open (AC2). The browser check is committed. Whether a club save waits for the server with no signal is verified in this PR; `saveClub` is not changed to `writeWithoutBlocking` without the owner's approval, and if disabling Save would leave it stuck with no signal, work stops and the owner decides.
+**Decisions (owner, 2026-12-06).** When B is tapped during A's save, B opens and stays open (AC2). The browser check is committed. Found before the fix: with no signal a club save never finishes (the editor stays open, the bag does not show the club, the handicap field is not reformatted), because `saveClub`, `saveHandicap` and `removeClub` wait for the server. The owner approved switching all three to `writeWithoutBlocking` in this issue (AC10 to AC13), and asked that what rounds and scores do with a rejected queued write be checked and recorded, with clubs and handicap handled the same way.
 
 **Definition of done**
 
 - The check was run red against today's code first and green after, and both outputs are in the test plan.
 - Unit tests for the new pure checks pass, along with the logic, script and rules tests, and the break tests are recorded.
-- Checked by hand in a browser at 375 px: three clubs added fast, none lost, no console error.
-- Test plan, changelog and todo updated, and the offline-save observation recorded as verified or not.
+- Checked by hand in a browser at 375 px: three clubs added fast, none lost, no console error, and the offline cases (AC10 to AC12).
+- Test plan, changelog and todo updated, including what a rejected queued write does.
 
-**Evidence.** Found 2026-12-06 while checking #55 in a headless browser at 375 px: the first run lost the third club, and a deliberate probe lost another and threw `TypeError: Cannot read properties of null (reading 'indexOf')`. Waiting for the editor to close before the next tap saved all three.
+**Evidence.** Found 2026-12-06 while checking #55 in a headless browser at 375 px: the first run lost the third club, and a deliberate probe lost another and threw `TypeError: Cannot read properties of null (reading 'indexOf')`. Waiting for the editor to close before the next tap saved all three. Offline check on the unfixed code, same day: after 20 s offline the 7 Iron save had not closed the editor or shown the club, the handicap field stayed "11", and the 7 Iron reached the server 0.5 s after the signal returned.
 ---
 
 ## Cut in the edit pass
