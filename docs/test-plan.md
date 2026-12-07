@@ -85,7 +85,9 @@ Firebase's `sendPasswordResetEmail` through `requestPasswordReset` in `auth.js`,
 
 **Break tests.** 12 of 12 caught in a scratch copy, baseline 0 red (the first pass had a baseline of 2 because the copy lacked `.gitignore`; fixed and re-run): an unknown email treated as an error, a blank email accepted, a network failure shown as the general message, the network wording changed, the network code no longer mapped, the busy guard removed, the button not disabled during the reset, the email cleared after a failure, "Back to sign in" renamed, the success text changed, the reset path logging the email, the sign-up unavailable message changed. Two behavior breaks against the real browser check: the reset button never disabled went red on AC6 (`disabledAfterFirst=false, links made=2`); an unknown email treated as an error went red on AC2 (the "Check your email" never appeared). The first run of the first break also failed AC7, which was a flaw in the check, not the page: it tapped "Forgot password?" before the page had attached its handlers (they attach after Firebase restores the session). It now taps until the reset screen shows.
 
-**Not tested:** a real email on the live site (to be done with the owner's own address after the deploy, and the Firebase "Password reset" template checked by the owner); a real phone; a reset link opened in a browser (the check sets the new password with the emulator's REST call, which is what Firebase's page does).
+**Live check (2026-12-06, after the deploy).** The owner reset the password of their own account on the live site: the email arrived, the link let them choose a new password, and they signed in with it. They had checked that the Firebase "Password reset" template is on its default. Reported by the owner; I did not see the inbox.
+
+**Not tested:** a real phone; a reset link opened in a browser (the check sets the new password with the emulator's REST call, which is what Firebase's page does).
 
 ### US02 · Handicap and club distances
 
