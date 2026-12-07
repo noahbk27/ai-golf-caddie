@@ -8,7 +8,7 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 164 tests, 164 pass (2026-12-06, with #61) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 169 tests, 169 pass (2026-12-06, with the back arrow) |
 | Password reset in a real browser (`scripts/check-password-reset.js`, Windows, Chrome, Node 22+) | `npm run test:reset` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 12 checks, 12 pass (2026-12-06, with #61); 4 of 12 on the old code |
 | Club setup in a real browser (`scripts/check-club-setup.js`, Windows, Chrome, Node 22+) | `npm run test:clubs` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 17 checks, 17 pass (2026-12-06, with #57); 8 of 17 on the old code |
 | Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 15 tests, 15 pass (2026-12-05, with #50) |
@@ -88,6 +88,10 @@ Firebase's `sendPasswordResetEmail` through `requestPasswordReset` in `auth.js`,
 **Live check (2026-12-06, after the deploy).** The owner reset the password of their own account on the live site: the email arrived, the link let them choose a new password, and they signed in with it. They had checked that the Firebase "Password reset" template is on its default. Reported by the owner; I did not see the inbox.
 
 **Not tested:** a real phone; a reset link opened in a browser (the check sets the new password with the emulator's REST call, which is what Firebase's page does).
+
+### DEV · Back arrow on every screen except sign-in and the dashboard (added 2026-12-06, no issue: owner's small change)
+
+Unit and source tests in `src/test/back-arrow.test.js` (5 tests; 169 logic tests in all): the pure `backAction` decision (previous app screen goes back; no referrer, another site, an unreadable referrer or sign-in goes to the dashboard), that nine pages load `assets/back.js` after the page body and `index.html` and `dashboard.html` do not (negative), and the 44 px style and label. Checked by hand in headless Chrome at 375 px against the emulators (script not committed): no arrow on sign-in or the dashboard; arrow on club setup, history and start-round, each 44 by 44 px with no horizontal scrolling; club setup right after sign-up goes to the dashboard; history opened from the dashboard goes back to the dashboard; a screen opened directly goes to the dashboard; no console error. The look was checked on a screenshot. **Not tested:** the arrow on the hole, recommendation, short-game, putting, enter-score and edit-clubs pages in a browser (the pages need an active round; covered by the source test only), a real phone, and the live site.
 
 ### US02 · Handicap and club distances
 

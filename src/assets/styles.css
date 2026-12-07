@@ -284,6 +284,15 @@ button[type="submit"]:focus-visible { outline: 2px solid var(--brass-500); outli
 
 main > .back-link { margin-top: 22px; }
 
+/* The back arrow at the top left of a screen (assets/back.js): a 44 px tap target that does not push the card taller. */
+.back-arrow {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin: -22px 0 -4px -14px; padding: 0;
+  background: none; border: 0; border-radius: 50%;
+  color: var(--turf-600); font: inherit; font-size: 24px; line-height: 1; cursor: pointer;
+}
+.back-arrow:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
+
 /* ---- club setup (US02) ---- */
 
 .card.wide { max-width: 440px; }
