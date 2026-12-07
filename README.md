@@ -54,13 +54,13 @@ cd ai-golf-caddie
 
 1. `npm install` at the repo root (once).
 2. Start the emulators from the repo root: `npm run emulators`. This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
-3. In a second terminal, from the repo root, create the demo account, its sample bag and the courses: `node scripts/seed-demo-user.js`. Safe to re-run. You only need it the first time: the accounts, rounds and scores are saved (see below).
-4. Open **http://127.0.0.1:5000** and either sign in with the demo account `demo@caddie.app` / `birdie18` or tap "Create account" to make your own. The demo account is demo-only, synthetic data, and exists only on the emulators after the seed step above; it is not on the live site, and its login is deliberately not on the sign-in page.
+3. In a second terminal, from the repo root, add the courses: `node scripts/seed-courses.js`. It adds Drumlins (the real course, the same list the live site uses) and eight made-up placeholder courses, and nothing else: no account and no clubs. Safe to re-run. You only need it the first time: the courses, accounts, rounds and scores are saved (see below).
+4. Open **http://127.0.0.1:5000** and tap "Create account" with any made-up email and a password of at least 6 characters. These accounts exist only on your machine's emulators. Then add three or four clubs on the club setup screen (for example a Driver, a 7 Iron and a Pitching Wedge, with the yardage you carry each) to get a first club recommendation, and pick Drumlins or a placeholder course to start a round.
 5. Stop the emulators with `Ctrl+C` once in the first terminal, and wait for the prompt to come back (a few seconds; press it only once). This saves everything to the `emulator-data/` folder, and `npm run emulators` loads it at the next start, so your account and rounds are still there. On Windows the Firestore emulator's Java process used to stay behind and block the next start; `npm run emulators` now stops that leftover after Firebase exits, and says so ("Cleanup: stopped the leftover Firestore emulator").
 
 If a port is already in use when you start, `npm run emulators` does not start. It lists each port with the process ID holding it. For a Firestore emulator left behind by an earlier crash it prints the command to stop it (`taskkill /pid <pid> /T /F`); run that yourself and start again. It never stops anything for you, and it leaves any other program on a port alone.
 
-**Saved data.** The data lives in `emulator-data/` (ignored by git, local to your machine). It is written only when the emulators stop cleanly with `Ctrl+C`. If you close the window or kill the process, that run is not saved. To save while they are running, use `npm run emulators:save` in another terminal. To start again from nothing, stop the emulators, delete the `emulator-data/` folder and run the seed again. `firebase emulators:start` on its own still starts empty and saves nothing. The folder holds the emulator's sign-in accounts with their passwords in plain text (made-up, demo-only accounts). Don't share the folder, and don't force-add it to git (`git add -f`); the live site never uses it.
+**Saved data.** The data lives in `emulator-data/` (ignored by git, local to your machine). It is written only when the emulators stop cleanly with `Ctrl+C`. If you close the window or kill the process, that run is not saved. To save while they are running, use `npm run emulators:save` in another terminal. To start again from nothing, stop the emulators, delete the `emulator-data/` folder and run `node scripts/seed-courses.js` again. `firebase emulators:start` on its own still starts empty and saves nothing. The folder holds the emulator's sign-in accounts with their passwords in plain text (made-up accounts). Don't share the folder, and don't force-add it to git (`git add -f`); the live site never uses it.
 
 If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.
 
@@ -114,7 +114,8 @@ golf-decision-system/
 ├── firebase.json             emulator and Hosting config (Hosting serves src/)
 ├── firestore.rules           deny by default; a user reaches only their own data
 ├── scripts/
-│   ├── seed-demo-user.js     demo account, sample bag and courses in the emulators
+│   ├── seed-courses.js       the course list in the emulators (no account, no clubs)
+│   ├── local-courses.json    eight placeholder courses, local only, never published
 │   ├── smoke.js              end-to-end check against the emulators
 │   ├── upsert-courses.js     add or update courses in Firestore from courses-data.json (dry run by default)
 │   ├── courses-lib.js        the script's checks and comparison (pure, tested)

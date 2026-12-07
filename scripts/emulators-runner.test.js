@@ -112,7 +112,7 @@ test('the new runner and its end-to-end check are in package.json', () => {
 });
 
 test('the seed script tells you to start the emulators with npm run emulators, so the wrapper and the save on exit are used', () => {
-  const seed = read('seed-demo-user.js');
+  const seed = read('seed-courses.js');
   assert.match(seed, /Start them first: npm run emulators/);
   assert.doesNotMatch(seed, /Start them first: firebase emulators:start/);
 });

@@ -358,6 +358,8 @@ Accounts, bag, rounds and scores are saved when the emulators stop and loaded wh
 
 **Not changed.** The #44 story's AC3 mentions "one demo user, one bag"; it stays as history.
 
+**Note removed (AC9).** The low-priority note about the demo login failing once after the #44 restart is gone: the demo user was removed in #55, so there is nothing left to reproduce. The failure was never explained; in the #52 test it failed only because the seed had not run.
+
 **Evidence.** The demo login failed once after the #44 restart for an unexplained reason, and once in the #52 test because the seed hadn't run; a permanent demo account is a password in the repo with no use on the live site.
 
 ---
@@ -368,11 +370,9 @@ Not to be worked on now. After one `Ctrl+C` in `npm run emulators` (2026-12-06, 
 
 ---
 
-### Low priority note · Demo login failed after a restart, not reproduced
+### Low priority bug · US02 club setup: tapping the next club right after Save loses it
 
-Not to be worked on now. After the #44 `Ctrl+C` test on 2026-12-06, `demo@caddie.app` / `birdie18` didn't sign in after a restart, even though `emulator-data/auth_export/accounts.json` contained the account with that password. It may have been a typo. If it can be reproduced, find out why.
-
-Context from my own #44 checks the same day: with the saved folder loaded, the seed reported the demo account already existed, and after an empty start the seed created it again; sign-in itself was not tried in either run, so this neither confirms nor rules out the failure.
+Not to be worked on now. On the club setup page, if a golfer taps Save and then taps another club before the page has finished saving, the second club is not saved and the page throws `TypeError: Cannot read properties of null (reading 'indexOf')` (Firestore `doc`, called from `saveClub` in `assets/profile.js` with no club name). Cause, from reading `club-setup.html`: the Save handler runs `await saveClub(...)`, then `await refresh()`, then `closeEditor()`, which clears the selected club; a club tapped during that window is selected and then cleared before its own Save. Found on 2026-12-06 while checking #55 in a headless browser at 375 px: the first run lost the third club, a deliberate probe (tap the next club immediately after Save) lost another and threw the same error, and waiting for the editor to close before the next tap saved all three. A golfer entering clubs quickly on a phone could hit it. Possible fix, for later: disable Save while a save runs, and have `saveClub` refuse a missing club. Needs an acceptance criterion and a test before any code. Label: `US02`.
 
 ---
 

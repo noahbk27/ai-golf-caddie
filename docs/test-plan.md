@@ -8,9 +8,9 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 138 tests, 138 pass (2026-12-06, with #44) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 147 tests, 147 pass (2026-12-06, with #55) |
 | Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 15 tests, 15 pass (2026-12-05, with #50) |
-| Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 40 tests, 40 pass (2026-12-06): 17 for the course script, 11 for the rules runner, 12 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
+| Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 45 tests, 45 pass (2026-12-06): 22 for the course script and course lists (5 new in #55), 11 for the rules runner, 12 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
 | The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05); re-run after the #52 refactor, 11 pass (2026-12-06) |
 | `npm run emulators` leaves nothing running (Windows) | `npm run test:emulators:cleanup` from the repo root, a few minutes | 14 checks, 14 pass (2026-12-06). Does not cover the save on `Ctrl+C` (AC1's stop and AC2): that was the owner's `Ctrl+C` test, passed 2026-12-06 (see the #52 section) |
 | Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 98.02% of branches (2026-12-05) |
@@ -239,6 +239,30 @@ Tests are in `scripts/rules-runner.test.js` (the runner's helpers and promises, 
 | US06 | The backlog has no negative AC for putting | Not applicable |
 | US08 | Negative, blank and non-numeric score | `scores.test.js` |
 | US08b | No finished rounds; a round in progress left out; another golfer's rounds; a negative or blank edit; Cancel on delete; another golfer's round edited or deleted | `us08b.test.js`, and the two US08b rules tests in `scripts/rules.test.js` |
+
+### DEV · Seed courses only (#55, added 2026-12-06)
+
+The seed script no longer creates the demo account or its bag. `scripts/seed-courses.js` replaces `scripts/seed-demo-user.js`: it reads `scripts/courses-data.json` (Drumlins, the live list) and the new local-only `scripts/local-courses.json` (eight placeholder courses, an object with a note, so `upsert-courses.js` refuses it) and writes courses and nothing else. Tags: P = source-text or file check, U = unit, B = real emulators and a browser at 375 px on this machine.
+
+| AC | What it says | Test | Tag |
+| --- | --- | --- | --- |
+| 1 | The demo seed is gone; the new one creates no account, user or club | `#55 AC1: the demo seed is gone ... and it writes no account, user or club` (code only, comments stripped; every Firestore path starts with `courses/`). Run on fresh emulators: 0 Auth accounts and 0 user documents after the seed | P, B |
+| 2 | Fresh emulators: Drumlins plus the placeholders, 9 courses, 0 accounts | `#55 AC2: the seed loads the live file and the local file ...`; `a course becomes Firestore REST fields ...`. Run: "Seeded 9 courses (1 real from courses-data.json, 8 local placeholders from local-courses.json)"; the ids were the eight placeholders and `drumlins`, Drumlins with 18 yardages and pars, a placeholder with none | P, U, B |
+| 3 | Seeding again changes nothing; accounts, clubs and rounds untouched (negative) | `#55 AC3: the seed writes only when courses/ is empty ...`. Run: a second seed printed "Courses already seeded; left as is"; after the browser check had made two accounts with clubs and rounds, a third seed left the Auth accounts, club and round counts and the 9 courses identical (compared before and after) | P, B |
+| 4 | One Drumlins definition, checked against the scorecard | `#24 AC1/AC3`, `#26 AC1`, `#27 AC4` in `drumlins.test.js` now read `courses-data.json`; `#55 AC4: the seed has no copy of the Drumlins data`. The existing `the Drumlins entry matches the app's own Drumlins table` in `courses.test.js` already checked the live file's name, slope, pars and yards, so that was not new | U, P |
+| 5 | The live file is still Drumlins only; the local file is placeholders and not the default (negative) | `#55 AC5 (negative): the live upsert still defaults to the live file and never names the local file`; `the local file is placeholder data in an object ...`; `the live upsert refuses the local file, because it is not a list`; `an id in both the live and the local list is reported`; `#11 AC4` (Drumlins only) | P, U |
+| 6 | No demo login in scripts, README, CLAUDE.md or served files (negative) | `#55 AC6`: every file under `scripts/` and `src/` that is not a test, plus README.md and CLAUDE.md, has no `birdie18` or `demo@caddie.app`; the #11 test does the same for the served files. Browser: the sign-in page's HTML has neither | P, B |
+| 7 | The README says to create an account and add three or four clubs | `#55 AC7`. Browser, 375 px, as the README says: Create account with a fresh email, an empty bag with "No clubs added yet", Driver 250, 7 Iron 150 and Pitching Wedge 100 added, then 150 yards from the fairway recommended the 7 Iron; no horizontal scroll on the sign-in, club setup, recommendation, start-round and dashboard pages | P, B |
+| 8 | With the emulators down the seed says `npm run emulators` and can only reach the emulators (negative) | `#55 AC8`; `the seed script tells you to start the emulators with npm run emulators ...`; `#11 AC2: the seed can only reach the emulators ...` | P |
+| 9 | The demo-login note is gone from the backlog, with a line saying why | `#55 AC9` | P |
+
+**Results (2026-12-06).** 147 logic tests, 45 script tests and 15 rules tests pass. The course list was checked in the browser too: searching "drumlins" and "pine" found Drumlins Country Club (18 holes, par 70) and Pine Hollow Golf Club (18 holes, par 72), a round on Drumlins was started and a hole scored.
+
+**Break tests.** 20 of 20 caught from a baseline of 0 red (the first pass had a baseline of 2 because the scratch copy lacked `.firebaserc` and `firestore.rules`; that was fixed and the pass re-run): the seed writing a user document, creating an account, no longer reading the local file, writing when courses exist, keeping its own Drumlins copy, pointing at `firebase emulators:start`, or reaching the live project; the upsert reading the local file; the live file gaining a placeholder or a par typo; the local file losing its note, becoming a list or reusing the `drumlins` id; `toRestFields` forgetting lists; the README or CLAUDE.md naming the demo login again, dropping the clubs instruction or naming the old script; the backlog note coming back or losing its removal line.
+
+**Found while checking, not part of #55:** on the club setup page, tapping the next club right after Save, before the page has finished saving, runs `saveClub` with no club selected (`Cannot read properties of null (reading 'indexOf')` from Firestore `doc`), and that club is not saved. Reproduced on purpose: the first browser run lost the third club and the probe lost one more; waiting for the editor to close before the next tap made all three clubs save. Not fixed; logged in the backlog.
+
+**Not tested:** a real phone; the live site (this change touches no live data: `courses-data.json` is unchanged); `emulator-data` folders saved before this change still hold a demo account if one was ever seeded, which is harmless and not removed.
 
 ### DEV · Emulator data survives a restart (#44)
 

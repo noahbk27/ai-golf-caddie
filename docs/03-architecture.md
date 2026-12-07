@@ -97,7 +97,7 @@ Matches PRD §7, with the single-distance change from `decisions/club-distance-s
 | Profile | handicap (signed number, one decimal, negative = plus handicap) | Firestore `users/{uid}` |
 | Club | name, distance (single whole-yard carry) | Firestore `users/{uid}/clubs/{name}` |
 | Round | courseId, startHole, startedAt, endedAt (null while in progress). The current hole is derived: startHole plus holes scored, never past the last hole | Firestore `users/{uid}/rounds/{roundId}` |
-| Course | id, name, holes, par, slope | Firestore `courses/{courseId}` (8 placeholder courses, seeded into the emulator) |
+| Course | id, name, holes, par, slope | Firestore `courses/{courseId}` (Drumlins from `scripts/courses-data.json`, which is also the live list, plus eight placeholder courses from the local-only `scripts/local-courses.json`; seeded into the emulator by `scripts/seed-courses.js`) |
 | Score | hole (the document ID, so re-entering replaces), strokes | Firestore `users/{uid}/rounds/{roundId}/scores/{hole}` |
 | Recommendation | computed, never stored | n/a |
 | Putting guidance | computed from a per-hole slope seed, never stored | n/a |
@@ -179,7 +179,7 @@ All three use placeholder values (lie factors, green geometry, slope seed). Outp
 
 - **Prototype is not the target.** Only the logic and the rules carry over, not the HTML. Mitigation: keep logic in small pure functions so porting is translation, not redesign.
 - **Time.** CP-M4 is Nov 22 and the live URL is due Dec 11. A port competes with finishing US08 and testing. Mitigation: the Nov 1 tripwire in §7.
-- **Mock auth stores plain passwords.** Fine for a demo account, must not ship. Mitigation: Firebase Authentication replaces it before any live URL.
+- **Mock auth stored plain passwords.** Resolved: Firebase Authentication replaced it (#8) and the live site uses it (#11). What remains: the emulators keep their made-up accounts, with plain-text passwords, in `emulator-data/`, which is git-ignored and never deployed (#44). The demo account was removed in #55, so no login is written into the repo.
 - **Offline is not free.** Sign-in needs a network the first time, and a new device has no cached clubs until it has been online once. Firestore web persistence has to be switched on. Mitigation: test US04 and US08 with the network off before CP-M4.
 - **Setup time.** The Flutter SDK and Firebase CLI may break the PRD's ten-minute "runs from the repo" target. Mitigation: the README lists exact versions and commands, and I time a clean setup.
 - **Android toolchain not installed.** Only web builds work today. Without a phone target, Flutter's main advantage over plain web shrinks.
@@ -225,3 +225,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-11-02 | v0.8: club selection follows the golfer's own rules. §5 now describes five lies (tee, fairway, rough, deep rough, sand), the rough factor moves from 1.1 to 0.92, the longer club with a lighter swing wins between two clubs, and the result carries a swing percent. §4 step 2 lists the five lies. The code is not changed yet | `decisions/club-selection-own-rules.md`, US04b in the backlog |
 | 2026-11-12 | v0.9: short game follows the golfer's own rules. §5 now describes four lies (fringe, fairway, rough, sand), four shots (putt, bump & run, chip, pitch) with a club and swing strength, a first-match precedence, rough that adds distance (1.15), slope adjustments, and a movable pin. The code is not changed yet | `decisions/short-game-own-rules.md`, US05 in the backlog |
 | 2026-11-12 | v0.10: short game built. `shortgame.js` now has `readSituation()` (reads the schematic map: distance, lie, slope, green between ball and pin, obstacle) and a pure `shortGameApproach(clubs, situation)` that returns a shot, club, strength and reason; the page gains a Move Pin button and a putt ball line. Placeholders added while building: plenty of green is 12 yards or more, a line under 0.5% is flat, strength has a 5% floor | `decisions/short-game-own-rules.md`, GitHub issue #29 |
+| 2026-12-06 | v0.11 (change log and two lines only): the course row of §3 now says where the courses come from (Drumlins from `scripts/courses-data.json`, shared with the live site, plus eight placeholders in the local-only `scripts/local-courses.json`, seeded into the emulator by `scripts/seed-courses.js`), and the mock-auth risk in §8 is marked resolved (Firebase Authentication since #8 and #11; the demo account is removed). The rest of the body is not revised | GitHub issue #55 |

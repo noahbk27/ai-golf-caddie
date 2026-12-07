@@ -1,0 +1,13 @@
+{
+  "note": "LOCAL ONLY, PLACEHOLDER DATA. These eight courses are made up (names, pars and slopes) so the local app has a course list to pick from. They are seeded into the emulators by scripts/seed-courses.js and are never published: the live course list is scripts/courses-data.json (Drumlins only). This file is an object, not a list, so scripts/upsert-courses.js refuses it if it is ever pointed at it.",
+  "courses": [
+    { "id": "pine-hollow", "name": "Pine Hollow Golf Club", "holes": 18, "par": 72, "slope": 128 },
+    { "id": "creekside-muni", "name": "Creekside Municipal Golf Course", "holes": 18, "par": 71, "slope": 119 },
+    { "id": "red-oak", "name": "Red Oak Country Club", "holes": 18, "par": 72, "slope": 133 },
+    { "id": "lakeview-links", "name": "Lakeview Golf Links", "holes": 18, "par": 70, "slope": 124 },
+    { "id": "stonebridge", "name": "Stonebridge Golf Club", "holes": 9, "par": 35, "slope": 115 },
+    { "id": "harbor-ridge", "name": "Harbor Ridge Golf Course", "holes": 18, "par": 72, "slope": 131 },
+    { "id": "meadowbrook", "name": "Meadowbrook Golf Club", "holes": 9, "par": 36, "slope": 118 },
+    { "id": "cedar-valley", "name": "Cedar Valley Golf Course", "holes": 18, "par": 71, "slope": 127 }
+  ]
+}
