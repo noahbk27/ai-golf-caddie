@@ -34,17 +34,36 @@
 
 ---
 
-### US01c · Golfer resets a forgotten password
+### US01c · Golfer resets a forgotten password (#61)
 
-**Story.** As a golfer, I want to reset my password by email so that I am not locked out of my saved rounds.
+**Story.** As a golfer, I want to reset my password by email so that I am not locked out of my saved rounds. Version v1.1.0. Priority: next, since the live site has real accounts and no way back in.
 
 **Acceptance criteria**
 
 1. Given I tap "Forgot password" and enter my account email, when I submit, then I am sent a reset link and see "Check your email".
 2. Given I enter an email with no account, when I submit, then I see the same "Check your email", so nobody can find out who has an account. (negative)
 3. Given I enter something that is not an email, when I submit, then I see "Enter a valid email". (negative)
+4. Given I leave the email blank, when I submit, then nothing is sent and I see "Enter a valid email". (negative)
+5. Given the email cannot be sent, when I submit, then the form stays open with my email still in it and I see "Couldn't send the email. Check your connection and try again." if there is no signal (a network failure), or "Something went wrong. Please try again in a moment." for any other error (for example too many requests). (negative)
+6. Given I tap Submit twice quickly, then one email is sent and the button is disabled while it runs, as on sign-up (#45). (negative)
+7. Given I am on the reset screen, when I tap "Back to sign in", then I am on the sign-in page. At 375 px the screen has no horizontal scrolling.
+8. Given the change, when I sign in or create an account as before, then both work unchanged, and no password or email is stored by the app or written to the console. (negative)
 
-**Evidence.** Product owner, 2026-12-05: a live app has real people who will forget passwords. Not started and not in the MVP slice; added when #11 made accounts real.
+**Approach (not part of the criteria).** It uses Firebase Authentication's `sendPasswordResetEmail` through a new `requestPasswordReset(email)` in `auth.js`; pages never touch the SDK. It resolves `{ok: true}` or `{ok: false, reason}` where the reason is `network` (`auth/network-request-failed`) or `unavailable` (anything else), and a pure `resetMessage(reason)` in `auth-logic.js` turns it into the message, as `signUpMessage` does. A pure `validateReset(email)` checks the email with the sign-up rule. The error `auth/user-not-found` is treated as success, because the Auth emulator reports it even though the live project, with enumeration protection on, does not; this is what makes AC2 hold on both. A "Forgot password?" link on the sign-in page opens a reset mode of the same page. The reset email is Firebase's own (default template, Firebase-hosted page for choosing the new password); no custom page is built.
+
+**Tests.** Unit tests for `validateReset` and `resetMessage` (AC3 to AC5) and source tests for AC2, AC6 and AC8. A committed browser check in the style of `npm run test:clubs` (`npm run test:reset`): real emulators, the page at 375 px, AC1 to AC7. The emulator sends no email, so the check reads the reset link from the Auth emulator's oobCodes endpoint, uses it to set a new password and signs in with it. Red first on the current code, then green.
+
+**Decisions (owner, 2026-12-06).** A blank email shows "Enter a valid email". AC5 splits network failure from every other error, with the two messages above. The live test uses the owner's own address and the owner reports what arrived and checks that the Firebase "Password reset" email template is on its default. Out of scope, logged below as low-priority notes: a custom reset page, a change-password screen for signed-in golfers, a rate-limit message of its own.
+
+**Definition of done**
+
+- The check was run red against today's code first and green after, and both outputs are in the test plan.
+- Unit tests for the new pure checks pass, along with the logic, script and rules tests, and the break tests are recorded.
+- Checked by hand in a browser at 375 px.
+- Test plan, changelog and todo updated; `npm run test:reset` is in the README.
+- Hosting redeployed, and one real reset done end to end on the live site with the owner's address (owner reports what arrived).
+
+**Evidence.** Product owner, 2026-12-05: a live app has real people who will forget passwords. Added when #11 made accounts real.
 
 ---
 
@@ -367,6 +386,24 @@ Accounts, bag, rounds and scores are saved when the emulators stop and loaded wh
 ### Low priority note · The prompt comes back before the shutdown has finished
 
 Not to be worked on now. After one `Ctrl+C` in `npm run emulators` (2026-12-06, #52 test), the PowerShell prompt reappeared in the middle of the shutdown output, before the export finished and before the "Cleanup:" line, so the terminal looks ready while Firebase is still saving. Starting another command then could race the save and the cleanup. Unverified guess: the batch-file layers (`npm.cmd`, `firebase.cmd`) exit on `Ctrl+C` and return the prompt while the node wrapper keeps running. Not fixed in #52 or #54.
+
+---
+
+### Low priority note · A custom password-reset page (found in US01c)
+
+Not to be worked on now. The reset email opens Firebase's own page for choosing the new password, in Firebase's styling, not the app's. Build a page in the app only if golfers find the Firebase one confusing.
+
+---
+
+### Low priority note · A change-password screen for signed-in golfers (found in US01c)
+
+Not to be worked on now. US01c covers only a forgotten password. A golfer who is signed in and wants a new password has no screen for it; they would have to sign out and use "Forgot password".
+
+---
+
+### Low priority note · A message of its own for "too many requests" on password reset (found in US01c)
+
+Not to be worked on now. US01c shows "Something went wrong. Please try again in a moment." for every error except no signal, including Firebase's too-many-requests refusal. Give that case its own wording only if golfers hit it.
 
 ---
 

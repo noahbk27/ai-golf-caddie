@@ -15,6 +15,9 @@
     .mode-toggle:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
     .mode-toggle:disabled { opacity: 0.5; cursor: default; }
     button[type="submit"]:disabled { opacity: 0.6; cursor: wait; }
+    /* US01c: the reset screen hides parts of the form; make sure "hidden" wins over their own display. */
+    [hidden] { display: none !important; }
+    .reset-status { margin: 0 0 12px; color: var(--turf-600); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -54,11 +57,20 @@
       </div>
 
       <p class="error-message" id="error-message" role="alert"></p>
+      <p class="reset-status" id="reset-status" role="status" hidden></p>
 
       <button type="submit" id="submit-button">Sign in</button>
     </form>
 
-    <p class="mode-switch">
+    <p class="mode-switch" id="forgot-switch">
+      <button type="button" class="mode-toggle" id="forgot-link">Forgot password?</button>
+    </p>
+
+    <p class="mode-switch" id="reset-switch" hidden>
+      <button type="button" class="mode-toggle" id="reset-back">Back to sign in</button>
+    </p>
+
+    <p class="mode-switch" id="mode-switch">
       <span id="mode-prompt">New here?</span>
       <button type="button" class="mode-toggle" id="mode-toggle">Create account</button>
     </p>
@@ -66,7 +78,7 @@
 
   <script src="assets/auth-logic.js"></script>
   <script type="module">
-    import { getSession, signIn, signUp } from './assets/auth.js';
+    import { getSession, signIn, signUp, requestPasswordReset } from './assets/auth.js';
     const form = document.getElementById('signin-form');
     const emailField = document.getElementById('email-field');
     const passwordField = document.getElementById('password-field');
@@ -79,9 +91,16 @@
     const submitButton = document.getElementById('submit-button');
     const modeToggle = document.getElementById('mode-toggle');
     const modePrompt = document.getElementById('mode-prompt');
+    const resetStatus = document.getElementById('reset-status');
+    const forgotLink = document.getElementById('forgot-link');
+    const forgotSwitch = document.getElementById('forgot-switch');
+    const resetSwitch = document.getElementById('reset-switch');
+    const resetBack = document.getElementById('reset-back');
+    const modeSwitch = document.getElementById('mode-switch');
 
     let creating = false; // false: Sign in, true: Create account (US01b)
     let busy = false;     // true while a request is running
+    let resetting = false; // true: the Forgot password screen (US01c)
 
     // If already signed in, there's nothing to do here.
     if (await getSession()) {
@@ -107,6 +126,8 @@
       errorMessage.classList.remove('visible');
       emailField.classList.remove('has-error');
       passwordField.classList.remove('has-error');
+      resetStatus.textContent = '';
+      resetStatus.hidden = true;
     }
 
     // Busy: the button is disabled and a second submit (a double tap, or Enter
@@ -115,11 +136,18 @@
       busy = value;
       submitButton.disabled = value;
       modeToggle.disabled = value;
+      forgotLink.disabled = value;
+      resetBack.disabled = value;
     }
 
     function setMode(createMode) {
       creating = createMode;
       clearError(); // an old error must not follow the golfer into the other mode
+      resetting = false;
+      passwordField.hidden = false;
+      modeSwitch.hidden = false;
+      resetSwitch.hidden = true;
+      forgotSwitch.hidden = creating; // Forgot password belongs to Sign in only
       pageTitle.textContent = creating ? 'Create account' : 'Sign in';
       lede.textContent = creating
         ? 'Make an account so your clubs, distances, and rounds are saved to you.'
@@ -133,6 +161,24 @@
 
     modeToggle.addEventListener('click', () => setMode(!creating));
 
+    // US01c: the reset screen reuses the form: no password field, one button, a way back.
+    function showReset() {
+      creating = false;
+      resetting = true;
+      clearError();
+      pageTitle.textContent = 'Reset password';
+      lede.textContent = "Enter your account email and we'll send you a link to choose a new password.";
+      submitButton.textContent = 'Send reset link';
+      passwordField.hidden = true;
+      modeSwitch.hidden = true;
+      forgotSwitch.hidden = true;
+      resetSwitch.hidden = false;
+      document.title = 'Reset password — Caddie';
+    }
+
+    forgotLink.addEventListener('click', showReset);
+    resetBack.addEventListener('click', () => setMode(false));
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (busy) return;
@@ -141,6 +187,24 @@
       const email = emailInput.value.trim(); // a phone may add a space after autocomplete
       const password = passwordInput.value;
       emailInput.value = email;
+
+      if (resetting) {
+        const problem = validateReset(email);
+        if (problem) {
+          showError(problem);
+          return;
+        }
+        setBusy(true);
+        const result = await requestPasswordReset(email);
+        setBusy(false); // the form stays open, with the email in it, whatever happened
+        if (result.ok) {
+          resetStatus.textContent = RESET_MESSAGES.sent;
+          resetStatus.hidden = false;
+        } else {
+          showError(resetMessage(result.reason));
+        }
+        return;
+      }
 
       if (creating) {
         const problem = validateSignUp(email, password);
