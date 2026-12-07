@@ -101,8 +101,27 @@
     // The golfer's profile as last read from Firestore; refresh() after every write.
     let current = { handicap: null, clubs: [] };
 
+    // Clubs whose save is running. Save is disabled only while the club on screen is in this set (#57).
+    const saving = new Set();
+    const saveButton = document.getElementById('save-distance');
+
+    function updateSaveButton() {
+      saveButton.disabled = activeClub !== null && saving.has(activeClub);
+    }
+
+    // Every write bumps the counter, so a read that started before the latest write never replaces the screen.
+    let readSeq = 0;
     async function refresh() {
-      current = await getProfile(uid);
+      const mine = ++readSeq;
+      const fresh = await getProfile(uid);
+      if (mine === readSeq) current = fresh;
+      return mine === readSeq;
+    }
+
+    // After a write the screen already shows the new value; this re-reads to confirm. It never waits on the
+    // signal and never shows an error: offline, the read can fail and the screen stays as it is.
+    function refreshQuietly() {
+      refresh().then((used) => { if (used) render(); }).catch(() => {});
     }
 
     function render() {
@@ -149,10 +168,15 @@
         remove.className = 'remove-link';
         remove.textContent = 'Remove';
         remove.addEventListener('click', async () => {
-          await removeClub(uid, club.name);
-          await refresh();
-          if (activeClub === club.name) closeEditor();
-          render();
+          readSeq++;
+          current = { ...current, clubs: withoutClub(current.clubs, club.name) };
+          if (shouldCloseEditor(activeClub, club.name)) closeEditor(); else render();
+          try {
+            await removeClub(uid, club.name);
+          } catch (err) {
+            console.error(err);
+          }
+          refreshQuietly();
         });
 
         li.appendChild(main);
@@ -168,6 +192,7 @@
       distanceInput.value = existing ? existing.distance : '';
       clearEditorError();
       editor.hidden = false;
+      updateSaveButton();
       render();
       distanceInput.focus();
       editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -177,6 +202,7 @@
       activeClub = null;
       editor.hidden = true;
       clearEditorError();
+      updateSaveButton();
       render();
     }
 
@@ -192,25 +218,56 @@
       distanceField.classList.remove('has-error');
     }
 
-    document.getElementById('save-distance').addEventListener('click', async () => {
+    saveButton.addEventListener('click', async () => {
       clearEditorError();
+      // Use the club and yardage on screen now; the golfer may tap another club while this saves.
+      const club = activeClub;
+      const named = checkClubName(club);
+      if (!named.ok) {
+        showEditorError(named.message);
+        return;
+      }
       const result = validateClubDistance(distanceInput.value);
       if (!result.ok) {
         showEditorError(result.message);
         return;
       }
-      await saveClub(uid, activeClub, result.yards);
-      await refresh();
-      closeEditor();
+      if (saving.has(club)) return;
+      saving.add(club);
+      updateSaveButton();
+      readSeq++;
+      current = { ...current, clubs: withClub(current.clubs, club, result.yards) };
+      render();
+      let failed = null;
+      try {
+        await saveClub(uid, club, result.yards);
+      } catch (err) {
+        failed = err;
+        console.error(err);
+      }
+      saving.delete(club);
+      if (failed) {
+        if (activeClub === club) showEditorError('Could not save. Try again.');
+      } else if (shouldCloseEditor(activeClub, club)) {
+        closeEditor();
+      }
+      updateSaveButton();
+      refreshQuietly();
     });
 
     document.getElementById('cancel-distance').addEventListener('click', closeEditor);
 
     handicapInput.addEventListener('change', async () => {
       const value = parseHandicap(handicapInput.value);
-      await saveHandicap(uid, value);
-      await refresh();
+      readSeq++;
+      current = { ...current, handicap: value };
       handicapInput.value = formatHandicap(value);
+      try {
+        await saveHandicap(uid, value);
+      } catch (err) {
+        console.error(err);
+      }
+      refreshQuietly();
     });
 
     await refresh();

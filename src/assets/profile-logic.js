@@ -86,8 +86,39 @@ function sortClubsByDistance(clubs) {
   ));
 }
 
+/**
+ * A club name must be a non-blank string. Returns { ok: true } or
+ * { ok: false, message } (#57 AC7: a missing name used to reach the
+ * database call, or throw a TypeError on the page).
+ */
+function checkClubName(name) {
+  if (typeof name !== 'string' || !name.trim()) {
+    return { ok: false, message: 'Pick a club before saving' };
+  }
+  return { ok: true };
+}
+
+/** The editor closes after a save only if it is still showing the club that was saved (#57 AC2). */
+function shouldCloseEditor(activeClub, savedClub) {
+  return activeClub !== null && activeClub === savedClub;
+}
+
+/** A new club list with `name` set to `distance` (added or replaced). The input is left alone. */
+function withClub(clubs, name, distance) {
+  return clubs.filter((c) => c.name !== name).concat([{ name, distance }]);
+}
+
+/** A new club list without `name`. The input is left alone. */
+function withoutClub(clubs, name) {
+  return clubs.filter((c) => c.name !== name);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
+    checkClubName,
+    shouldCloseEditor,
+    withClub,
+    withoutClub,
     CLUB_CATALOG,
     parseHandicap,
     formatHandicap,

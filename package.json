@@ -8,7 +8,8 @@
     "test:scripts": "node --test scripts/courses.test.js scripts/rules-runner.test.js scripts/emulators-runner.test.js",
     "test:rules": "node scripts/run-rules-tests.js",
     "test:rules:cleanup": "node scripts/check-rules-cleanup.js",
-    "test:emulators:cleanup": "node scripts/check-emulators-cleanup.js"
+    "test:emulators:cleanup": "node scripts/check-emulators-cleanup.js",
+    "test:clubs": "node scripts/check-club-setup.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",

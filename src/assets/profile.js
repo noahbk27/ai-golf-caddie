@@ -16,7 +16,7 @@ import {
   deleteDoc,
   collection,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import { db } from './db.js';
+import { db, writeWithoutBlocking } from './db.js';
 
 /** Resolves { handicap, clubs: [{ name, distance }] }; handicap is null if never set. */
 export async function getProfile(uid) {
@@ -31,16 +31,26 @@ export async function getProfile(uid) {
   return { handicap, clubs };
 }
 
+// Writes go through writeWithoutBlocking, the helper rounds and scores use: the
+// local copy is written at once and a save never waits on a missing signal (#57).
+
+function requireClubName(name) {
+  const check = checkClubName(name); // profile-logic.js, loaded as a plain script
+  if (!check.ok) throw new Error(check.message);
+}
+
 /** `handicap` is a validated number (or null to clear it). */
 export async function saveHandicap(uid, handicap) {
-  await setDoc(doc(db, 'users', uid), { handicap }, { merge: true });
+  await writeWithoutBlocking(setDoc(doc(db, 'users', uid), { handicap }, { merge: true }));
 }
 
 /** `yards` is a validated whole number from validateClubDistance. Upserts. */
 export async function saveClub(uid, name, yards) {
-  await setDoc(doc(db, 'users', uid, 'clubs', name), { distance: yards });
+  requireClubName(name);
+  await writeWithoutBlocking(setDoc(doc(db, 'users', uid, 'clubs', name), { distance: yards }));
 }
 
 export async function removeClub(uid, name) {
-  await deleteDoc(doc(db, 'users', uid, 'clubs', name));
+  requireClubName(name);
+  await writeWithoutBlocking(deleteDoc(doc(db, 'users', uid, 'clubs', name)));
 }
