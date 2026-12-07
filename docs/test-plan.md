@@ -8,7 +8,8 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 147 tests, 147 pass (2026-12-06, with #55) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 154 tests, 154 pass (2026-12-06, with #57) |
+| Club setup in a real browser (`scripts/check-club-setup.js`, Windows, Chrome, Node 22+) | `npm run test:clubs` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 17 checks, 17 pass (2026-12-06, with #57); 8 of 17 on the old code |
 | Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 15 tests, 15 pass (2026-12-05, with #50) |
 | Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 45 tests, 45 pass (2026-12-06): 22 for the course script and course lists (5 new in #55), 11 for the rules runner, 12 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
 | The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05); re-run after the #52 refactor, 11 pass (2026-12-06) |
@@ -263,6 +264,40 @@ The seed script no longer creates the demo account or its bag. `scripts/seed-cou
 **Found while checking, not part of #55:** on the club setup page, tapping the next club right after Save, before the page has finished saving, runs `saveClub` with no club selected (`Cannot read properties of null (reading 'indexOf')` from Firestore `doc`), and that club is not saved. Reproduced on purpose: the first browser run lost the third club and the probe lost one more; waiting for the editor to close before the next tap made all three clubs save. Not fixed; logged in the backlog.
 
 **Not tested:** a real phone; the live site (this change touches no live data: `courses-data.json` is unchanged); `emulator-data` folders saved before this change still hold a demo account if one was ever seeded, which is harmless and not removed.
+
+### BUG · US02 Club setup: a club saved right after another is kept, and saves never wait on the signal (#57, added 2026-12-06)
+
+`saveClub`, `saveHandicap` and `removeClub` now write through `writeWithoutBlocking` (the helper rounds and scores use). The page saves the club and yardage that were on screen at the tap, closes the editor only if it still shows that club, disables Save only for the club being saved, and shows the new value at once (the re-read afterwards is quiet and never replaces a newer write). `saveClub` and `removeClub` refuse a blank name before any write (`checkClubName` in `profile-logic.js`).
+
+| AC | What it says | Test | Tag |
+| --- | --- | --- | --- |
+| 1 | Save A then tap B, enter, Save: both are kept | `npm run test:clubs` (AC1/AC2, AC1 then); `#57 AC1` unit and source tests | B, P |
+| 2 | B's editor stays open with its title and typed yardage after A finishes | `npm run test:clubs` (AC1/AC2); `#57 AC2` | B, P |
+| 3 | Three clubs back to back are all kept | `npm run test:clubs` (AC3, half a second of typing each) | B |
+| 4 | No console error in any online step (negative) | `npm run test:clubs` (AC4) | B |
+| 5 | Two quick taps on Save: saved once, Save disabled while it runs (negative) | `npm run test:clubs` (AC5); `#57 AC5` | B, P |
+| 6 | A blank, zero or non-numeric yardage shows the same message and saves nothing | `npm run test:clubs` (AC6); the existing `US02` validation tests | B, P |
+| 7 | A missing club name is refused with a clear message and writes nothing (negative) | `npm run test:clubs` (AC7, four bad names, server club count unchanged); `#57 AC7` | B, P |
+| 8 | The committed check fails on the old code and passes after | Red and green runs below | B |
+| 9 | The low-priority note is gone, replaced by the entry | `#57 AC9` | P |
+| 10 | No signal: a saved club is in the bag within a second, editor closed, Save usable; on the server after reconnect | `npm run test:clubs` (AC10, 433 ms; server 0.63 s after reconnect) | B |
+| 11 | No signal: the handicap shows "11.0" at once; on the server after reconnect | `npm run test:clubs` (AC11, 2 ms; server 0.02 s after reconnect) | B |
+| 12 | No signal: a removed club leaves the bag at once; removed on the server after reconnect | `npm run test:clubs` (AC12, 2 ms; server 0.04 s after reconnect) | B |
+| 13 | Each of the three writes only through `writeWithoutBlocking` (negative) | `#57 AC13` | P |
+
+**The browser check** is `scripts/check-club-setup.js` (`npm run test:clubs`, Windows, Chrome and Node 22 or newer). It starts plain emulators (never `emulator-data`), creates an account, drives the page at 375 px over the DevTools protocol, takes Chrome offline for AC10 to AC12, checks the server after reconnect and stops everything it started. Exit 0 pass, 1 fail, 2 not run. It refuses to start if an emulator port is busy.
+
+**Red on the old code (2026-12-06): 8 of 17 passed.** Failures: AC1/AC2 (editor already closed: `{"hidden":true,"title":"7 Iron","value":"150"}`), AC1 then (7 Iron never in the bag), AC3 (timed out waiting for all three), AC5 (Save not disabled after the first tap), AC7 (`Cannot read properties of null (reading 'indexOf')`; a blank-space name wrote a club, 4 to 5 on the server), AC4 (the same exception on the console), AC10, AC11 and AC12 (offline: nothing changed on screen within a second, 20 s in the probe).
+
+**Green after the fix: 17 of 17 passed**, then nothing left running. Logic tests 154 pass, script tests 45 pass, rules tests 15 pass.
+
+**What a rejected write does (measured 2026-12-06 through the same helper, so rounds, scores, clubs and handicap behave alike).**
+- The server rejects within the helper's 400 ms (online): the helper throws `permission-denied`. Before #57 no page caught it (an uncaught page error, no message). The club setup page now catches it, logs it, shows "Could not save. Try again." on a club save, and its quiet re-read puts the screen back to the server's version. Rounds and scores pages still do not catch it.
+- A write queued with no signal and rejected after reconnect (after the 400 ms wait): the helper has already returned and the late rejection is swallowed. Firestore removes its local copy about 2 seconds after reconnect; nothing is shown and nothing is logged. The golfer sees the club or score vanish. This cannot happen to a signed-in golfer writing their own data under the current rules, so it is a silent drop, not an error path.
+
+**Break tests.** The red run above is the break test of the fix (every online and offline criterion failed on the old code). Unit and source tests were not break-tested one by one.
+
+**Not tested:** a real phone; the live site; a rejected write on the club setup page in a browser (the code path is read, not run).
 
 ### DEV · Emulator data survives a restart (#44)
 

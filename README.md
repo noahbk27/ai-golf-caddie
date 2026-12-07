@@ -70,6 +70,7 @@ If the app shows old data after a restart, clear the site data for 127.0.0.1:500
 | --- | --- |
 | Logic tests (Node's built-in runner, no install) | `cd src/test && npm test` |
 | Firestore security rules | `npm run test:rules` from the repo root. It starts its own Firestore emulator, so it refuses to start (and stops nothing) while the emulators are running, and it cleans up after itself |
+| Club setup in a real browser, online and offline (Windows, needs Chrome and Node 22+) | `npm run test:clubs` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
 | That the rules test leaves nothing running (Windows, about two minutes) | `npm run test:rules:cleanup` from the repo root |
 | Course script: its checks and the promises it makes (no delete, courses only, no key printed) | `npm run test:scripts` from the repo root |
 | Smoke test: the emulators start and Hosting serves the sign-in page | `node scripts/smoke.js` from the repo root |
