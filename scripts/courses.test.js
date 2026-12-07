@@ -134,3 +134,46 @@ test('it stops rather than guess: a dry run is the default, the target must be n
   assert.match(SCRIPT, /--emulator only works with a demo- project/);
   assert.match(SCRIPT, /if \(credential\.projectId !== args\.project\) \{\s*fail\(`the key belongs to project/);
 });
+
+// ---- Course-only seed (issue #55): the local placeholder file and the REST conversion ----
+const { readLocalFile, seedList, toRestFields } = require('./courses-lib.js');
+const LOCAL = JSON.parse(fs.readFileSync(path.join(__dirname, 'local-courses.json'), 'utf8'));
+
+test('#55 AC5: the local file is placeholder data in an object, passes the checks, and shares no id with the live list', () => {
+  const r = readLocalFile(LOCAL);
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.courses.length, 8);
+  assert.match(LOCAL.note, /LOCAL ONLY, PLACEHOLDER DATA/);
+  assert.deepEqual(seedList(DATA, r.courses).problems, []);
+  assert.equal(seedList(DATA, r.courses).courses.length, 9);
+  assert.ok(r.courses.every((c) => c.holeYards === undefined && c.holePars === undefined), 'placeholders have no per-hole data');
+});
+
+test('#55 AC5 (negative): the live upsert refuses the local file, because it is not a list', () => {
+  assert.ok(validateFile(LOCAL).length > 0);
+  assert.match(validateFile(LOCAL)[0], /must be a list/);
+});
+
+test('#55: the local file reader refuses a list, a missing placeholder note, and a bad course', () => {
+  assert.ok(readLocalFile([GOOD]).problems.length > 0);
+  assert.ok(readLocalFile({ courses: [GOOD] }).problems.some((p) => /placeholder/.test(p)));
+  assert.ok(readLocalFile({ note: 'Placeholder data', courses: [{ ...GOOD, par: 3 }] }).problems.length > 0);
+  assert.ok(readLocalFile(null).problems.length > 0);
+});
+
+test('#55: an id in both the live and the local list is reported', () => {
+  const r = seedList([GOOD], [GOOD]);
+  assert.match(r.problems[0], /test-course.*both/);
+});
+
+test('#55 AC2: a course becomes Firestore REST fields: strings, whole numbers and lists of whole numbers, and nothing else', () => {
+  assert.deepEqual(toRestFields({ name: 'A', holes: 9, holeYards: [100, 200] }), {
+    name: { stringValue: 'A' },
+    holes: { integerValue: '9' },
+    holeYards: { arrayValue: { values: [{ integerValue: '100' }, { integerValue: '200' }] } },
+  });
+  assert.throws(() => toRestFields({ par: 3.5 }), /unsupported/);
+  assert.throws(() => toRestFields({ x: { a: 1 } }), /unsupported/);
+  // The id is never a field: toData drops it before the conversion.
+  assert.equal(toRestFields(toData(DATA[0])).id, undefined);
+});

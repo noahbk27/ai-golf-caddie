@@ -333,17 +333,46 @@ Accounts, bag, rounds and scores are saved when the emulators stop and loaded wh
 
 ---
 
+### DEV · Seed courses only: remove the demo user and bag, share one course list with live (#55)
+
+**Story.** As the developer, I want the seed script to create only courses, from the same course file the live site uses, so that there is no permanent demo login, and Drumlins is defined once and tested against the scorecard. Version v1.1.0. Do after #52 (merged).
+
+**Acceptance criteria**
+
+1. Given the repo, when I look for `scripts/seed-demo-user.js`, then it is gone and `scripts/seed-courses.js` exists; running it creates no Auth account, no user document and no clubs.
+2. Given fresh emulators, when I run `node scripts/seed-courses.js`, then it seeds Drumlins from `scripts/courses-data.json` and the placeholder courses from `scripts/local-courses.json` (9 in all), Auth has 0 accounts and no `users/` document exists.
+3. Given courses already exist, when I run the seed again, then nothing changes ("left as is") and saved accounts, clubs and rounds are untouched. (negative)
+4. Given `scripts/courses-data.json`, when the Drumlins tests run, then its Drumlins entry matches the scorecard in `src/assets/drumlins-holes.js` (par, slope, yardage and par per hole), and the seed script contains no copy of the Drumlins data.
+5. Given `scripts/courses-data.json` and `scripts/local-courses.json`, when I read them, then the live file still holds Drumlins only, the local file is labelled placeholders, and `upsert-courses.js` does not read the local file by default. (negative)
+6. Given the scripts, README, CLAUDE.md and every file Hosting serves, when I search them, then none contains `birdie18` or `demo@caddie.app`, and the #11 tests still pass. (negative)
+7. Given the README, when a new golfer follows it, then it says to tap "Create account" and add three or four clubs to get a first recommendation, and no longer says to sign in as a demo account.
+8. Given the emulators are not running, when I run the seed, then it says to start them with `npm run emulators` and, as before, can only reach the emulators (#11 AC2). (negative)
+9. Given `docs/Backlog.md`, when I read it, then the low-priority demo-login note is removed, with one line saying why.
+
+**Definition of done**
+
+- Tests pass, and the seed was run on fresh emulators for real: 9 courses, 0 accounts, then a re-run leaves it unchanged.
+- The app was opened at 375 px, an account created, clubs added and a recommendation shown.
+- README, CLAUDE.md, test plan, architecture doc and its change log updated, and the changelog row added.
+- Tests and docs that mentioned the old script point at the new script and data file; changelog history and the old research note are left as they are.
+
+**Not changed.** The #44 story's AC3 mentions "one demo user, one bag"; it stays as history.
+
+**Note removed (AC9).** The low-priority note about the demo login failing once after the #44 restart is gone: the demo user was removed in #55, so there is nothing left to reproduce. The failure was never explained; in the #52 test it failed only because the seed had not run.
+
+**Evidence.** The demo login failed once after the #44 restart for an unexplained reason, and once in the #52 test because the seed hadn't run; a permanent demo account is a password in the repo with no use on the live site.
+
+---
+
 ### Low priority note · The prompt comes back before the shutdown has finished
 
 Not to be worked on now. After one `Ctrl+C` in `npm run emulators` (2026-12-06, #52 test), the PowerShell prompt reappeared in the middle of the shutdown output, before the export finished and before the "Cleanup:" line, so the terminal looks ready while Firebase is still saving. Starting another command then could race the save and the cleanup. Unverified guess: the batch-file layers (`npm.cmd`, `firebase.cmd`) exit on `Ctrl+C` and return the prompt while the node wrapper keeps running. Not fixed in #52 or #54.
 
 ---
 
-### Low priority note · Demo login failed after a restart, not reproduced
+### Low priority bug · US02 club setup: tapping the next club right after Save loses it
 
-Not to be worked on now. After the #44 `Ctrl+C` test on 2026-12-06, `demo@caddie.app` / `birdie18` didn't sign in after a restart, even though `emulator-data/auth_export/accounts.json` contained the account with that password. It may have been a typo. If it can be reproduced, find out why.
-
-Context from my own #44 checks the same day: with the saved folder loaded, the seed reported the demo account already existed, and after an empty start the seed created it again; sign-in itself was not tried in either run, so this neither confirms nor rules out the failure.
+Not to be worked on now. On the club setup page, if a golfer taps Save and then taps another club before the page has finished saving, the second club is not saved and the page throws `TypeError: Cannot read properties of null (reading 'indexOf')` (Firestore `doc`, called from `saveClub` in `assets/profile.js` with no club name). Cause, from reading `club-setup.html`: the Save handler runs `await saveClub(...)`, then `await refresh()`, then `closeEditor()`, which clears the selected club; a club tapped during that window is selected and then cleared before its own Save. Found on 2026-12-06 while checking #55 in a headless browser at 375 px: the first run lost the third club, a deliberate probe (tap the next club immediately after Save) lost another and threw the same error, and waiting for the editor to close before the next tap saved all three. A golfer entering clubs quickly on a phone could hit it. Possible fix, for later: disable Save while a save runs, and have `saveClub` refuse a missing club. Needs an acceptance criterion and a test before any code. Label: `US02`.
 
 ---
 

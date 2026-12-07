@@ -75,9 +75,8 @@ test('#11 AC2 (negative): no key file or key path is tracked, and the key patter
   }
 });
 
-test('#11 AC2: the demo seed can only reach the emulators, so it can never create the demo account on the live project', () => {
-  const seed = read('scripts', 'seed-demo-user.js');
-  assert.match(seed, /const AUTH = 'http:\/\/127\.0\.0\.1:9099/);
+test('#11 AC2: the seed can only reach the emulators, so it can never write to the live project', () => {
+  const seed = read('scripts', 'seed-courses.js');
   assert.match(seed, /const FIRESTORE = 'http:\/\/127\.0\.0\.1:8080\/v1\/projects\/demo-ai-golf-caddie/);
   assert.doesNotMatch(seed, /ai-golf-caddie-281e1|firebaseio|googleapis\.com\/v1\/projects\/ai-golf/);
 });

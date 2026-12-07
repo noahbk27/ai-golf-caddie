@@ -90,6 +90,36 @@ function planChanges(existing, courses) {
   });
 }
 
+/**
+ * The local-only file (scripts/local-courses.json, issue #55) is an object { note, courses },
+ * not a list, so the live upsert script refuses it. Returns { courses, problems }.
+ */
+function readLocalFile(obj) {
+  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) return { courses: [], problems: ['the local file must be an object with a "courses" list'] };
+  if (typeof obj.note !== 'string' || !/placeholder/i.test(obj.note)) return { courses: [], problems: ['the local file must carry a "note" saying it is placeholder data'] };
+  const problems = validateFile(obj.courses);
+  return { courses: problems.length ? [] : obj.courses, problems };
+}
+
+/** The courses to seed into the emulators: the live list first, then the local placeholders. An id in both is a problem. */
+function seedList(live, local) {
+  const ids = new Set(live.map((c) => c.id));
+  const problems = local.filter((c) => ids.has(c.id)).map((c) => `id "${c.id}" is in both the live list and the local list`);
+  return { courses: [...live, ...local], problems };
+}
+
+/** A course's data (see toData) as Firestore REST typed fields, which is how the emulator seed writes. */
+function toRestFields(data) {
+  const fields = {};
+  for (const [key, value] of Object.entries(data)) {
+    if (typeof value === 'string') fields[key] = { stringValue: value };
+    else if (Number.isInteger(value)) fields[key] = { integerValue: String(value) };
+    else if (Array.isArray(value)) fields[key] = { arrayValue: { values: value.map((v) => ({ integerValue: String(v) })) } };
+    else throw new Error(`cannot write ${key}: unsupported value`);
+  }
+  return fields;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { COURSE_FIELDS, ID_PATTERN, validateCourse, validateFile, toData, planChanges };
+  module.exports = { COURSE_FIELDS, ID_PATTERN, validateCourse, validateFile, toData, planChanges, readLocalFile, seedList, toRestFields };
 }
