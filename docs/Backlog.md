@@ -370,6 +370,12 @@ Not to be worked on now. After one `Ctrl+C` in `npm run emulators` (2026-12-06, 
 
 ---
 
+### Low priority note · Rejected saves are not shown to the golfer (found in #57)
+
+Not to be worked on now. Two gaps in how `writeWithoutBlocking` (used by rounds, scores, clubs and handicap) treats a write the server rejects, measured 2026-12-06 and recorded in the #57 section of `docs/test-plan.md`: (1) a write queued with no signal and rejected after reconnect is swallowed; Firestore removes the local copy about 2 seconds later and the golfer sees the club or score vanish with no message and nothing logged; (2) a write rejected online within 400 ms throws, and the rounds and scores pages do not catch it (an uncaught page error and no message), unlike the club setup page, which shows "Could not save. Try again." With the current rules a signed-in golfer writing their own data should not be rejected, so this is a silent-failure risk, not a seen bug. Decide the wording and where to show it before building.
+
+---
+
 ### Bug · US02 Club setup: a club saved right after another is lost, and saves wait for the server with no signal (#57)
 
 **Story.** As a golfer entering my bag on my phone, I want every club I save to stay saved, even if I tap the next club straight away or have no signal, so that I never find a club missing from my bag or a Save button that does nothing. Priority: next, because it loses data silently (not low priority). Version v1.1.0. Replaces the low-priority note added in #55.
