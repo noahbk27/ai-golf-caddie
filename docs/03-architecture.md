@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.7, 2026-10-28 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.12, 2026-12-07 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -10,15 +10,15 @@ The PRD deliberately left language, framework, database, and host open (PRD §5)
 
 The app in `src/` is a static HTML prototype: one page per screen, plain JavaScript, no build step, no server. Every "backend" concern is a small module in `src/assets/`. Sign-in (`auth.js`) uses Firebase Authentication, and handicap and clubs (`profile.js`), courses and rounds (`rounds.js`) and scores (`scores.js`) use Firestore, all against the local emulators for now. Pure logic (recommendation, validation, standing) sits in separate storage-free files.
 
-The target is Flutter (Dart) on the front end and Firebase on the back end. The decision is made (see §7 and `decisions/stack-flutter-firebase.md`). The port is not started, and it has a tripwire (§7) that sends me back to shipping the web prototype on Firebase Hosting if it falls behind.
+The web prototype on Firebase is what ships. The Nov 1 tripwire fired (early, on 2026-10-27): the Flutter port had not started, so I took the fallback named in `decisions/stack-flutter-firebase.md` and shipped the web app on Firebase Hosting first (`decisions/web-first-on-firebase.md`, see §7). Flutter on Firebase is still the later target. The port is deferred, not cancelled, and is not started.
 
 | | Built today | Target |
 |---|---|---|
 | UI | HTML pages + `assets/styles.css` | Flutter (Android, iOS, web) |
 | Logic | Plain JS in `src/assets/` | Dart in the Flutter app. No Cloud Functions in the MVP |
-| Auth | Mock, one seeded account | Firebase Authentication |
-| Data | localStorage per browser | Cloud Firestore |
-| Hosting | Open the files locally | Firebase Hosting (web build) |
+| Auth | Firebase Authentication (emulators locally, the real project on the live site) | Firebase Authentication |
+| Data | Cloud Firestore (emulators locally, the real project on the live site), offline persistence on | Cloud Firestore |
+| Hosting | Firebase Hosting serves `src/` (the emulator locally) | Firebase Hosting (web build) |
 
 ## 2 · Architecture map
 
@@ -167,18 +167,20 @@ All three use placeholder values (lie factors, green geometry, slope seed). Outp
 
 | Decision | Choice | Alternative considered | Why | What it costs |
 |---|---|---|---|---|
-| Front end | Flutter | Plain web, React | One codebase for phone and web. A golfer uses this on a phone | The HTML pages cannot be reused. Dart and Flutter are a learning curve on a five-week clock. Android builds are not set up yet |
+| Front end | Web prototype on Firebase Hosting now (the Nov 1 tripwire fired, see below); Flutter stays the later target | Plain web, React | One codebase for phone and web. A golfer uses this on a phone | The HTML pages cannot be reused. Dart and Flutter are a learning curve on a five-week clock. Android builds are not set up yet |
 | Back end | Firebase | Own server (FastAPI, Django) | No server to build or host. Auth, database, and hosting come together | Vendor lock-in. Firestore is a document store, so queries across rounds (US08 stats) are less flexible than SQL |
 | Where recommendation logic runs | On device | Cloud Function | Must work offline and return in under 10 s | The rules ship inside the app. Changing them means a new release, not a server edit |
-| Prototype storage | localStorage behind modules | Mock server | Fastest way to prove the screens. Modules mark the seam for the swap | Data is per browser and lost if the browser is cleared |
+| Prototype storage | Firestore behind modules (it was localStorage in the first prototype) | localStorage, mock server | Real sign-in and saved data without changing the pages: the modules were the seam for the swap (`decisions/web-first-on-firebase.md`) | Every read is asynchronous, so pages await. A page's first load needs a network, and offline use depends on the browser's cache and Firestore persistence |
 | Club distance | Single yardage | Min–max range | See `decisions/club-distance-single-value.md` | Gives up the range the PRD and interviews describe, so the "outside the golfer's range" wording in US04 needs rewording (§9) |
 | Course data | Small seeded catalog in Firestore `courses/`, plus free-text "course not found" | Real course API or database | PRD §8 fallback. Course-specific data is not needed for US04 or US05 | US03 is demo-grade beyond the seeded courses |
 | Distance to pin | Manual yardage entry | GPS | Keeps the recommendation path offline and free of permissions and accuracy problems | PRD §6 step 4 describes GPS. The golfer types a number from their rangefinder instead |
 
+**The Nov 1 tripwire fired, and web-first was taken.** The stack decision said that if the Flutter port was not on track the web prototype would ship on Firebase Hosting instead. The port had not started and a live, real-auth app had been asked for directly, so on 2026-10-27, before the Nov 1 date itself, I took that fallback rather than wait for CP-M4 (Nov 22). The back end moved first, behind the prototype's existing modules: Firebase Authentication and Firestore replaced the mock auth and localStorage, and Firebase Hosting serves `src/`. See `decisions/web-first-on-firebase.md`. The Flutter port is deferred, not cancelled. The pure logic stays storage-free so a later Dart version is a translation.
+
 ## 8 · Risks
 
 - **Prototype is not the target.** Only the logic and the rules carry over, not the HTML. Mitigation: keep logic in small pure functions so porting is translation, not redesign.
-- **Time.** CP-M4 is Nov 22 and the live URL is due Dec 11. A port competes with finishing US08 and testing. Mitigation: the Nov 1 tripwire in §7.
+- **Time.** CP-M4 is Nov 22 and the live URL is due Dec 11. A port competes with finishing US08 and testing. Resolved: the Nov 1 tripwire fired and web-first was taken (§7, `decisions/web-first-on-firebase.md`), so the Dec 11 live URL no longer depends on a port.
 - **Mock auth stored plain passwords.** Resolved: Firebase Authentication replaced it (#8) and the live site uses it (#11). What remains: the emulators keep their made-up accounts, with plain-text passwords, in `emulator-data/`, which is git-ignored and never deployed (#44). The demo account was removed in #55, so no login is written into the repo.
 - **Offline is not free.** Sign-in needs a network the first time, and a new device has no cached clubs until it has been online once. Firestore web persistence has to be switched on. Mitigation: test US04 and US08 with the network off before CP-M4.
 - **Setup time.** The Flutter SDK and Firebase CLI may break the PRD's ten-minute "runs from the repo" target. Mitigation: the README lists exact versions and commands, and I time a clean setup.
@@ -191,7 +193,7 @@ Resolved by this document:
 
 | Question | Answer |
 |---|---|
-| Rewrite in Flutter, or ship the web prototype? | Flutter, with the Nov 1 tripwire (§7) |
+| Rewrite in Flutter, or ship the web prototype? | **Superseded 2026-10-27:** the Nov 1 tripwire fired and the web prototype ships on Firebase Hosting first. Flutter stays the later target, deferred, not cancelled. See §7 and `decisions/web-first-on-firebase.md` |
 | Which story closes the MVP loop first? | US08, scores. It is in the MVP slice and G4 needs it, so it comes before any Should |
 | Course list or free text (PRD §8)? | Small seeded list plus free-text fallback |
 | Club or shot (PRD §8)? | Club only for MVP |
@@ -226,3 +228,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-11-12 | v0.9: short game follows the golfer's own rules. §5 now describes four lies (fringe, fairway, rough, sand), four shots (putt, bump & run, chip, pitch) with a club and swing strength, a first-match precedence, rough that adds distance (1.15), slope adjustments, and a movable pin. The code is not changed yet | `decisions/short-game-own-rules.md`, US05 in the backlog |
 | 2026-11-12 | v0.10: short game built. `shortgame.js` now has `readSituation()` (reads the schematic map: distance, lie, slope, green between ball and pin, obstacle) and a pure `shortGameApproach(clubs, situation)` that returns a shot, club, strength and reason; the page gains a Move Pin button and a putt ball line. Placeholders added while building: plenty of green is 12 yards or more, a line under 0.5% is flat, strength has a 5% floor | `decisions/short-game-own-rules.md`, GitHub issue #29 |
 | 2026-12-06 | v0.11 (change log and two lines only): the course row of §3 now says where the courses come from (Drumlins from `scripts/courses-data.json`, shared with the live site, plus eight placeholders in the local-only `scripts/local-courses.json`, seeded into the emulator by `scripts/seed-courses.js`), and the mock-auth risk in §8 is marked resolved (Firebase Authentication since #8 and #11; the demo account is removed). The rest of the body is not revised | GitHub issue #55 |
+| 2026-12-07 | v0.12 (version line, §1, §7, the time risk and the §9 question only): records that the Nov 1 tripwire fired and web-first was taken, with Flutter deferred, not cancelled. The §1 table, the prototype-storage row of §7 and the §9 question are revised to match | `decisions/web-first-on-firebase.md` |
