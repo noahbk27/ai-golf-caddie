@@ -59,7 +59,7 @@ function findChrome() {
 }
 
 const results = [];
-const check = (name, ok, note = '') => results.push({ name, ok: Boolean(ok), note });
+const check = (name, ok, note = '') => results.push({ at: new Date().toTimeString().slice(0, 8), name, ok: Boolean(ok), note }); // the time lets a reader of the output spot a gap (a laptop that slept)
 
 async function main() {
   if (process.platform !== 'win32') notRun('this check is for Windows, like the other end-to-end checks.');
@@ -74,7 +74,7 @@ async function main() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'caddie-offline-check-'));
   const consoleErrors = [];
   let onPaused = null;
-  const seenUrls = new Map(); const failedDocs = []; // pages the browser could not load, for the failure notes
+  const seenUrls = new Map(); const failedLoads = []; // pages and scripts the browser could not load, for the failure notes
   try {
     // ---- wait for the emulators ----
     // Ready means every emulator answers a real request, not just that its port accepts a connection.
@@ -109,7 +109,7 @@ async function main() {
       if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
       if (msg.method === 'Fetch.requestPaused' && onPaused) onPaused(msg.params);
       if (msg.method === 'Network.requestWillBeSent') seenUrls.set(msg.params.requestId, msg.params.request.url);
-      if (msg.method === 'Network.loadingFailed' && msg.params.type === 'Document') failedDocs.push(`${msg.params.errorText} ${seenUrls.get(msg.params.requestId) || ''}`);
+      if (msg.method === 'Network.loadingFailed' && ['Document', 'Script', 'Stylesheet'].includes(msg.params.type)) failedLoads.push(`${new Date().toTimeString().slice(0, 8)} ${msg.params.type} ${msg.params.errorText} ${(seenUrls.get(msg.params.requestId) || '').replace(BASE, '')}`);
       if (msg.method === 'Runtime.exceptionThrown') consoleErrors.push('exception: ' + (msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text));
       if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') consoleErrors.push('console.error: ' + msg.params.args.map((a) => a.value ?? a.description).join(' '));
     });
@@ -141,7 +141,13 @@ async function main() {
 
     const password = 'fairway-65'; // test-only, made-up
     const step = async (name, fn) => { try { check(name, true, (await fn()) || ''); } catch (e) { check(name, false, e.message); } };
-    const go = async (p) => { await send('Page.navigate', { url: BASE + p }); await sleep(300); await waitFor("document.readyState === 'complete'", `load ${p}`); };
+    // Waits for the NEW document: a fixed pause and "readyState is complete" can describe the page that was
+    // already open, and the next navigation then aborts this one before it has loaded or been cached.
+    const go = async (p) => {
+      let before = 0; try { before = await ev('performance.timeOrigin'); } catch { /* no page yet */ }
+      await send('Page.navigate', { url: BASE + p });
+      await waitFor(`performance.timeOrigin !== ${before} && document.readyState === 'complete'`, `load ${p}`, 20000);
+    };
     const serverClub = async (uid, name) => {
       const r = await fetch(`${FS_REST}/users/${uid}/clubs/${encodeURIComponent(name)}`, { headers: ADMIN });
       return r.status === 200 ? Number(Object.values((await r.json()).fields.distance)[0]) : null;
@@ -191,7 +197,12 @@ async function main() {
       if (doc !== null) throw new Error('a users/{uid} document exists already: ' + J(doc));
       return 'five clubs saved, no profile document on the server';
     });
-    for (const page of ['/dashboard.html', '/club-setup.html', '/short-game.html', '/recommend.html']) { await go(page); await sleep(900); } // the golfer has been here online
+    for (const [page, ready] of [
+      ['/dashboard.html', "/5 clubs/.test(document.querySelector('#bag-status').textContent)"],
+      ['/club-setup.html', "document.querySelectorAll('#bag-list li').length === 5"],
+      ['/short-game.html', "document.querySelectorAll('#green-map *').length > 3"],
+      ['/recommend.html', "!document.querySelector('#question-flow').hidden"],
+    ]) { await go(page); await waitFor(ready, `${page} to finish loading online`, 20000); await sleep(600); } // the golfer has been here online
 
     // ---- AC1, AC3, AC8: no handicap ever saved, no signal ----
     await setOffline(true); await sleep(2000);
@@ -222,7 +233,7 @@ async function main() {
       await step(`AC8 no handicap, no signal: ${page.slice(1)} loads with no uncaught error`, async () => {
         const m = appErrors().length;
         await go(page);
-        try { await waitFor(ready, 'the page content', 6000); } catch (e) { throw new Error(`${e.message}; the page shows "${(await shown()).slice(0, 120)}"; errors: ${J(errorsFrom(m))}; pages the browser could not load: ${J(failedDocs.slice(-3))}`); }
+        try { await waitFor(ready, 'the page content', 6000); } catch (e) { throw new Error(`${e.message}; the page shows "${(await shown()).slice(0, 120)}"; errors: ${J(errorsFrom(m))}; pages and scripts the browser could not load: ${J(failedLoads.slice(-6))}`); }
         if (errorsFrom(m).length) throw new Error('uncaught: ' + J(errorsFrom(m)));
         return 'content shown, no uncaught error';
       });
@@ -329,7 +340,7 @@ async function main() {
     check('everything the check started is stopped: emulator ports free, no Firestore emulator left', !stillBusy.length && !report.left.length, stillBusy.length ? `still in use: ${stillBusy.join(', ')}` : (report.stopped.length ? `stopped the leftover Firestore emulator (pid ${report.stopped.join(', ')})` : 'nothing left'));
   }
 
-  for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.note ? `\n      ${r.note}` : ''}`);
+  for (const r of results) console.log(`${r.at}  ${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.note ? `\n      ${r.note}` : ''}`);
   const failed = results.filter((r) => !r.ok).length;
   console.log(`\n${results.length - failed} of ${results.length} passed`);
   process.exit(failed ? 1 : 0);
