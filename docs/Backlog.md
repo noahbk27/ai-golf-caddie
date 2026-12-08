@@ -1,5 +1,52 @@
 # Backlog — Golf Decision System
 
+## Do first
+
+Items here come before everything else in this file.
+
+### Bug · US04 offline: the recommendation page stays blank for a golfer who never saved a handicap (#65)
+
+Version v1.1.1. Added 2026-12-07.
+
+**Story.** As a golfer on the course with no signal, I want the club recommendation to work whether or not I ever entered a handicap, so that the one screen I rely on never shows a blank page. Priority: first, above every other backlog item (it breaks US04's offline promise for a whole class of golfers, with no message).
+
+**What happens today.** Found 2026-12-07 in a browser check of US04 and US08 with the network off (headless Chrome at 375 px, throwaway emulators):
+
+- A golfer with six saved clubs who **never saved a handicap**, no signal, opens `recommend.html` (already visited online): the page shows only its title. The form never appears (waited about 2.5 minutes). The console shows an uncaught `FirebaseError: Failed to get document because the client is offline.`
+- The same golfer **with a handicap** saved: the form shows in under 100 ms and every answer is right (150 yd fairway: 7 Iron; 150 yd rough: 5 Iron; 90 yd sand: Pitching Wedge; 250 yd tee: Driver).
+- Online, the same golfer without a handicap is fine.
+
+**Likely cause (to confirm while fixing).** `getProfile` in `src/assets/profile.js` reads `users/{uid}` with `getDoc`. That document only exists once `saveHandicap` has run. With no signal Firestore's cache cannot say "this document does not exist", so `getDoc` fails instead of returning "not found". `recommend.html` has no handling for that failure, so it stays blank. `club-setup.html`, `dashboard.html` and `short-game.html` also call `getProfile` and may be affected.
+
+**Acceptance Criteria**
+
+1. Given a golfer with clubs saved and no handicap ever saved, and no signal, when they open `recommend.html`, then the form appears within 2 seconds, 150 yards from the fairway recommends a club from their bag, and no uncaught error is raised.
+2. Given a golfer with a handicap saved and no signal, when they open `recommend.html`, then it behaves as today. (unchanged)
+3. Given a golfer with no profile document and no signal, when `getProfile` runs, then it resolves with handicap null and the clubs from the cache instead of throwing. Given any other failure (for example permission denied), then it still throws. (negative)
+4. Given a new account is created, when sign-up finishes, then `users/{uid}` exists on the server with a creation time and no handicap, and an existing handicap is never overwritten by it.
+5. Given `getProfile` fails for any reason on `recommend.html`, when the page loads, then the form still appears with its defaults (no lie chosen, no distance prefilled) and a line says "Couldn't load your bag." Pressing "Get recommendation" then shows that same message, never "No club fits" or "Your bag is empty", which would be false. (negative)
+6. Given the active round cannot be read, when `recommend.html` loads, then the form still appears without the scorecard prefill.
+7. Given a golfer whose bag really is empty and who has a signal, when they open `recommend.html`, then "Your bag is empty" and the link to club setup still show. (negative, unchanged)
+8. Given a golfer with no handicap and no signal, when they open `club-setup.html`, `dashboard.html` and `short-game.html`, then each loads or shows a message of its own with no uncaught error; what each does is recorded in the test plan.
+9. Given a committed browser check covering AC1 to AC7, when it runs on today's code, then it fails, and after the fix it passes.
+
+**Approach (not part of the criteria).**
+- `getProfile` catches the offline failure on the profile document only (a small pure `isOfflineMiss(error)` in `profile-logic.js`, unit tested) and treats it as "no handicap". Other errors still throw.
+- A new `createProfile(uid)` in `profile.js` writes `users/{uid}` with `{ createdAt }` and `merge: true` through `writeWithoutBlocking`; the sign-up page calls it after `signUp` succeeds. Existing accounts without the document stay covered by the `getProfile` change.
+- `recommend.html` wraps its profile and active-round loading so any failure shows the form with defaults and the message in AC5.
+- The committed check is `scripts/check-offline-recommend.js` (npm script `test:offline`), built like `check-club-setup.js`: plain emulators, headless Chrome at 375 px, an account with clubs and no handicap, the page visited online, then offline. AC5 is forced by serving the page a `profile.js` whose `getProfile` rejects.
+
+**Definition of Done**
+
+- The check was run red against today's code first and green after, and both outputs are in `docs/test-plan.md`.
+- Unit tests for the new pure check pass, with the logic, script and rules tests.
+- Checked by hand in a browser at 375 px with the network off, with and without a handicap.
+- Backlog entry, test plan, changelog and todo updated.
+
+**Evidence.** Offline check, 2026-12-07, run twice on the same code: with a handicap the page works; without one it stays blank with the exception above.
+
+---
+
 ## Stories
 
 ### US01 · Golfer signs in
@@ -413,9 +460,50 @@ Not to be worked on now. On 2026-12-06 the live site answered `/favicon.ico` wit
 
 ---
 
-### Low priority note · Rejected saves are not shown to the golfer (found in #57)
+### Low priority note · Offline: a Reload with no signal, and a slow first page on a cold start (found in the offline check, 2026-12-07)
 
-Not to be worked on now. Two gaps in how `writeWithoutBlocking` (used by rounds, scores, clubs and handicap) treats a write the server rejects, measured 2026-12-06 and recorded in the #57 section of `docs/test-plan.md`: (1) a write queued with no signal and rejected after reconnect is swallowed; Firestore removes the local copy about 2 seconds later and the golfer sees the club or score vanish with no message and nothing logged; (2) a write rejected online within 400 ms throws, and the rounds and scores pages do not catch it (an uncaught page error and no message), unlike the club setup page, which shows "Could not save. Try again." With the current rules a signed-in golfer writing their own data should not be rejected, so this is a silent-failure risk, not a seen bug. Decide the wording and where to show it before building.
+Not to be worked on now. Measured in headless Chrome at 375 px on the emulators, golfer with a handicap, every page visited online first.
+
+- **Reload (pull to refresh) with no signal.** The browser shows its own "No internet" page (ERR_INTERNET_DISCONNECTED) and the app is gone. The app has no service worker, so it cannot serve itself on a reload.
+- **How a golfer recovers.** Three things all worked, each tried while still offline unless noted: pressing Back returned to the previous page of the app, loaded from the browser's cache; opening a page's address fresh loaded it (`recommend.html` with its form, `round.html` on the right hole); and when the signal returned, a Reload loaded the page normally. Back only helps if the golfer has an earlier app page in the history. Unsynced scores were still there after each.
+- **Cold start with no signal.** After closing and reopening Chrome with the network off, `recommend.html` took about 4 s to show its form (under 100 ms when the browser was already open) and `round.html` about 2.5 s. Both worked.
+- **Not a concern (owner, 2026-12-07).** Cached pages go stale after an hour on the emulator's headers, and an offline load after that would fail. Golfers reload pages often enough while they have signal, so this is not worked on.
+- **Not tested:** the live site and a real phone.
+
+Build a service worker or a visible "reload needs signal" message only if golfers hit this.
+
+---
+
+### Rejected saves are shown to the golfer (#66, found in #57)
+
+Version v1.1.2. Added 2026-12-07. Comes after #65; not started.
+
+**Story.** As a golfer, I want to be told when a save did not go through, so that I never see a club or score vanish with no explanation. Moved from the backlog's low-priority note "Rejected saves are not shown to the golfer" (found in #57). **Comes after the blank-page offline fix. Do not start before that issue is done.**
+
+**What happens today** (measured 2026-12-06, recorded in the #57 section of `docs/test-plan.md`). `writeWithoutBlocking` in `src/assets/db.js` is used by rounds, scores, clubs and handicap.
+
+- A write the server rejects within the 400 ms wait makes the helper throw. The club setup page catches it and shows "Could not save. Try again." The rounds and scores pages do not catch it: an uncaught page error and no message.
+- A write queued with no signal and rejected after the signal returns is swallowed (`acked.catch(() => {})`). Firestore drops its local copy about 2 seconds later, and the golfer sees the club or score vanish with no message and nothing logged.
+
+With today's rules a signed-in golfer writing their own data should not be rejected, so this is a silent-failure risk, not a seen bug.
+
+**Decisions (owner, 2026-12-07).** Wording: "Could not save. Try again." inline for an immediate rejection; a banner naming the item for an offline write rejected after the signal returns. The late rejection is caught on the original write promise, not dropped after the 400 ms wait.
+
+**Acceptance Criteria**
+
+1. Given a save the server rejects within the 400 ms wait (club, handicap, club removal, score, start round, end round or delete round), when it happens, then "Could not save. Try again." shows inline on that page, the screen goes back to the server's version, and no uncaught page error appears.
+2. Given a write queued with no signal that the server rejects after the signal returns, when the rejection arrives, then a banner names the item (for example "Hole 17 score of 4 was not saved" or "7 Iron, 150 yards was not saved") and the screen shows the server's version.
+3. Given a save the server accepts, online or after the signal returns, then no message and no banner appear. (negative)
+4. Given a committed browser check that triggers both kinds of rejection, when it runs on today's code, then it fails, and after the fix it passes.
+
+**Approach (not part of the criteria).** In `writeWithoutBlocking`, attach the late handler to the original write promise and report a rejection to the page, replacing the swallow. The 400 ms wait stays. The check can cause a rejection with a write the rules refuse, such as a score under another golfer's round; settle the exact method when the issue is started.
+
+**Definition of Done**
+
+- The check was run red first and green after, and both outputs are in `docs/test-plan.md`.
+- Unit, script and rules tests pass.
+- Checked by hand in a browser at 375 px.
+- Backlog note, test plan, changelog and todo updated.
 
 ---
 
