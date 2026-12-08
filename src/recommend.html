@@ -21,6 +21,7 @@
     </div>
 
     <div id="question-flow" hidden>
+      <p class="error-message" id="load-error" role="alert"></p>
       <p class="lede" id="lede-text">A couple of quick questions, then a club.</p>
 
       <section id="distance-section">
@@ -83,6 +84,7 @@
   <script src="assets/back.js"></script>
   <script src="assets/recommend.js"></script>
   <script src="assets/round-logic.js"></script>
+  <script src="assets/profile-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
     import { getProfile } from './assets/profile.js';
@@ -103,8 +105,12 @@
     const overridePills = document.getElementById('override-pills');
     const usingClub = document.getElementById('using-club');
 
+    const loadError = document.getElementById('load-error');
+    const BAG_ERROR = "Couldn't load your bag.";
+
     let selectedLie = null;
     let clubs = [];
+    let bagUnknown = false; // the bag could not be read: say so rather than guess it is empty (#65)
 
     function showAskError(message) {
       askError.textContent = message;
@@ -188,6 +194,12 @@
     document.getElementById('get-recommendation').addEventListener('click', () => {
       clearAskError();
 
+      // Never answer from a bag we could not read: "No club fits" and "Your bag is empty" would both be false.
+      if (bagUnknown) {
+        showAskError(BAG_ERROR);
+        return;
+      }
+
       const raw = distanceInput.value.trim();
       if (!raw) {
         showAskError('Distance to pin?');
@@ -205,12 +217,26 @@
       showRecommendation(recommendation.club, recommendation.reason);
     });
 
-    clubs = (await getProfile(session.uid)).clubs;
-    if (clubs.length === 0) {
+    // Any failure while loading still ends in a usable form with defaults, never a blank page (#65).
+    try {
+      clubs = (await getProfile(session.uid)).clubs;
+    } catch {
+      bagUnknown = true;
+    }
+    if (bagUnknown) {
+      loadError.textContent = BAG_ERROR;
+      loadError.classList.add('visible');
+      questionFlow.hidden = false;
+    } else if (clubs.length === 0) {
       emptyBag.hidden = false;
     } else {
       questionFlow.hidden = false;
-      const active = await getActiveRound(session.uid);
+      let active = null;
+      try {
+        active = await getActiveRound(session.uid);
+      } catch {
+        active = null; // no scorecard prefill; the golfer types the distance
+      }
       if (active) {
         teeYards = holeYardage(active.course, active.currentHole);
         if (teeYards !== null) {

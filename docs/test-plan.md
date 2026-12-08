@@ -8,10 +8,11 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 169 tests, 169 pass (2026-12-06, with the back arrow) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 178 tests, 178 pass (2026-12-07, with #65: 9 new) |
 | Password reset in a real browser (`scripts/check-password-reset.js`, Windows, Chrome, Node 22+) | `npm run test:reset` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 12 checks, 12 pass (2026-12-06, with #61); 4 of 12 on the old code |
+| Offline recommendation and pages in a real browser (`scripts/check-offline-recommend.js`, Windows, Chrome, Node 22+) | `npm run test:offline` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 15 checks, 15 pass (2026-12-07, with #65); red 5 of 15 on the code before |
 | Club setup in a real browser (`scripts/check-club-setup.js`, Windows, Chrome, Node 22+) | `npm run test:clubs` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 17 checks, 17 pass (2026-12-06, with #57); 8 of 17 on the old code |
-| Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 15 tests, 15 pass (2026-12-05, with #50) |
+| Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 16 tests, 16 pass (2026-12-07, with #65: 1 new) |
 | Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 45 tests, 45 pass (2026-12-06): 22 for the course script and course lists (5 new in #55), 11 for the rules runner, 12 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
 | The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05); re-run after the #52 refactor, 11 pass (2026-12-06) |
 | `npm run emulators` leaves nothing running (Windows) | `npm run test:emulators:cleanup` from the repo root, a few minutes | 14 checks, 14 pass (2026-12-06). Does not cover the save on `Ctrl+C` (AC1's stop and AC2): that was the owner's `Ctrl+C` test, passed 2026-12-06 (see the #52 section) |
@@ -329,6 +330,34 @@ The seed script no longer creates the demo account or its bag. `scripts/seed-cou
 
 **Not tested:** a real phone; the live site; a rejected write on the club setup page in a browser (the code path is read, not run).
 
+### BUG · US04 offline: the recommendation page stays blank for a golfer who never saved a handicap (#65, added 2026-12-07)
+
+`getProfile` reads the profile document with `getDoc`; with no signal that fails for a document that was never created (an account that never saved a handicap). It now reads that one failure as "no handicap" (`isOfflineMiss` in `profile-logic.js`); any other error still throws. `createProfile` writes `users/{uid}` with `createdAt` (merge, no handicap) at sign-up. `recommend.html` shows its form with defaults on any load error, with "Couldn't load your bag." and no answer when the bag could not be read. `dashboard.html` and `short-game.html` now load `profile-logic.js` too, because `profile.js` uses it.
+
+| AC | What it says | Test | Tag |
+| --- | --- | --- | --- |
+| 1 | No handicap ever saved, no signal: the form shows within 2 s and 150 yd from the fairway gives the 7 Iron | `npm run test:offline` (AC1; form after about 350 ms from the start of the navigation, which includes a fixed 300 ms pause in the check) | B |
+| 2 | A handicap saved, no signal: unchanged (regression) | `npm run test:offline` (AC2) | B |
+| 3 | No profile document, no signal: `getProfile` resolves handicap null and the cached clubs; any other error still throws (negative) | `npm run test:offline` (AC3: `{"handicap":null,"clubs":5}`); `#65 AC3` (the check on offline, permission-denied and other errors; the catch is on the profile read only) | B, L, P |
+| 4 | New account: `users/{uid}` on the server with `createdAt` and no handicap; never overwrites a handicap | `npm run test:offline` (AC4 twice: made on the sign-up page, and `createProfile` called on an account with 12.4 saved); `#65 AC4` (source: merge, no handicap key, called after sign-up in a try/catch); rules test `#65 AC4` | B, P, R |
+| 5 | `getProfile` fails: form with defaults and "Couldn't load your bag."; Get recommendation repeats it, never "No club fits" or "Your bag is empty" (negative) | `npm run test:offline` (AC5, forced by serving the page a `profile.js` that rejects); `#65 AC5` (two tests) | B, P |
+| 6 | The active round cannot be read: form without the scorecard prefill | `npm run test:offline` (AC6, `rounds.js` stubbed to reject; the prefill was "475" with the round readable); `#65 AC6` | B, P |
+| 7 | A really empty bag, online: "Your bag is empty" and the link (negative, unchanged) | `npm run test:offline` (AC7) | B |
+| 8 | No handicap, no signal: `club-setup`, `dashboard` and `short-game` load with no uncaught error | `npm run test:offline` (AC8, three pages); `#65 AC8` (every page that imports `getProfile` loads `profile-logic.js` first) | B, P |
+| 9 | The committed check fails on the old code and passes after | Red and green runs below | B |
+
+**The browser check** is `scripts/check-offline-recommend.js` (`npm run test:offline`). It starts plain emulators (never `emulator-data`), seeds the courses, drives the pages at 375 px over the DevTools protocol and switches the network off in Chrome. The golfer for AC1, AC3 and AC8 is created straight in the Auth emulator, so the account has no profile document, like every account made before #65. It stops everything it started. Exit 0 pass, 1 fail, 2 not run.
+
+**Red on the code before the fix (2026-12-07): 5 of 15 passed.** Passing: emulators, set-up, AC2, AC7, cleanup. Failing: AC1 (the page showed only its title; uncaught `FirebaseError: Failed to get document because the client is offline.`), AC3 (the same error from `getProfile`), AC8 for all three pages (the same error, no content), AC5 (no form, no message), AC6 (uncaught error from the stubbed round), AC4 twice (`createProfile` is not a function; no profile document after sign-up), and the "no uncaught error anywhere" check. This run used the final check against the old `src/` (stashed).
+
+**Green after the fix: 15 of 15 passed**, in 13 of 14 runs of the final check. The 14th failed AC2 ("a handicap saved, no signal") and I could not see why: my first view of the output cut the failure's detail and 6 more runs in a row passed. It is not explained, so it is recorded here as an intermittent failure of an unchanged path (AC2 passes on the old code too). Earlier versions of the check, which paused a fixed time after each write, failed one or two steps in about half their runs (13, 14 and 12 of 15). Those failures were the check not waiting for the server, and the check now polls the server instead. Logic tests 178 pass, script tests 45 pass, rules tests 16 pass; `npm run test:clubs` 17 of 17, `npm run test:reset` 12 of 12 and `scripts/smoke.js` pass on the same code.
+
+**The rules did not change.** `users/{uid}/{document=**}` allows the signed-in owner to read and write anything, so `createdAt` needs no new rule. The new rules test (`#65 AC4`) passes on today's rules and so cannot be made red by this change; it guards the write: a new golfer's own profile document is created, a saved handicap is kept by the merge, and another golfer's document and a signed-out write are refused.
+
+**Found while fixing.** Before this change `dashboard.html`, `short-game.html` and `club-setup.html` also failed offline for the same golfer (AC8, red above), all from the same `getProfile` read; the one fix covered all three. An existing test, `US01b AC1`, expects the sign-up redirect within 80 characters of `result.ok`, so the profile call is a small function (`makeProfile`) above the handler, not inline.
+
+**Not tested:** the live site; a real phone; accounts already on the live site that have no profile document (the `getProfile` change covers them, but I did not run it there); a first-ever visit on a new device with no signal (documented: one online session is needed); the form's time with a slower machine than this one.
+
 ### DEV · Emulator data survives a restart (#44)
 
 Checked by hand against the real emulators, not by an automated test (the repo has none that start the emulators twice). Done on 2026-12-01 on spare ports so a running app was not disturbed, and again by the owner on 2026-12-06 with `Ctrl+C` (below). `src/test/us44.test.js` (4 tests) covers the safety rule in source text: `emulator-data/` is git-ignored, Hosting publishes only `src/`, the README warns about plain-text passwords, and `npm run emulators` imports and exports the folder.
@@ -348,7 +377,7 @@ Checked by hand against the real emulators, not by an automated test (the repo h
 | --- | --- |
 | **Page behavior beyond source text:** button wiring, messages, redirects (US01 AC1 to AC3 on the page, US03 AC4 message and support link, US04 AC2 and AC3, US05 AC1/AC7/AC10/AC11 on the page, US06 AC1, AC2 and AC6, US08 AC1 and AC2 on the page) | The repo has no browser or DOM test setup. I checked the main path by hand in a browser on 2026-11-29 (the **B** rows). Adding a committed browser test is the next step if time allows |
 | **Firestore reads and writes through the modules** (`auth.js`, `profile.js`, `rounds.js`, `scores.js`) | They need the emulators running. Pages call modules, never storage, so the pure logic is tested and the access rule is tested separately. A test that stands up the emulators and calls each module is not written |
-| **The offline path** | `docs/03-architecture.md` says to test US04 and US08 with the network off before CP-M4. I did not. The recommendation functions make no network call, which the logic tests rely on, but Firestore offline persistence has not been exercised offline |
+| **The offline path** | `docs/03-architecture.md` says to test US04 and US08 with the network off before CP-M4. On 2026-12-07 I ran it in a browser (see #65): the recommendation page, club setup, dashboard and short game with no signal, and saving scores with no signal, which worked. That run found the blank recommendation page fixed in #65. The recommendation functions make no network call, which the logic tests rely on. Still not covered: the live site, a real phone, and a first visit on a new device with no signal |
 | **Ending a round, editing the bag (add, remove), saving the handicap, changing the starting hole** | Not part of any AC's wording, or only partly. Each is a form or button on a page; none was clicked in the browser check |
 | **Whether the numbers are right for golf** | Lie factors, short-game cutoffs and the putting slope are placeholders (`decisions/club-selection-own-rules.md`, `decisions/short-game-own-rules.md`). The tests assert the stated rules, not that they match real play |
 | **Real green and course data** | None exists. Drumlins' pars and yardages are tested against its scorecard; the other eight courses are placeholders |

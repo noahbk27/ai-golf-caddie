@@ -98,6 +98,17 @@ function checkClubName(name) {
   return { ok: true };
 }
 
+/**
+ * True when a Firestore read failed only because there is no signal and the
+ * document was never cached (#65): the SDK reports "Failed to get document
+ * because the client is offline" (code "unavailable"). getProfile reads that
+ * for the profile document as "no handicap". Any other error is not a miss.
+ */
+function isOfflineMiss(error) {
+  if (!error) return false;
+  return error.code === 'unavailable' || /client is offline/i.test(String(error.message || ''));
+}
+
 /** The editor closes after a save only if it is still showing the club that was saved (#57 AC2). */
 function shouldCloseEditor(activeClub, savedClub) {
   return activeClub !== null && activeClub === savedClub;
@@ -116,6 +127,7 @@ function withoutClub(clubs, name) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     checkClubName,
+    isOfflineMiss,
     shouldCloseEditor,
     withClub,
     withoutClub,
