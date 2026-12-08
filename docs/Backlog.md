@@ -460,6 +460,12 @@ Not to be worked on now. On 2026-12-06 the live site answered `/favicon.ico` wit
 
 ---
 
+### Low priority note · The US01b AC1 test checks source text and should check behavior (found in #65)
+
+Not to be worked on now. `src/test/us01b.test.js` (US01b AC1) passes only if `index.html` has `result.ok` within 80 characters of `window.location.href = 'club-setup.html'`. That ties the test to how the code is laid out: when #65 needed one more call after a successful sign-up, the call had to go into a helper above the handler to keep the redirect inside the 80 characters, even though behavior was unchanged. Replace it with a behavior test: a new account created on the sign-up page lands on club setup. The offline browser check (`npm run test:offline`, #65) already does this in its AC4 sign-up step, so it may be enough to assert it there or in a small sign-up check. Other source-text tests have the same weakness (see the known weaknesses in `docs/test-plan.md`).
+
+---
+
 ### Low priority note · Offline: a Reload with no signal, and a slow first page on a cold start (found in the offline check, 2026-12-07)
 
 Not to be worked on now. Measured in headless Chrome at 375 px on the emulators, golfer with a handicap, every page visited online first.
@@ -467,6 +473,8 @@ Not to be worked on now. Measured in headless Chrome at 375 px on the emulators,
 - **Reload (pull to refresh) with no signal.** The browser shows its own "No internet" page (ERR_INTERNET_DISCONNECTED) and the app is gone. The app has no service worker, so it cannot serve itself on a reload.
 - **How a golfer recovers.** Three things all worked, each tried while still offline unless noted: pressing Back returned to the previous page of the app, loaded from the browser's cache; opening a page's address fresh loaded it (`recommend.html` with its form, `round.html` on the right hole); and when the signal returned, a Reload loaded the page normally. Back only helps if the golfer has an earlier app page in the history. Unsynced scores were still there after each.
 - **Cold start with no signal.** After closing and reopening Chrome with the network off, `recommend.html` took about 4 s to show its form (under 100 ms when the browser was already open) and `round.html` about 2.5 s. Both worked.
+- **A page cut off during its first online load is not cached.** If a golfer taps away from a page before it has finished loading, with signal, the browser does not keep that page, and a later visit with no signal shows the browser's "No internet" page instead of the app. The offline browser check hit this in its first version (its navigation wait let the next page abort the last one), which is how it was found; it affects a real golfer the same way.
+- **The form's time varies when a handicap is saved.** Offline, `recommend.html` showed its form in about 0.1 s in most of 20 runs on 2026-12-08, but 5 of 20 took 0.4, 0.7, 1.6, 2.3 and 2.5 s. Unexplained; the form always appeared and the answer was right. The no-handicap golfer was 0.1 to 0.2 s in all 20.
 - **Not a concern (owner, 2026-12-07).** Cached pages go stale after an hour on the emulator's headers, and an offline load after that would fail. Golfers reload pages often enough while they have signal, so this is not worked on.
 - **Not tested:** the live site and a real phone.
 
