@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.13, 2026-12-09 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.14, 2026-12-09 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -96,7 +96,7 @@ Matches PRD §7, with the single-distance change from `decisions/club-distance-s
 | Profile | handicap (signed number, one decimal, negative = plus handicap) | Firestore `users/{uid}` |
 | Club | name, distance (single whole-yard carry) | Firestore `users/{uid}/clubs/{name}` |
 | Round | courseId, startHole, startedAt, endedAt (null while in progress). The current hole is derived: startHole plus holes scored, never past the last hole | Firestore `users/{uid}/rounds/{roundId}` |
-| Course | id, name, holes, par, slope | Firestore `courses/{courseId}` (Drumlins from `scripts/courses-data.json`, which is also the live list, plus eight placeholder courses from the local-only `scripts/local-courses.json`; seeded into the emulator by `scripts/seed-courses.js`) |
+| Course | id, name, holes, par, slope; optional per-hole holeYards, holePars, and (Drumlins only, #75) holeTees and holeGreens, one { lat, lng } per hole from OpenStreetMap, stored for the later GPS feature and a distance warning, never used to change holeYards | Firestore `courses/{courseId}` (Drumlins from `scripts/courses-data.json`, which is also the live list, plus eight placeholder courses from the local-only `scripts/local-courses.json`; seeded into the emulator by `scripts/seed-courses.js`) |
 | Score | hole (the document ID, so re-entering replaces), strokes | Firestore `users/{uid}/rounds/{roundId}/scores/{hole}` |
 | Recommendation | computed, never stored | n/a |
 | Putting guidance | computed from a per-hole slope seed, never stored | n/a |
@@ -108,7 +108,7 @@ users/{uid}                                    handicap
 users/{uid}/clubs/{clubName}                   distance
 users/{uid}/rounds/{roundId}                   courseId, startHole, startedAt, endedAt
 users/{uid}/rounds/{roundId}/scores/{hole}     strokes
-courses/{courseId}                             name, holes, par, slope   (read-only to clients)
+courses/{courseId}                             name, holes, par, slope, holeYards, holePars, holeTees, holeGreens   (read-only to clients; the last four are optional)
 ```
 
 Security rules limit `users/{uid}/**` to that signed-in user. Firebase Authentication holds the password hash; the app never sees it (PRD §7).
@@ -229,3 +229,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-12-06 | v0.11 (change log and two lines only): the course row of §3 now says where the courses come from (Drumlins from `scripts/courses-data.json`, shared with the live site, plus eight placeholders in the local-only `scripts/local-courses.json`, seeded into the emulator by `scripts/seed-courses.js`), and the mock-auth risk in §8 is marked resolved (Firebase Authentication since #8 and #11; the demo account is removed). The rest of the body is not revised | GitHub issue #55 |
 | 2026-12-07 | v0.12 (version line, §1, §7, the time risk and the §9 question only): records that the Nov 1 tripwire fired and web-first was taken, with Flutter deferred, not cancelled. The §1 table, the prototype-storage row of §7 and the §9 question are revised to match | `decisions/web-first-on-firebase.md` |
 | 2026-12-09 | v0.13 (diagram line only): `edit-clubs.html` is removed from the page list in §1; it was an early sign-in stub that nothing linked to except a dashboard note, and club editing is `club-setup.html` | GitHub issue #72 |
+| 2026-12-09 | v0.14 (Course row, target shape and this line only): Drumlins gains `holeTees` and `holeGreens`, 18 `{ lat, lng }` each, from OpenStreetMap (© OpenStreetMap contributors, ODbL), entered by the owner. They are kept for the later GPS feature and for a warning that lists holes whose straight tee-to-green line differs from the scorecard by more than 10%. The scorecard `holeYards` stay the distances the app shows and are never derived from the coordinates. Doglegs read short and hole 18 is steeply downhill, so six holes are listed; the owner reviewed them. No security-rule change | GitHub issue #75 |
