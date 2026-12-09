@@ -171,7 +171,7 @@ Items here come before everything else in this file.
 
 ### US05b · Drumlins greens match the real course (#75, #78)
 
-Version v1.2.0. Added 2026-12-09 (owner). Two issues, in this order: **#75** (data) then **#78** (the map, after the owner sent the screenshots). **Part 1 (#75) shipped 2026-12-09** (PR #76; the live Drumlins document has the coordinates and an unchanged `holeYards`, see `docs/changelog.md`). Part 2 (#78) is in progress.
+Version v1.2.0. Added 2026-12-09 (owner). Two issues, in this order: **#75** (data) then **#78** (the map, after the owner sent the screenshots). **Part 1 (#75) shipped 2026-12-09** (PR #76; the live Drumlins document has the coordinates and an unchanged `holeYards`, see `docs/changelog.md`). **Part 2 (#78) shipped 2026-12-09** (PRs #79 and #80; deployed to Hosting, and the live Drumlins document has `holeShapes` with `holeYards` unchanged, see `docs/changelog.md`). The owner's check of a few holes on a phone is still to come.
 
 **Story.** As a golfer at Drumlins, I want the short-game map to look like the green I'm standing at, so that the distance, lie and obstacles it reads match what I see.
 
