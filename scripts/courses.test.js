@@ -166,15 +166,19 @@ test('#55: an id in both the live and the local list is reported', () => {
   assert.match(r.problems[0], /test-course.*both/);
 });
 
-test('#55 AC2: a course becomes Firestore REST fields: strings, whole numbers and lists of whole numbers, and nothing else', () => {
+test('#55 AC2: a course becomes Firestore REST fields: text, numbers, lists and maps, and nothing else', () => {
   assert.deepEqual(toRestFields({ name: 'A', holes: 9, holeYards: [100, 200] }), {
     name: { stringValue: 'A' },
     holes: { integerValue: '9' },
     holeYards: { arrayValue: { values: [{ integerValue: '100' }, { integerValue: '200' }] } },
   });
-  assert.throws(() => toRestFields({ x: { a: 1 } }), /unsupported/);
+  // #78 lifts the old limit to flat lists of whole numbers: maps and decimals are written, so what a
+  // course may hold is decided by validateCourse. What has no Firestore form is still refused.
   assert.throws(() => toRestFields({ x: true }), /unsupported/);
-  assert.throws(() => toRestFields({ x: [1.5] }), /unsupported/);
+  assert.throws(() => toRestFields({ x: null }), /unsupported/);
+  assert.throws(() => toRestFields({ x: undefined }), /unsupported/);
+  assert.throws(() => toRestFields({ x: [[1, 2]] }), /unsupported/, 'Firestore has no list inside a list');
+  assert.throws(() => toRestFields({ x: [{ a: true }] }), /unsupported/);
   // The id is never a field: toData drops it before the conversion.
   assert.equal(toRestFields(toData(DATA[0])).id, undefined);
 });
@@ -228,8 +232,9 @@ test('#75 AC4: decimals become doubleValue, whole numbers stay integerValue, and
   const back = JSON.parse(JSON.stringify(fields)).holeTees.arrayValue.values[0].mapValue.fields;
   assert.equal(back.lat.doubleValue, 43.019235);
   assert.equal(back.lng.doubleValue, -76.106222);
-  assert.throws(() => toRestFields({ holeTees: [{ lat: 1, lng: 2, alt: 3 }] }), /unsupported/);
-  assert.throws(() => toRestFields({ holeTees: [{ lat: 'a', lng: 2 }] }), /unsupported/);
+  // A wrong point is refused by the validator before anything is written (AC2), not by the converter.
+  assert.ok(validateCourse({ ...WITH_POINTS, holeTees: [{ lat: 1, lng: 2, alt: 3 }, ...NINE_TEES.slice(1)] }).length > 0);
+  assert.ok(validateCourse({ ...WITH_POINTS, holeTees: [{ lat: 'a', lng: 2 }, ...NINE_TEES.slice(1)] }).length > 0);
 });
 
 test('#75 AC5: a hole more than 10% from its scorecard yards is listed with both numbers; one within 10% is not', () => {
@@ -290,4 +295,69 @@ test('#75 AC7 (negative): what is written for Drumlins carries the scorecard yar
   // Coordinates that disagree with the card change nothing that is written.
   const moved = { ...DATA[0], holeGreens: DATA[0].holeGreens.map((g) => ({ lat: g.lat + 0.01, lng: g.lng })) };
   assert.deepEqual(toData(moved).holeYards, scorecard);
+});
+
+// ---- Drumlins green, bunker and fairway ovals (issue #78, US05b part 2) ----
+const { SHAPE_LIMITS } = require('./courses-lib.js');
+
+const SHAPE9 = { green: { width: 22, depth: 28, rotation: 40 }, bunkers: [{ x: 12, y: -4, width: 8, depth: 14, rotation: 90 }], fairway: [{ x: 0, y: -15, width: 22, depth: 40, rotation: 170.5 }] };
+const WITH_SHAPES = { ...GOOD, holeShapes: Array(9).fill(SHAPE9) };
+const withShape = (changes) => ({ ...GOOD, holeShapes: [{ ...SHAPE9, ...changes }, ...Array(8).fill(SHAPE9)] });
+
+test('#78 AC1: a course with valid holeShapes has no problems, and one with none is still valid', () => {
+  assert.deepEqual(validateCourse(WITH_SHAPES), []);
+  assert.deepEqual(validateCourse(GOOD), []);
+  assert.deepEqual(validateCourse(withShape({ bunkers: [], fairway: [] })), [], 'a hole may have no bunker and no fairway');
+});
+
+test('#78 AC8 (negative): a wrong length, a missing green, a bad number or an extra key in holeShapes is named', () => {
+  const has = (course, re) => assert.ok(validateCourse(course).some((p) => re.test(p)), re.toString());
+  has({ ...GOOD, holeShapes: [SHAPE9] }, /holeShapes must list one/);
+  has({ ...GOOD, holeShapes: 'x' }, /holeShapes must list one/);
+  has(withShape({ green: undefined }), /green must be an oval/);
+  has(withShape({ green: { width: 22, depth: 28 } }), /green: rotation must be/);
+  has(withShape({ green: { width: -3, depth: 28, rotation: 0 } }), /green: width must be/);
+  has(withShape({ green: { width: 22, depth: 61, rotation: 0 } }), /green: depth must be/);
+  has(withShape({ green: { width: 22, depth: 28, rotation: 180 } }), /green: rotation must be/);
+  has(withShape({ green: { width: 22, depth: 28, rotation: -1 } }), /green: rotation must be/);
+  has(withShape({ green: { width: '22', depth: 28, rotation: 0 } }), /green: width must be/);
+  has(withShape({ green: { x: 1, width: 22, depth: 28, rotation: 0 } }), /unknown key "x"/);
+  has(withShape({ bunkers: [{ ...SHAPE9.bunkers[0], x: 101 }] }), /bunkers 1: x must be/);
+  has(withShape({ bunkers: [{ ...SHAPE9.bunkers[0], y: NaN }] }), /bunkers 1: y must be/);
+  has(withShape({ bunkers: [{ ...SHAPE9.bunkers[0], width: 81 }] }), /bunkers 1: width must be/);
+  has(withShape({ bunkers: [{ ...SHAPE9.bunkers[0], depth: 0 }] }), /bunkers 1: depth must be/);
+  has(withShape({ bunkers: [{ ...SHAPE9.bunkers[0], z: 1 }] }), /unknown key "z"/);
+  has(withShape({ bunkers: Array(SHAPE_LIMITS.bunkersMax + 1).fill(SHAPE9.bunkers[0]) }), /bunkers must be a list of at most 8/);
+  has(withShape({ fairway: Array(SHAPE_LIMITS.fairwayMax + 1).fill(SHAPE9.fairway[0]) }), /fairway must be a list of at most 3/);
+  has(withShape({ fairway: 'x' }), /fairway must be a list/);
+  has(withShape({ elevation: 3 }), /unknown key "elevation"/);
+  has({ ...GOOD, holeShapes: [null, ...Array(8).fill(SHAPE9)] }, /hole 1 must be/);
+});
+
+test('#78: holeShapes goes through toData and toRestFields as nested maps and lists, with no digit lost', () => {
+  assert.deepEqual(toData(WITH_SHAPES).holeShapes, WITH_SHAPES.holeShapes);
+  const rest = toRestFields({ holeShapes: [SHAPE9] }).holeShapes.arrayValue.values[0].mapValue.fields;
+  assert.deepEqual(rest.green.mapValue.fields.rotation, { integerValue: '40' });
+  assert.deepEqual(rest.fairway.arrayValue.values[0].mapValue.fields.rotation, { doubleValue: 170.5 });
+  assert.equal(rest.bunkers.arrayValue.values[0].mapValue.fields.y.integerValue, '-4');
+  assert.deepEqual(toRestFields({ holeShapes: [{ ...SHAPE9, bunkers: [] }] }).holeShapes.arrayValue.values[0].mapValue.fields.bunkers, { arrayValue: { values: [] } });
+});
+
+test('#78 AC8: the real Drumlins holeShapes pass the checks and sit beside the unchanged holeYards, tees and greens', () => {
+  const d = DATA[0];
+  assert.deepEqual(validateCourse(d), []);
+  assert.equal(d.holeShapes.length, 18);
+  assert.deepEqual(d.holeYards, DRUMLINS_BLUE.holes.map((h) => h[3]));
+  assert.equal(d.holeTees.length, 18);
+  assert.deepEqual(holeDistanceWarnings(d).map((w) => w.hole), [1, 2, 6, 13, 16, 18], 'the owner-reviewed warnings are unchanged');
+  assert.deepEqual(toData(d).holeYards, DRUMLINS_BLUE.holes.map((h) => h[3]));
+});
+
+test('#78 AC11: a plan against a stored copy that lacks holeShapes updates only holeShapes, and holeYards is never in the changes', () => {
+  const { holeShapes, ...stored } = toData(DATA[0]);
+  const plan = planChanges({ drumlins: stored }, DATA)[0];
+  assert.equal(plan.action, 'update');
+  assert.deepEqual(plan.changed, ['holeShapes']);
+  assert.ok(!plan.changed.includes('holeYards'));
+  assert.equal(planChanges({ drumlins: toData(DATA[0]) }, DATA)[0].action, 'unchanged');
 });

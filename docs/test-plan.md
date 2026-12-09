@@ -8,12 +8,13 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 178 tests, 178 pass (2026-12-07, with #65: 9 new) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 205 tests, 205 pass (2026-12-09, with #78: 27 new in `us78.test.js`) |
 | Password reset in a real browser (`scripts/check-password-reset.js`, Windows, Chrome, Node 22+) | `npm run test:reset` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 12 checks, 12 pass (2026-12-06, with #61); 4 of 12 on the old code |
 | Offline recommendation and pages in a real browser (`scripts/check-offline-recommend.js`, Windows, Chrome, Node 22+) | `npm run test:offline` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 15 checks; 15 pass in 18 of 20 runs (2026-12-08), the other 2 missed an AC2 time limit that was 2 s then and is 5 s now (see #65 below); red 5 of 15 on the code before. Right after a change to a file in `src/`, a few early runs can fail on stale caching (see #65) |
 | Club setup in a real browser (`scripts/check-club-setup.js`, Windows, Chrome, Node 22+) | `npm run test:clubs` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 17 checks, 17 pass (2026-12-06, with #57); 8 of 17 on the old code |
+| Short-game map in a real browser (`scripts/check-short-game-map.js`, Windows, Chrome, Node 22+) | `npm run test:map` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 30 checks, 30 pass (2026-12-09, with #78): all 18 Drumlins holes, taps, Move pin, the placeholder course, no round, an unreadable round, and no signal |
 | Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 16 tests, 16 pass (2026-12-07, with #65: 1 new) |
-| Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 55 tests, 55 pass (2026-12-09, with #75: 10 new): 32 for the course script and course lists (5 new in #55, 10 in #75), 11 for the rules runner, 12 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
+| Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 60 tests, 60 pass (2026-12-09, with #78: 5 new, 2 changed): 37 for the course script and course lists (5 new in #55, 10 in #75, 5 in #78), 11 for the rules runner, 12 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
 | The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05); re-run after the #52 refactor, 11 pass (2026-12-06) |
 | `npm run emulators` leaves nothing running (Windows) | `npm run test:emulators:cleanup` from the repo root, a few minutes | 14 checks, 14 pass (2026-12-06). Does not cover the save on `Ctrl+C` (AC1's stop and AC2): that was the owner's `Ctrl+C` test, passed 2026-12-06 (see the #52 section) |
 | Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 98.02% of branches (2026-12-05) |
@@ -317,6 +318,47 @@ Drumlins gains `holeTees` and `holeGreens`, 18 `{ lat, lng }` each, from the own
 **Break tests.** 6 of 6 caught after one gap was closed: the validator skipping the two lists, the latitude range check removed, the warning threshold 10% raised to 50%, the seed throwing on a warning, decimals written as `integerValue`, and `toData` rewriting `holeYards` from the coordinates. The last one was **not** caught by the first version of the tests, which only read the data file; `#75 AC7 (negative)` was added and then caught it.
 
 **Not tested:** the live database (see the change log for the live update and its read-back); a browser (no page reads these fields yet; part 2 will).
+
+### DEV · US05b part 2: the Drumlins short-game map draws the real green (#78, added 2026-12-09)
+
+On a Drumlins hole the short-game page draws that hole's green, bunkers and fairway as ovals traced from OpenStreetMap screenshots, with the pin at the green's centre and a legend that credits © OpenStreetMap contributors. Every other course, and a golfer with no round, keeps the placeholder map. The map is drawn play-up (the line of play from the tee to the green points up the screen), which changes no distance and no lie. Tags: L = logic test (`src/test/us78.test.js`), S = script test (`scripts/courses.test.js`), B = real browser at 375 px against plain emulators (`npm run test:map`, committed, repeatable).
+
+| AC | What it says | Test | Tag |
+| --- | --- | --- | --- |
+| 1 | An active Drumlins round on hole N draws that hole's green, bunkers and fairway ovals | `#78 AC1: sizes are yards times the map scale, and offsets are east and north ...`; the same for the play-up turn and for no tee or green coordinates; B draws all 18 holes and counts the ovals against `courses-data.json` (hole 4: 2 bunkers, no fairway; hole 18: none) | L, B |
+| 2 | Taps read green, fringe, sand, fairway and rough from the ovals, with the rotation applied; a bunker between ball and pin is an obstacle | `#78 AC2` (five tests: rotation in `inEllipse`, the five lies, no fairway oval means rough, a bunker lying east-west is hit along east-west only, the obstacle rule). B: a tap in the traced bunker on hole 2 reads "in the sand" and Get guidance gives "Pitch, Sand Wedge"; a tap in the rough reads "in the rough" and the reason says the rough adds distance; a tap on the green points to putting; a tap beyond 30 yards gets the message | L, B |
+| 3 | The pin starts at the green's centre; Move pin works as before | `#78 AC3` (the pin is the map's centre and on the green on all 18 holes). B: pin at (150, 130) on every hole; Move pin to a spot on the green moves it, a spot in a bunker is refused | L, B |
+| 4 | The legend credits © OpenStreetMap contributors, says approximate, names the hole, and no longer says placeholder | `#78 AC4` (page source: the credit, the copyright link, `rel="noopener"`). B: on all 18 holes the legend reads "Drumlins Country Club, hole N. Shapes traced from © OpenStreetMap contributors and approximate, not surveyed ...", links https://www.openstreetmap.org/copyright, and does not start with "Placeholder" | L, B |
+| 5 | Another course, or no round, shows the generic map and legend (negative) | `#78 AC5` (the placeholder courses have no shapes; the generic legend is the default text). B: Pine Hollow and "no round open" both show one green, one bunker, the fairway and rough rectangles, and "Placeholder map, not a real course." | L, B |
+| 6 | An unreadable round, or a hole with no shape, shows the generic map with no uncaught error (negative) | `#78 AC5/AC6: no course, no shapes, a missing hole ... gives null`; `#78 AC6` (page source: the `catch` that restores the generic map). B serves the page a `rounds.js` whose `getActiveRound` rejects: generic map, no uncaught error | L, B |
+| 7 | Ellipse tests only: no polygon code, no network call in the pure module (negative) | `#78 AC7 (negative)` (`shortgame.js` has no polygon, `fetch`, storage or import; the page has no polygon element) | L |
+| 8 | Every hole's green is 15 to 35 yards each way, bunker centres sit outside the green, and the validator names a bad value (negative) | `#78 AC8` in `us78.test.js` (18 greens, 8 bunkers on holes 1, 2, 3, 4 (two), 14 and 15 (two), hole 4 no fairway); in `courses.test.js`: `#78 AC8 (negative)` (20 bad values), `#78 AC1`, and the real data passes | L, S |
+| 9 | No sideways scroll at 375 px and the green is on screen | B on all 18 holes (`scrollWidth` at most 375, the green inside the map's box) | B |
+| 10 | No screenshot, tracing tool or key among the served files or scripts (negative) | `#78 AC10 (negative)`: no image file under `src/` or `scripts/`, no file named like a screenshot, tracer or key, and Hosting serves `src/` only | L |
+| 11 | The live document has 18 `holeShapes` entries and `holeYards` unchanged | `#78 AC11` (the scorecard yards in the data, in `toData` and in the plan against a stored copy: only `holeShapes` changes). The live read-back is in the change log | L, S |
+
+**How the shapes were made, and how good they are.** By colour tracing of the owner's 18 OSM screenshots (not in the repo): the green, sand and fairway fills found by colour, hairline gaps (a tile seam, the thin hole line) closed, and an oval fitted to each. Scale from the 20 m bar: 137 px, about 6.26 px per yard, plus or minus 2%. Sizes and offsets from the green's centre are written in yards and rotation as a bearing from north. Measured against the screenshots:
+
+| Shape | Overlap with the traced region |
+| --- | --- |
+| 18 greens | 93 to 98% (mean 95%) |
+| 8 bunkers | 84 to 96% (mean 89%; the kidney-shaped ones are lowest) |
+| Fairway near the green (inside the 30-yard area; 1 to 3 ovals per hole, none on hole 4) | 80 to 96% (mean 90% over the 17 holes with fairway) |
+| Lie agreement, every classified pixel inside the 30-yard area | 92 to 99% (mean 97%); fairway pixels 95 to 98%, rough pixels 85 to 99% (hole 14 lowest) |
+
+The shapes are approximate and labelled so. The data was compared against the screenshots by these numbers and by eye on holes 2, 4, 14, 15 and 18 (screenshots from `npm run test:map`, kept outside the repo). A fairway oval is only added when it raises the overlap by at least 2 points.
+
+**Results (2026-12-09).** 205 logic tests (27 new), 60 script tests (5 new, 2 changed), 16 rules tests; `npm run test:map` 30 of 30 (the first run failed 1 of 30 on an exact-pixel comparison in the check itself, fixed); `npm run test:offline` 15 of 15 (the short-game page now reads the round).
+
+**Break tests.** 9 of 9 caught: the map never turned play-up, `inEllipse` ignoring the rotation, everything outside the ovals read as fairway, width and depth swapped, the page testing a tap against the placeholder map, the page dropping the OpenStreetMap credit, the page no longer falling back when the round cannot be read, the validator accepting a rotation of 180 or more, and `toRestFields` refusing maps.
+
+**Known limits, not bugs.**
+- **The hole 2 bunker.** Its centre is 29.7 yards from the green's centre (28.6 east, 8 north) and it is 26 yards long, so the edge of the 60-yard-wide map cuts it off. It still counts as an obstacle for a ball whose line to the pin crosses the part on the map.
+- **The screenshots cover 80 to 100% of the 30-yard area** (holes 8 and 10 the lowest). Where a frame ended there is no data, so the map reads rough there.
+- **Rough is only what is not fairway.** OSM does not map rough; the lightest green in the screenshots is read as rough, the darker green as fairway, and anything the ovals do not cover is rough.
+- **Fringe.** The owner's note "the fringe counts as fairway" is read as: the collar of fairway colour round a green is part of the fairway ovals, and the one-yard band that makes a putt from next to the green stays (`decisions/short-game-own-rules.md`). To be confirmed with the owner.
+- **Slope and grade** are still the placeholder (a 5% fall toward the bottom of the map); with the map turned play-up that means toward the golfer on every hole.
+- **Not tested:** a real phone; the live site (see the change log).
 
 ### BUG · US02 Club setup: a club saved right after another is kept, and saves never wait on the signal (#57, added 2026-12-06)
 

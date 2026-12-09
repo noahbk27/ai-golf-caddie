@@ -12,7 +12,14 @@
 // OpenStreetMap (© OpenStreetMap contributors, ODbL). They are stored for the later GPS
 // feature and for the distance warning below. Nothing derives holeYards from them: the
 // scorecard yards are what the app shows.
-const COURSE_FIELDS = ['name', 'holes', 'par', 'slope', 'holeYards', 'holePars', 'holeTees', 'holeGreens'];
+//
+// holeShapes (issue #78) are the ovals the short-game map draws for one hole: the green, its
+// bunkers and the fairway near it, traced by hand-checked colour tracing of OpenStreetMap
+// screenshots and approximate (see docs/test-plan.md). All sizes and offsets are yards.
+const COURSE_FIELDS = ['name', 'holes', 'par', 'slope', 'holeYards', 'holePars', 'holeTees', 'holeGreens', 'holeShapes'];
+
+// Limits for holeShapes, wide enough for a real green and a fairway strip, tight enough to catch a typo.
+const SHAPE_LIMITS = { greenMin: 5, greenMax: 60, ovalMax: 80, offsetMax: 100, bunkersMax: 8, fairwayMax: 3 };
 
 // How far the straight tee-to-green line may differ from the scorecard yards before a hole is listed.
 const WARN_FRACTION = 0.10;
@@ -58,6 +65,48 @@ function validateCourse(course) {
   for (const key of ['holeTees', 'holeGreens']) {
     if (course[key] !== undefined) problems.push(...pointProblems(key, course[key], course.holes));
   }
+  if (course.holeShapes !== undefined) problems.push(...shapeProblems(course.holeShapes, course.holes));
+  return problems;
+}
+
+// One oval: size across (width) and along its bearing (depth), rotation 0 up to under 180 degrees
+// clockwise from north, and, unless it is the green itself, its offset east (x) and north (y) of the green centre.
+function ovalProblems(where, oval, { isGreen }) {
+  const L = SHAPE_LIMITS;
+  if (oval === null || typeof oval !== 'object' || Array.isArray(oval)) return [`${where} must be an oval`];
+  const keys = isGreen ? ['width', 'depth', 'rotation'] : ['x', 'y', 'width', 'depth', 'rotation'];
+  const problems = Object.keys(oval).filter((k) => !keys.includes(k)).map((k) => `${where} has unknown key "${k}"`);
+  const min = isGreen ? L.greenMin : 0;
+  const max = isGreen ? L.greenMax : L.ovalMax;
+  for (const k of ['width', 'depth']) {
+    if (!isNumber(oval[k]) || oval[k] <= min || oval[k] > max) problems.push(`${where}: ${k} must be a number over ${min} and up to ${max} yards`);
+  }
+  if (!isNumber(oval.rotation) || oval.rotation < 0 || oval.rotation >= 180) problems.push(`${where}: rotation must be a number from 0 up to under 180`);
+  if (!isGreen) {
+    for (const k of ['x', 'y']) {
+      if (!isNumber(oval[k]) || Math.abs(oval[k]) > L.offsetMax) problems.push(`${where}: ${k} must be a number from -${L.offsetMax} to ${L.offsetMax} yards`);
+    }
+  }
+  return problems;
+}
+
+/** Problems with holeShapes: one { green, bunkers, fairway } per hole. */
+function shapeProblems(list, holes) {
+  if (!Array.isArray(list) || list.length !== holes) return ['holeShapes must list one { green, bunkers, fairway } per hole'];
+  const problems = [];
+  list.forEach((shape, i) => {
+    const where = `holeShapes hole ${i + 1}`;
+    if (shape === null || typeof shape !== 'object' || Array.isArray(shape)) { problems.push(`${where} must be { green, bunkers, fairway }`); return; }
+    for (const extra of Object.keys(shape).filter((k) => !['green', 'bunkers', 'fairway'].includes(k))) problems.push(`${where} has unknown key "${extra}"`);
+    problems.push(...ovalProblems(`${where} green`, shape.green, { isGreen: true }));
+    for (const [key, max] of [['bunkers', SHAPE_LIMITS.bunkersMax], ['fairway', SHAPE_LIMITS.fairwayMax]]) {
+      if (!Array.isArray(shape[key]) || shape[key].length > max) {
+        problems.push(`${where}: ${key} must be a list of at most ${max} ovals`);
+      } else {
+        shape[key].forEach((oval, j) => problems.push(...ovalProblems(`${where} ${key} ${j + 1}`, oval, { isGreen: false })));
+      }
+    }
+  });
   return problems;
 }
 
@@ -168,38 +217,35 @@ function seedList(live, local) {
   return { courses: [...live, ...local], problems };
 }
 
-// One value as a Firestore REST typed value: text, a whole number, a decimal, or a { lat, lng } map.
+// One value as a Firestore REST typed value: text, a whole number, a decimal, a list, or a map of those.
+// A list inside a list is refused (Firestore does not allow it). What a course may hold is decided by
+// validateCourse, not here.
 function restValue(key, value) {
   if (typeof value === 'string') return { stringValue: value };
   if (Number.isInteger(value)) return { integerValue: String(value) };
   if (isNumber(value)) return { doubleValue: value };
+  if (Array.isArray(value)) {
+    if (value.some(Array.isArray)) throw new Error(`cannot write ${key}: unsupported value`);
+    return { arrayValue: { values: value.map((v) => restValue(key, v)) } };
+  }
+  if (value !== null && typeof value === 'object') {
+    const fields = {};
+    for (const [k, v] of Object.entries(value)) fields[k] = restValue(`${key}.${k}`, v);
+    return { mapValue: { fields } };
+  }
   throw new Error(`cannot write ${key}: unsupported value`);
 }
 
 /**
  * A course's data (see toData) as Firestore REST typed fields, which is how the emulator seed
- * writes. Supported: text, whole numbers, and lists of whole numbers or of { lat, lng } maps.
+ * writes. Supported: text, whole numbers, decimals, lists and maps of those (#75, #78).
  */
 function toRestFields(data) {
   const fields = {};
-  for (const [key, value] of Object.entries(data)) {
-    if (Array.isArray(value)) {
-      const values = value.map((v) => {
-        if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
-          if (!isNumber(v.lat) || !isNumber(v.lng) || Object.keys(v).length !== 2) throw new Error(`cannot write ${key}: unsupported value`);
-          return { mapValue: { fields: { lat: restValue(key, v.lat), lng: restValue(key, v.lng) } } };
-        }
-        if (!Number.isInteger(v)) throw new Error(`cannot write ${key}: unsupported value`);
-        return { integerValue: String(v) };
-      });
-      fields[key] = { arrayValue: { values } };
-    } else {
-      fields[key] = restValue(key, value);
-    }
-  }
+  for (const [key, value] of Object.entries(data)) fields[key] = restValue(key, value);
   return fields;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { COURSE_FIELDS, ID_PATTERN, validateCourse, validateFile, toData, planChanges, readLocalFile, seedList, toRestFields, holeDistanceWarnings, lineYards };
+  module.exports = { COURSE_FIELDS, ID_PATTERN, validateCourse, validateFile, toData, planChanges, readLocalFile, seedList, toRestFields, holeDistanceWarnings, lineYards, SHAPE_LIMITS };
 }
