@@ -35,7 +35,11 @@ test('back arrow: coming from sign-in goes to the dashboard, not back to a page 
 
 test('back arrow: every screen has it except sign-in and the dashboard (negative)', () => {
   const pages = fs.readdirSync(SRC).filter((f) => f.endsWith('.html'));
-  assert.ok(pages.length >= 11);
+  // The explicit list of pages: a page added or removed must be added here or the test fails (#72 removed edit-clubs.html).
+  assert.deepEqual([...pages].sort(), [
+    'club-setup.html', 'dashboard.html', 'enter-score.html', 'history.html', 'index.html',
+    'putting.html', 'recommend.html', 'round.html', 'short-game.html', 'start-round.html',
+  ]);
   for (const page of pages) {
     const html = fs.readFileSync(path.join(SRC, page), 'utf8');
     const has = html.includes('<script src="assets/back.js"></script>');
