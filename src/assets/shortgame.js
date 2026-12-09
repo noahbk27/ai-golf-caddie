@@ -1,10 +1,11 @@
 /**
  * Caddie — short game guidance (US05)
  *
- * No real GPS or course map exists yet (CP-M3 is not started), so the
- * "bird's-eye view" is a schematic of a generic green surround, and
- * distance, lie, slope and obstacles are read from where the golfer taps
- * the ball and the pin on it rather than from a live position fix.
+ * No live GPS exists yet, so the "bird's-eye view" is a schematic: a generic
+ * green surround, or, for a hole whose course has traced shapes (Drumlins,
+ * issue #78, geometryFor), ovals traced from OpenStreetMap. Distance, lie,
+ * slope and obstacles are read from where the golfer taps the ball and the
+ * pin on it rather than from a live position fix.
  *
  * The rules are the product owner's own, recorded in
  * docs/decisions/short-game-own-rules.md. Every number below is a
@@ -81,30 +82,96 @@ const SHOT_NOTE = {
 
 // ---- the schematic map ----------------------------------------------------
 
+// An ellipse may carry `rot`, degrees clockwise on the screen (SVG's rotate). The test is the same
+// ellipse test, run in the ellipse's own frame: the point is turned back by `rot` first.
 function inEllipse(point, ellipse) {
-  const { cx, cy, rx, ry } = ellipse;
-  return (point.x - cx) ** 2 / rx ** 2 + (point.y - cy) ** 2 / ry ** 2 <= 1;
+  const { cx, cy, rx, ry, rot = 0 } = ellipse;
+  let dx = point.x - cx;
+  let dy = point.y - cy;
+  if (rot) {
+    const angle = (rot * Math.PI) / 180;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    [dx, dy] = [dx * c + dy * s, -dx * s + dy * c];
+  }
+  return dx ** 2 / rx ** 2 + dy ** 2 / ry ** 2 <= 1;
 }
 
 function inRect(point, rect) {
   return point.x >= rect.x1 && point.x <= rect.x2 && point.y >= rect.y1 && point.y <= rect.y2;
 }
 
-function distanceInYards(from, to) {
+function distanceInYards(from, to, scale = GEOMETRY.scale) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  return Math.round(Math.sqrt(dx * dx + dy * dy) / GEOMETRY.scale);
+  return Math.round(Math.sqrt(dx * dx + dy * dy) / scale);
 }
 
-/** Returns 'sand', 'green', 'fringe', 'rough', or 'fairway' for a tapped point. */
-function lieAtPoint(point) {
-  const { green, fringeYards, scale } = GEOMETRY;
-  if (GEOMETRY.obstacles.some((o) => o.kind === 'sand' && inEllipse(point, o))) return 'sand';
+/**
+ * Returns 'sand', 'green', 'fringe', 'rough', or 'fairway' for a tapped point.
+ * `geometry` defaults to the generic placeholder map. A traced hole (see geometryFor) lists its
+ * fairway ovals: a point in none of them, and not on the green, fringe or sand, is rough. The
+ * placeholder map has a rough rectangle instead and reads everything else as fairway.
+ */
+function lieAtPoint(point, geometry = GEOMETRY) {
+  const { green, fringeYards, scale } = geometry;
+  if (geometry.obstacles.some((o) => o.kind === 'sand' && inEllipse(point, o))) return 'sand';
   if (inEllipse(point, green)) return 'green';
   const band = fringeYards * scale;
-  if (inEllipse(point, { cx: green.cx, cy: green.cy, rx: green.rx + band, ry: green.ry + band })) return 'fringe';
-  if (inRect(point, GEOMETRY.rough)) return 'rough';
+  if (inEllipse(point, { ...green, rx: green.rx + band, ry: green.ry + band })) return 'fringe';
+  if (geometry.fairway) return geometry.fairway.some((o) => inEllipse(point, o)) ? 'fairway' : 'rough';
+  if (inRect(point, geometry.rough)) return 'rough';
   return 'fairway';
+}
+
+/** The bearing in degrees clockwise from north, 0 up to under 360, from a tee to a green ({ lat, lng } each). */
+function bearingBetween(from, to) {
+  const north = to.lat - from.lat;
+  const east = (to.lng - from.lng) * Math.cos((from.lat * Math.PI) / 180);
+  return ((Math.atan2(east, north) * 180) / Math.PI + 360) % 360;
+}
+
+/**
+ * The map for one hole of a course that has traced shapes (course.holeShapes, issue #78), in the
+ * same form as GEOMETRY, or null when the course or the hole has none (the page then uses the
+ * generic placeholder map). Pure: it only reads the course it is given.
+ *
+ * The shapes are in yards east and north of the green's centre. The map is drawn play-up: the line
+ * of play (the bearing from holeTees to holeGreens, 0 when they are missing) points up the screen,
+ * which changes nothing about distances or lies. The pin starts at the green's centre, which is the
+ * centre of the viewBox. Slope stays the placeholder from GEOMETRY.
+ */
+function geometryFor(course, hole) {
+  const shape = course && Array.isArray(course.holeShapes) ? course.holeShapes[hole - 1] : undefined;
+  if (!shape || !shape.green) return null;
+  const { viewBox, scale, fringeYards, areaYards, slope } = GEOMETRY;
+  const centre = { x: viewBox.width / 2, y: viewBox.height / 2 };
+  const tee = Array.isArray(course.holeTees) ? course.holeTees[hole - 1] : undefined;
+  const greenPoint = Array.isArray(course.holeGreens) ? course.holeGreens[hole - 1] : undefined;
+  const play = tee && greenPoint ? bearingBetween(tee, greenPoint) : 0;
+  const a = (play * Math.PI) / 180;
+  // World (east, north) yards to the map: play-up, so screen-right is the bearing play + 90.
+  const place = (east, north) => ({
+    x: centre.x + scale * (east * Math.cos(a) - north * Math.sin(a)),
+    y: centre.y - scale * (east * Math.sin(a) + north * Math.cos(a)),
+  });
+  // width runs across the oval, depth along its bearing; before rotating, depth is the up-down axis.
+  const toEllipse = (o, east, north) => {
+    const at = place(east, north);
+    return { cx: at.x, cy: at.y, rx: (o.width / 2) * scale, ry: (o.depth / 2) * scale, rot: o.rotation - play };
+  };
+  return {
+    viewBox,
+    scale,
+    hole: { ...centre },
+    green: toEllipse(shape.green, 0, 0),
+    obstacles: (shape.bunkers || []).map((o) => ({ kind: 'sand', ...toEllipse(o, o.x, o.y) })),
+    fairway: (shape.fairway || []).map((o) => toEllipse(o, o.x, o.y)),
+    fringeYards,
+    areaYards,
+    slope,
+    traced: true,
+  };
 }
 
 /**
@@ -116,30 +183,30 @@ function lieAtPoint(point) {
  *   greenYards  yards of green between the ball and the pin
  *   obstacle    true when sand or water lies between them
  */
-function readSituation(ball, pin) {
+function readSituation(ball, pin, geometry = GEOMETRY) {
   const dx = pin.x - ball.x;
   const dy = pin.y - ball.y;
   const length = Math.sqrt(dx * dx + dy * dy);
 
   // Obstacles the ball is already sitting in don't count as in the way.
-  const inWay = GEOMETRY.obstacles.filter((o) => !inEllipse(ball, o));
+  const inWay = geometry.obstacles.filter((o) => !inEllipse(ball, o));
   let greenSamples = 0;
   let obstacle = false;
   for (let i = 0; i <= SAMPLES; i += 1) {
     const point = { x: ball.x + (dx * i) / SAMPLES, y: ball.y + (dy * i) / SAMPLES };
-    if (inEllipse(point, GEOMETRY.green)) greenSamples += 1;
+    if (inEllipse(point, geometry.green)) greenSamples += 1;
     if (inWay.some((o) => inEllipse(point, o))) obstacle = true;
   }
 
   // Going the way the water runs is downhill, so the uphill grade is negated.
-  const { fallX, fallY, gradePercent } = GEOMETRY.slope;
+  const { fallX, fallY, gradePercent } = geometry.slope;
   const along = length === 0 ? 0 : (dx * fallX + dy * fallY) / length;
 
   return {
-    distance: distanceInYards(ball, pin),
-    lie: lieAtPoint(ball),
+    distance: distanceInYards(ball, pin, geometry.scale),
+    lie: lieAtPoint(ball, geometry),
     grade: Math.round(-gradePercent * along * 10) / 10 + 0, // + 0 turns -0 into 0
-    greenYards: Math.round(((length * greenSamples) / (SAMPLES + 1)) / GEOMETRY.scale),
+    greenYards: Math.round(((length * greenSamples) / (SAMPLES + 1)) / geometry.scale),
     obstacle,
   };
 }
@@ -253,6 +320,6 @@ function shortGameApproach(clubs, situation) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    shortGameApproach, readSituation, lieAtPoint, distanceInYards, GEOMETRY, CLUB_ORDER,
+    shortGameApproach, readSituation, lieAtPoint, distanceInYards, geometryFor, bearingBetween, inEllipse, GEOMETRY, CLUB_ORDER,
   };
 }

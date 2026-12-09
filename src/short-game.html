@@ -24,7 +24,7 @@
       <button type="button" class="move-pin-btn" id="move-pin">Move pin</button>
     </div>
 
-    <p class="map-legend">Placeholder map, not a real course. Light green is the putting surface. Tan is sand. The darker band is rough. Everything else is fairway, and a ball within a yard of the green counts as on the fringe. The dashed ring is 30 yards from the pin.</p>
+    <p class="map-legend" id="map-legend">Placeholder map, not a real course. Light green is the putting surface. Tan is sand. The darker band is rough. Everything else is fairway, and a ball within a yard of the green counts as on the fringe. The dashed ring is 30 yards from the pin.</p>
 
     <p class="map-hint" id="map-hint" hidden></p>
     <p class="map-readout" id="map-readout" hidden></p>
@@ -45,10 +45,12 @@
 
   <script src="assets/back.js"></script>
   <script src="assets/shortgame.js"></script>
+  <script src="assets/round-logic.js"></script>
   <script src="assets/profile-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
     import { getProfile } from './assets/profile.js';
+    import { getActiveRound } from './assets/rounds.js';
     const session = await requireSession();
     document.getElementById('signout').addEventListener('click', signOut);
 
@@ -61,6 +63,7 @@
     const resultApproach = document.getElementById('result-approach');
     const resultDetail = document.getElementById('result-detail');
     const resultReason = document.getElementById('result-reason');
+    const mapLegend = document.getElementById('map-legend');
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const LIE_LABEL = {
@@ -71,6 +74,8 @@
     };
 
     let clubs = [];
+    // The map in use: the generic placeholder, or the hole's traced map (geometryFor) once the round is read.
+    let geo = GEOMETRY;
     let pin = { ...GEOMETRY.hole };
     let currentPoint = null;
     let movingPin = false;
@@ -84,33 +89,61 @@
       return node;
     }
 
+    // An ellipse of the map; a traced oval carries `rot`, degrees clockwise, turned about its own centre.
+    function ellipseEl(o, cls) {
+      const attrs = { cx: o.cx, cy: o.cy, rx: o.rx, ry: o.ry, class: cls };
+      if (o.rot) attrs.transform = `rotate(${o.rot} ${o.cx} ${o.cy})`;
+      return el('ellipse', attrs);
+    }
+
     function drawMap() {
-      const { viewBox, green, obstacles, rough } = GEOMETRY;
+      const { viewBox, green, obstacles, rough } = geo;
 
-      svg.appendChild(el('rect', {
-        x: 0, y: 0, width: viewBox.width, height: viewBox.height, class: 'zone-fairway',
-      }));
+      if (geo.fairway) {
+        // A traced hole: rough everywhere, fairway ovals on top of it.
+        svg.appendChild(el('rect', {
+          x: 0, y: 0, width: viewBox.width, height: viewBox.height, class: 'zone-rough',
+        }));
+        geo.fairway.forEach((o) => svg.appendChild(ellipseEl(o, 'zone-fairway')));
+      } else {
+        svg.appendChild(el('rect', {
+          x: 0, y: 0, width: viewBox.width, height: viewBox.height, class: 'zone-fairway',
+        }));
 
-      svg.appendChild(el('rect', {
-        x: rough.x1, y: rough.y1, width: rough.x2 - rough.x1, height: rough.y2 - rough.y1, class: 'zone-rough',
-      }));
+        svg.appendChild(el('rect', {
+          x: rough.x1, y: rough.y1, width: rough.x2 - rough.x1, height: rough.y2 - rough.y1, class: 'zone-rough',
+        }));
+      }
 
-      svg.appendChild(el('ellipse', {
-        cx: green.cx, cy: green.cy, rx: green.rx, ry: green.ry, class: 'zone-green',
-      }));
+      svg.appendChild(ellipseEl(green, 'zone-green'));
 
       obstacles.forEach((o) => {
-        svg.appendChild(el('ellipse', { cx: o.cx, cy: o.cy, rx: o.rx, ry: o.ry, class: `zone-${o.kind}` }));
+        svg.appendChild(ellipseEl(o, `zone-${o.kind}`));
       });
 
       drawPin();
+    }
+
+    // Says what the traced map is, and credits where the shapes come from (OpenStreetMap, ODbL).
+    function showTracedLegend(active) {
+      svg.setAttribute('aria-label', 'Map of the green and its surrounds, traced from OpenStreetMap and approximate. Tap to mark your ball.');
+      mapLegend.textContent = '';
+      mapLegend.append(
+        `${active.course.name}, hole ${active.currentHole}. Shapes traced from `,
+      );
+      const credit = document.createElement('a');
+      credit.href = 'https://www.openstreetmap.org/copyright';
+      credit.target = '_blank';
+      credit.rel = 'noopener';
+      credit.textContent = '© OpenStreetMap contributors';
+      mapLegend.append(credit, ' and approximate, not surveyed. Light green is the putting surface, tan is sand, the lighter band is fairway and the darker green is rough. A ball within a yard of the green counts as on the fringe. The dashed ring is 30 yards from the pin.');
     }
 
     // The pin, its flag and the 30-yard ring around it. Redrawn when the pin moves.
     function drawPin() {
       pinElements.forEach((node) => node.remove());
       pinElements = [
-        el('circle', { cx: pin.x, cy: pin.y, r: GEOMETRY.areaYards * GEOMETRY.scale, class: 'yardage-ring' }),
+        el('circle', { cx: pin.x, cy: pin.y, r: geo.areaYards * geo.scale, class: 'yardage-ring' }),
         el('circle', { cx: pin.x, cy: pin.y, r: 3, class: 'hole-marker' }),
         el('line', { x1: pin.x, y1: pin.y, x2: pin.x, y2: pin.y - 26, class: 'flagstick' }),
         el('path', { d: `M ${pin.x} ${pin.y - 26} l 14 5 l -14 5 z`, class: 'flag' }),
@@ -171,7 +204,7 @@
     // golfer why there is nothing to recommend. Returns true when guidance
     // can be requested.
     function showReadout() {
-      const read = readSituation(currentPoint, pin);
+      const read = readSituation(currentPoint, pin, geo);
 
       if (read.lie === 'green') {
         showHint("That's on the green — try <a href=\"putting.html\">putting guidance</a> instead.");
@@ -182,8 +215,8 @@
         return false;
       }
 
-      if (read.distance > GEOMETRY.areaYards) {
-        showHint(`That's ${read.distance} yards from the pin. Short game guidance covers the ${GEOMETRY.areaYards} yards around the green, so tap closer.`);
+      if (read.distance > geo.areaYards) {
+        showHint(`That's ${read.distance} yards from the pin. Short game guidance covers the ${geo.areaYards} yards around the green, so tap closer.`);
         mapReadout.hidden = true;
         getGuidanceBtn.hidden = true;
         currentPoint = null;
@@ -204,7 +237,7 @@
       const point = toSvgPoint(event.clientX, event.clientY);
 
       if (movingPin) {
-        if (lieAtPoint(point) !== 'green') {
+        if (lieAtPoint(point, geo) !== 'green') {
           showHint('The pin has to be on the green. Tap the light green to place it.');
           return;
         }
@@ -223,7 +256,7 @@
 
     getGuidanceBtn.addEventListener('click', () => {
       if (!currentPoint) return;
-      const { shot, club, power, reason } = shortGameApproach(clubs, readSituation(currentPoint, pin));
+      const { shot, club, power, reason } = shortGameApproach(clubs, readSituation(currentPoint, pin, geo));
       resultApproach.textContent = shot;
       resultDetail.textContent = club ? (power === null ? club.name : `${club.name} · ${power}% power`) : '';
       resultReason.textContent = reason;
@@ -240,6 +273,20 @@
     });
 
     clubs = (await getProfile(session.uid)).clubs;
+
+    // The hole's own map when the round's course has traced shapes (Drumlins); any problem reading the
+    // round, or a course or hole without shapes, leaves the generic placeholder map.
+    try {
+      const active = await getActiveRound(session.uid);
+      const traced = active ? geometryFor(active.course, active.currentHole) : null;
+      if (traced) {
+        geo = traced;
+        pin = { ...geo.hole };
+        showTracedLegend(active);
+      }
+    } catch {
+      geo = GEOMETRY;
+    }
     drawMap();
   </script>
 </body>
