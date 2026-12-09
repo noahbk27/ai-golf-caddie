@@ -169,19 +169,20 @@ Items here come before everything else in this file.
 
 ---
 
-### US05b · Drumlins greens match the real course (#75, then issue 2 TBD)
+### US05b · Drumlins greens match the real course (#75, #78)
 
-Version v1.2.0. Added 2026-12-09 (owner). Two issues, in this order: **#75** (data) then **issue 2** (number given when it is created, after the owner has sent the data and screenshots). **Part 1 (#75) shipped 2026-12-09** (PR #76; the live Drumlins document has the coordinates and an unchanged `holeYards`, see `docs/changelog.md`). Part 2 is not started.
+Version v1.2.0. Added 2026-12-09 (owner). Two issues, in this order: **#75** (data) then **#78** (the map, after the owner sent the screenshots). **Part 1 (#75) shipped 2026-12-09** (PR #76; the live Drumlins document has the coordinates and an unchanged `holeYards`, see `docs/changelog.md`). Part 2 (#78) is in progress.
 
 **Story.** As a golfer at Drumlins, I want the short-game map to look like the green I'm standing at, so that the distance, lie and obstacles it reads match what I see.
 
 **Decisions (owner, 2026-12-09).**
 - Coordinates are `{ lat, lng }` maps, in lists `holeTees` and `holeGreens` on the Drumlins course document. The owner enters tee and green-center coordinates from OpenStreetMap; approximate is fine.
 - The tee-to-green check is a **warning, never a test failure.** Scorecard yards follow the fairway, so doglegs read short; the owner reviews the listed holes.
-- Each Drumlins green is drawn as an **oval** with real width, depth and rotation, and bunkers are ovals too. No polygons: the existing ellipse tap and line logic (`inEllipse`) stays. The pin starts at the green's center; Move pin is unchanged.
+- Each Drumlins green is drawn as an **oval** with real width, depth and rotation, and bunkers and the fairway near the green are ovals too. No polygons: the existing ellipse tap and line logic (`inEllipse`) stays. The pin starts at the green's center; Move pin is unchanged.
+- The lightest green in the screenshots is rough, the darker green is fairway; everything that is not green, fairway, bunker or tee is rough. The fairway near each green is traced too (one to three ovals). The map is drawn play-up. Shapes live on the course document as `holeShapes`.
 - Slope and grade stay placeholders. The OSM screenshots are a tracing reference only and are not served by the app.
 - Only Drumlins gets real data. The eight other seeded courses are made-up placeholders (`scripts/local-courses.json`, emulators only) and keep the generic map.
-- Attribution: the map legend says the shapes are traced from © OpenStreetMap contributors and approximate. Coordinates are derived from OSM data (ODbL); no tiles are used or requested.
+- Attribution: the map legend says the shapes are traced from © OpenStreetMap contributors and approximate (rough is simply what the ovals do not cover). Coordinates are derived from OSM data (ODbL); no tiles are used or requested.
 
 **Issue 1 (#75): tee and green-center coordinates in the course data**
 
@@ -194,19 +195,23 @@ Version v1.2.0. Added 2026-12-09 (owner). Two issues, in this order: **#75** (da
 7. Given the real Drumlins data, when I read `courses-data.json`, then each of the 18 holes has a tee and a green-center coordinate that came from the owner's template.
 8. Given the emulators, when I run `node scripts/seed-courses.js`, then Drumlins is seeded with the new fields, and a re-run says "left as is".
 
-**Issue 2 (number TBD): the Drumlins map draws the real green**
+**Issue 2 (#78): the Drumlins map draws the real green, bunkers and fairway**
 
-Starts only after #75 is merged and the owner has sent the screenshots. Per hole it adds the green's width, depth and rotation and each bunker's oval, in yards from the green center, traced from the screenshots (approximate, labelled so).
+Starts after #75 is merged and the owner has sent the screenshots. Per hole it adds `holeShapes` to the Drumlins course document: the green's width, depth and rotation, each bunker and each fairway oval (width, depth, rotation and offset in yards from the green's center), traced from the screenshots by colour (approximate, labelled so). The owner's calls on 2026-12-09: the lightest green in the screenshots is rough, the darker green is fairway, and everything outside the green, fringe, fairway and bunkers is rough; fairway is traced as ovals; the map is drawn play-up; shapes live on the course document; the tracing tool stays outside the repo; the fringe's one-yard putting band is kept (assumption, see `decisions/short-game-own-rules.md`).
 
-1. Given an active Drumlins round on hole N, when I open short game, then the map draws hole N's green as an oval with its width, depth and rotation, and its bunkers as ovals.
-2. Given that map, when I tap on the green, on the fringe, in a bunker and in the rough, then each is read as that lie by the existing ellipse logic, and a ball with a bunker between it and the pin reads as an obstacle.
-3. Given that map, when it opens, then the pin starts at the green's center, and Move pin works as today.
-4. Given the legend, when I read it, then it says the Drumlins shapes are traced from © OpenStreetMap contributors and approximate, and no longer calls the map a placeholder for Drumlins.
-5. Given a round on any other course, when I open short game, then the generic placeholder map shows as today. (negative)
-6. Given the active round cannot be read, when I open short game, then the generic map shows with no uncaught error. (negative)
-7. Given the rotated oval, when the tap logic runs, then it still uses ellipse tests only (no polygon code) and `recommendClub` and `shortGameApproach` stay pure with no network call. (negative)
-8. Given short game at 375 px, when it opens, then there is no horizontal scrolling.
-9. Given `src/` and the deployed site, when I search them, then no OSM screenshot is among the served files. (negative)
+1. Given an active Drumlins round on hole N, when I open short game, then the map draws hole N's green as an oval with its width, depth and rotation, its bunkers as ovals, and the fairway near the green as one to three ovals.
+2. Given that map, when I tap on the green, on the fringe, in a bunker, in the fairway and elsewhere, then each is read as green, fringe, sand, fairway and rough by the existing ellipse logic with the rotation applied, and a ball with a bunker between it and the pin reads as an obstacle.
+3. Given that map, when it opens, then the pin starts at the green's center and Move pin works as today; the 30-yard ring is centered on the pin.
+4. Given the legend on a Drumlins hole, when I read it, then it credits © OpenStreetMap contributors, says the shapes are traced and approximate, and no longer calls the map a placeholder. (negative: the legend on other courses is unchanged)
+5. Given a round on any other course, or no round, when I open short game, then the generic placeholder map and its legend show as today. (negative)
+6. Given the active round cannot be read, or the hole has no shape, when I open short game, then the generic map shows with no uncaught error. (negative)
+7. Given the code, when I search it, then the rotation is handled by ellipse tests only (no polygon code), `recommendClub` and `shortGameApproach` have no network call, and the existing short-game tests pass unchanged. (negative)
+8. Given the `holeShapes` data, when the tests run, then every hole has a green 15 to 35 yards each way, bunker centers sit outside the green, and the validator rejects a missing, negative, oversized, out-of-range or extra-key value. (negative)
+9. Given short game at 375 px, when it opens on every Drumlins hole, then there is no horizontal scrolling and the green is on screen.
+10. Given `src/`, the repo and the deployed site, when I search them, then no OSM screenshot, key path or tracing tool is among them. (negative)
+11. Given the live site after the owner's yes, when I read `courses/drumlins`, then `holeShapes` has 18 entries and `holeYards` still equals the scorecard.
+
+**Known limits (recorded, not bugs).** The hole 2 bunker's center is about 30 yards from the green's center and it is 26 yards long, so the edge of the 60-yard-wide map cuts it off. The screenshots cover 80 to 100% of the 30-yard area, and where a frame ends the map reads rough. Slope stays the placeholder.
 
 **Definition of Done.** Per issue: tests pass and the app runs; issue 1 also shows the owner the distance warnings and does not touch the live database until the owner says yes. Backlog, test plan, architecture doc and its change log, todo and changelog updated.
 

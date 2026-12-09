@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.14, 2026-12-09 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.15, 2026-12-09 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -35,7 +35,7 @@ Every box names the requirement it serves. A box with no requirement would not b
  start-round.html    ───────► rounds.js     course search,   ─► Firestore rounds, courses
  round.html                                 active round
  recommend.html      ───────► recommend.js  club pick (pure function over saved clubs)
- short-game.html     ───────► shortgame.js  approach pick (fixed geometry)
+ short-game.html     ───────► shortgame.js  approach pick (traced or fixed map)
  enter-score.html    ───────► scores.js     score entry, standing ─► Firestore scores
  putting.html        ───────► putting.js    slope, line, speed (US06, Must)
 ```
@@ -96,7 +96,7 @@ Matches PRD §7, with the single-distance change from `decisions/club-distance-s
 | Profile | handicap (signed number, one decimal, negative = plus handicap) | Firestore `users/{uid}` |
 | Club | name, distance (single whole-yard carry) | Firestore `users/{uid}/clubs/{name}` |
 | Round | courseId, startHole, startedAt, endedAt (null while in progress). The current hole is derived: startHole plus holes scored, never past the last hole | Firestore `users/{uid}/rounds/{roundId}` |
-| Course | id, name, holes, par, slope; optional per-hole holeYards, holePars, and (Drumlins only, #75) holeTees and holeGreens, one { lat, lng } per hole from OpenStreetMap, stored for the later GPS feature and a distance warning, never used to change holeYards | Firestore `courses/{courseId}` (Drumlins from `scripts/courses-data.json`, which is also the live list, plus eight placeholder courses from the local-only `scripts/local-courses.json`; seeded into the emulator by `scripts/seed-courses.js`) |
+| Course | id, name, holes, par, slope; optional per-hole holeYards, holePars, and (Drumlins only, #75) holeTees and holeGreens, one { lat, lng } per hole from OpenStreetMap, stored for the later GPS feature and a distance warning, never used to change holeYards; and (Drumlins only, #78) holeShapes, the traced green, bunker and fairway ovals the short-game map draws, in yards | Firestore `courses/{courseId}` (Drumlins from `scripts/courses-data.json`, which is also the live list, plus eight placeholder courses from the local-only `scripts/local-courses.json`; seeded into the emulator by `scripts/seed-courses.js`) |
 | Score | hole (the document ID, so re-entering replaces), strokes | Firestore `users/{uid}/rounds/{roundId}/scores/{hole}` |
 | Recommendation | computed, never stored | n/a |
 | Putting guidance | computed from a per-hole slope seed, never stored | n/a |
@@ -108,7 +108,7 @@ users/{uid}                                    handicap
 users/{uid}/clubs/{clubName}                   distance
 users/{uid}/rounds/{roundId}                   courseId, startHole, startedAt, endedAt
 users/{uid}/rounds/{roundId}/scores/{hole}     strokes
-courses/{courseId}                             name, holes, par, slope, holeYards, holePars, holeTees, holeGreens   (read-only to clients; the last four are optional)
+courses/{courseId}                             name, holes, par, slope, holeYards, holePars, holeTees, holeGreens, holeShapes   (read-only to clients; the last five are optional)
 ```
 
 Security rules limit `users/{uid}/**` to that signed-in user. Firebase Authentication holds the password hash; the app never sees it (PRD §7).
@@ -145,7 +145,7 @@ This is the hop most likely to fail on a course with weak signal, so it is the f
 
 The result carries a club, a swing percent and a reason string. The golfer can override from their bag.
 
-**Short game (US05).** The ball and pin positions are mapped onto a fixed green geometry to get the distance, the lie (fringe, fairway, rough or sand), the slope along the line to the pin, whether the pin is short-sided and whether an obstacle lies between (rules in `decisions/short-game-own-rules.md`). The shot is the first match of: sand means the Sand Wedge (or the most loft owned); fringe means a putt; an obstacle or a short-sided pin means a pitch; plenty of green means a bump & run; otherwise 10 yards or less a chip, 11 to 20 a bump & run, over 20 a pitch. Bump & run uses the Pitching Wedge, chip the Gap Wedge, pitch the Sand Wedge or Lob Wedge, all from the golfer's bag; the putter is never checked. Swing strength is the target over the club's full-swing distance, to the nearest 5%, capped at 100. Rough adds distance here (target divided by 1.15), and the slope adds or removes a percentage of the target. The result carries a shot, a club, a strength and a reason, and a putt adds the ball line. The pin can be moved by the golfer and everything is recomputed.
+**Short game (US05).** The ball and pin positions are mapped onto a green geometry (the fixed placeholder, or for a hole whose course has `holeShapes` the traced ovals from `geometryFor`, #78) to get the distance, the lie (fringe, fairway, rough or sand), the slope along the line to the pin, whether the pin is short-sided and whether an obstacle lies between (rules in `decisions/short-game-own-rules.md`). The shot is the first match of: sand means the Sand Wedge (or the most loft owned); fringe means a putt; an obstacle or a short-sided pin means a pitch; plenty of green means a bump & run; otherwise 10 yards or less a chip, 11 to 20 a bump & run, over 20 a pitch. Bump & run uses the Pitching Wedge, chip the Gap Wedge, pitch the Sand Wedge or Lob Wedge, all from the golfer's bag; the putter is never checked. Swing strength is the target over the club's full-swing distance, to the nearest 5%, capped at 100. Rough adds distance here (target divided by 1.15), and the slope adds or removes a percentage of the target. The result carries a shot, a club, a strength and a reason, and a putt adds the ball line. The pin can be moved by the golfer and everything is recomputed.
 
 **Putting (US06).** Slope direction and severity come from a hash of course + hole, not real contour data — the same hole reads the same way every time rather than re-rolling on each visit. The putting line bows opposite the break (aim high, let the slope bring it back), and speed (soft/medium/firm) is picked from distance adjusted for whether the putt plays uphill or downhill along that slope.
 
@@ -230,3 +230,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-12-07 | v0.12 (version line, §1, §7, the time risk and the §9 question only): records that the Nov 1 tripwire fired and web-first was taken, with Flutter deferred, not cancelled. The §1 table, the prototype-storage row of §7 and the §9 question are revised to match | `decisions/web-first-on-firebase.md` |
 | 2026-12-09 | v0.13 (diagram line only): `edit-clubs.html` is removed from the page list in §1; it was an early sign-in stub that nothing linked to except a dashboard note, and club editing is `club-setup.html` | GitHub issue #72 |
 | 2026-12-09 | v0.14 (Course row, target shape and this line only): Drumlins gains `holeTees` and `holeGreens`, 18 `{ lat, lng }` each, from OpenStreetMap (© OpenStreetMap contributors, ODbL), entered by the owner. They are kept for the later GPS feature and for a warning that lists holes whose straight tee-to-green line differs from the scorecard by more than 10%. The scorecard `holeYards` stay the distances the app shows and are never derived from the coordinates. Doglegs read short and hole 18 is steeply downhill, so six holes are listed; the owner reviewed them. No security-rule change | GitHub issue #75 |
+| 2026-12-09 | v0.15 (diagram line, Course row, target shape, the short-game paragraph of §5 and this line only): Drumlins gains `holeShapes`, one `{ green, bunkers, fairway }` per hole in yards, traced from OpenStreetMap screenshots (© OpenStreetMap contributors, ODbL) and approximate. `shortgame.js` gains a pure `geometryFor(course, hole)` that returns a map in the shape of `GEOMETRY` (or null, and the page then keeps the placeholder map), and `inEllipse` takes an optional rotation; `lieAtPoint` and `readSituation` take an optional geometry and default to the placeholder, so existing calls are unchanged. On a traced hole the lies are sand, green, the one-yard fringe, fairway (inside a fairway oval), else rough. The map is drawn play-up. `short-game.html` reads the active round through `rounds.js` and falls back to the placeholder map on any failure. `toRestFields` now writes maps and decimals; `validateCourse` decides what a course may hold. No security-rule change; the recommendation path is untouched and has no network call | GitHub issue #78 |
