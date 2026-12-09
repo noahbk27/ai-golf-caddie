@@ -466,6 +466,38 @@ Not to be worked on now. `src/test/us01b.test.js` (US01b AC1) passes only if `in
 
 ---
 
+### Bug · US04 offline: the recommendation form sometimes waits on the profile read, up to 15 s once (found in the #65 offline check)
+
+Not started, and no fix until the measurement below is done. No issue yet (it is made when the work starts). Not ranked: the owner decides where it goes. Version to be set when ranked.
+
+**Story.** As a golfer on the course with no signal, I want the club recommendation form to appear straight away every time, so that the one screen I rely on never makes me wait. CLAUDE.md says the recommendation path has no network call; today `getProfile` reads the profile with `getDoc`, which asks the server first.
+
+**What happens today** (measured 2026-12-07 and 2026-12-08, headless Chrome at 375 px on the emulators, golfer with a handicap saved, every page visited online first; full numbers in the #65 section of `docs/test-plan.md`).
+
+- Offline, `recommend.html` usually shows its form in about 0.1 s. In 20 runs on 2026-12-08, **9 took over 400 ms** (473 to 1163 ms, median 370 ms). Earlier runs gave 420, 660, 1592, 1836, 2252 and 2521 ms, and **once the form did not appear for the whole 15 s wait** (only the page's title). The answer was right every time.
+- **The delay comes after the page has loaded.** The browser's page-load event came at 26 to 165 ms in every run, slow or fast; what is waited for is `getProfile`, because the form appears only when it resolves.
+- **No pattern** with run order, run length or how slow the previous step was. It is not the stale-cache problem (#65 test plan). The session of 2026-12-08 was slow overall (CPU 54% busy with nothing of the check running), so the tail cannot be told apart from machine load yet.
+- The old code (before #65) showed no tail in 11 runs (96 to 114 ms), but its runs differ from the fixed code's, and a difference this size turns up by chance about one time in eight. Not conclusive.
+
+**Hypothesis to test first (owner, 2026-12-08).** `getDoc` asks the server and falls back to the cache only after Firestore decides the client is offline, which can take as long as its offline timeout of about 10 s. Reading with `getDocFromCache` first may remove the tail. Against it: most slow runs took 0.4 to 2.5 s, not 10 s, so it would explain the 15 s hang better than the rest.
+
+**Acceptance criteria (proposed; the second and third apply only if the hypothesis holds)**
+
+1. Given the same profile document and no signal, when `getDoc` and `getDocFromCache` are each timed in at least 50 runs on a quiet machine, then the median, the 90th percentile and the slowest of each are recorded in `docs/test-plan.md`, and the hypothesis is recorded as confirmed or refuted.
+2. Given no signal, when the recommendation page loads, then the form appears within 1 s in 20 of 20 runs of the offline browser check, with none over 2 s. (The numbers are for the owner to set.)
+3. Given a signal, when the profile has changed on the server since it was cached (for example the handicap), then the page shows the server's value once it arrives and never keeps the cached one. (negative)
+4. Given no profile document and no signal, when the page loads, then it still shows the form with "no handicap", as #65 requires. (negative, unchanged)
+
+**Definition of done**
+
+- The measurement in AC1 is in the test plan before any code changes.
+- The browser check (`npm run test:offline`) is run red on today's code against the AC2 limit, then green after, and both outputs are in the test plan.
+- Unit, script and rules tests pass; test plan, changelog, todo and this entry are updated.
+
+**Evidence.** The #65 offline check: 20 runs on 2026-12-08 (01:54 to 02:21), 20 runs on 2026-12-08 (00:10 to 00:24) and 10 on 2026-12-08 in one session with the old code, all saved outside the repo; a rerun at 01:07 showed only the page's title for 15 s.
+
+---
+
 ### Low priority note · Offline: a Reload with no signal, and a slow first page on a cold start (found in the offline check, 2026-12-07)
 
 Not to be worked on now. Measured in headless Chrome at 375 px on the emulators, golfer with a handicap, every page visited online first.
@@ -474,7 +506,7 @@ Not to be worked on now. Measured in headless Chrome at 375 px on the emulators,
 - **How a golfer recovers.** Three things all worked, each tried while still offline unless noted: pressing Back returned to the previous page of the app, loaded from the browser's cache; opening a page's address fresh loaded it (`recommend.html` with its form, `round.html` on the right hole); and when the signal returned, a Reload loaded the page normally. Back only helps if the golfer has an earlier app page in the history. Unsynced scores were still there after each.
 - **Cold start with no signal.** After closing and reopening Chrome with the network off, `recommend.html` took about 4 s to show its form (under 100 ms when the browser was already open) and `round.html` about 2.5 s. Both worked.
 - **A page cut off during its first online load is not cached.** If a golfer taps away from a page before it has finished loading, with signal, the browser does not keep that page, and a later visit with no signal shows the browser's "No internet" page instead of the app. The offline browser check hit this in its first version (its navigation wait let the next page abort the last one), which is how it was found; it affects a real golfer the same way.
-- **The form's time varies when a handicap is saved.** Offline, `recommend.html` showed its form in about 0.1 s in most of 20 runs on 2026-12-08, but 5 of 20 took 0.4, 0.7, 1.6, 2.3 and 2.5 s. Unexplained; the form always appeared and the answer was right. The no-handicap golfer was 0.1 to 0.2 s in all 20.
+- **The form's time varies when a handicap is saved.** Now its own bug entry above ("the recommendation form sometimes waits on the profile read"), with the later measurements and the hypothesis to test first.
 - **Not a concern (owner, 2026-12-07).** Cached pages go stale after an hour on the emulator's headers, and an offline load after that would fail. Golfers reload pages often enough while they have signal, so this is not worked on.
 - **Not tested:** the live site and a real phone.
 
