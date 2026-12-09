@@ -47,7 +47,7 @@ Version v1.1.1. Added 2026-12-07. **Shipped 2026-12-09** (PR #68, live at https:
 
 ### DEV · Remove the signed-out-visitor link and the edit-clubs stub page (#72)
 
-Version v1.1.3. Added 2026-12-09 (owner).
+Version v1.1.3. Added 2026-12-09 (owner). **Shipped 2026-12-09** (PR #73, issue #72 closed, live at https://ai-golf-caddie-281e1.web.app; `/edit-clubs.html` returns 404 on the live site).
 
 **Story.** As a golfer, I don't want a dashboard link that opens a page that does nothing, so that every link on the dashboard goes somewhere I can use.
 
