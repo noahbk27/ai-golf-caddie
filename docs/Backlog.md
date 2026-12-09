@@ -468,7 +468,7 @@ Not to be worked on now. `src/test/us01b.test.js` (US01b AC1) passes only if `in
 
 ### Bug · US04 offline: the recommendation form sometimes waits on the profile read, up to 15 s once (found in the #65 offline check)
 
-Not started, and no fix until the measurement below is done. No issue yet (it is made when the work starts). Not ranked: the owner decides where it goes. Version to be set when ranked.
+**Ranked next (owner, 2026-12-09): right after #65 is deployed, ahead of #66.** Not started, and no fix until the measurement below is done. No issue yet (it is made when the work starts). The version is set when the issue is made. The time limits in AC2 below stay placeholders for now.
 
 **Story.** As a golfer on the course with no signal, I want the club recommendation form to appear straight away every time, so that the one screen I rely on never makes me wait. CLAUDE.md says the recommendation path has no network call; today `getProfile` reads the profile with `getDoc`, which asks the server first.
 
@@ -516,7 +516,7 @@ Build a service worker or a visible "reload needs signal" message only if golfer
 
 ### Rejected saves are shown to the golfer (#66, found in #57)
 
-Version v1.1.2. Added 2026-12-07. Comes after #65; not started.
+Version v1.1.2. Added 2026-12-07. Comes after #65 and after the slow-tail bug entry above (ranked ahead of it on 2026-12-09); not started.
 
 **Story.** As a golfer, I want to be told when a save did not go through, so that I never see a club or score vanish with no explanation. Moved from the backlog's low-priority note "Rejected saves are not shown to the golfer" (found in #57). **Comes after the blank-page offline fix. Do not start before that issue is done.**
 
