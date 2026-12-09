@@ -436,6 +436,10 @@ Accounts, bag, rounds and scores are saved when the emulators stop and loaded wh
 
 ---
 
+### Low priority note · Recommendations could adjust for elevation on steep holes (found in #75)
+
+Added 2026-12-09 (owner). Hole 18 at Drumlins is steeply downhill, so a club chosen from the scorecard yardage alone would be too long. A later change could adjust the recommendation for elevation on holes like it. It needs elevation data per hole (not collected today), its own story with acceptance criteria and a decision record before any code, and it must keep `recommendClub` pure with no network call. Not planned. The #75 coordinates carry no elevation.
+
 ### Low priority note · The prompt comes back before the shutdown has finished
 
 Not to be worked on now. After one `Ctrl+C` in `npm run emulators` (2026-12-06, #52 test), the PowerShell prompt reappeared in the middle of the shutdown output, before the export finished and before the "Cleanup:" line, so the terminal looks ready while Firebase is still saving. Starting another command then could race the save and the cleanup. Unverified guess: the batch-file layers (`npm.cmd`, `firebase.cmd`) exit on `Ctrl+C` and return the prompt while the node wrapper keeps running. Not fixed in #52 or #54.
