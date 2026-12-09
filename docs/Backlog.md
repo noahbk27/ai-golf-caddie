@@ -4,63 +4,7 @@
 
 Items here come before everything else in this file.
 
-### Bug · US04 offline: the recommendation page stays blank for a golfer who never saved a handicap (#65)
-
-Version v1.1.1. Added 2026-12-07. **Shipped 2026-12-09** (PR #68, live at https://ai-golf-caddie-281e1.web.app; checked on a phone by the owner, see the #65 section of `docs/test-plan.md`).
-
-**Story.** As a golfer on the course with no signal, I want the club recommendation to work whether or not I ever entered a handicap, so that the one screen I rely on never shows a blank page. Priority: first, above every other backlog item (it breaks US04's offline promise for a whole class of golfers, with no message).
-
-**What happens today.** Found 2026-12-07 in a browser check of US04 and US08 with the network off (headless Chrome at 375 px, throwaway emulators):
-
-- A golfer with six saved clubs who **never saved a handicap**, no signal, opens `recommend.html` (already visited online): the page shows only its title. The form never appears (waited about 2.5 minutes). The console shows an uncaught `FirebaseError: Failed to get document because the client is offline.`
-- The same golfer **with a handicap** saved: the form shows in under 100 ms and every answer is right (150 yd fairway: 7 Iron; 150 yd rough: 5 Iron; 90 yd sand: Pitching Wedge; 250 yd tee: Driver).
-- Online, the same golfer without a handicap is fine.
-
-**Likely cause (to confirm while fixing).** `getProfile` in `src/assets/profile.js` reads `users/{uid}` with `getDoc`. That document only exists once `saveHandicap` has run. With no signal Firestore's cache cannot say "this document does not exist", so `getDoc` fails instead of returning "not found". `recommend.html` has no handling for that failure, so it stays blank. `club-setup.html`, `dashboard.html` and `short-game.html` also call `getProfile` and may be affected.
-
-**Acceptance Criteria**
-
-1. Given a golfer with clubs saved and no handicap ever saved, and no signal, when they open `recommend.html`, then the form appears within 2 seconds, 150 yards from the fairway recommends a club from their bag, and no uncaught error is raised.
-2. Given a golfer with a handicap saved and no signal, when they open `recommend.html`, then it behaves as today. (unchanged)
-3. Given a golfer with no profile document and no signal, when `getProfile` runs, then it resolves with handicap null and the clubs from the cache instead of throwing. Given any other failure (for example permission denied), then it still throws. (negative)
-4. Given a new account is created, when sign-up finishes, then `users/{uid}` exists on the server with a creation time and no handicap, and an existing handicap is never overwritten by it.
-5. Given `getProfile` fails for any reason on `recommend.html`, when the page loads, then the form still appears with its defaults (no lie chosen, no distance prefilled) and a line says "Couldn't load your bag." Pressing "Get recommendation" then shows that same message, never "No club fits" or "Your bag is empty", which would be false. (negative)
-6. Given the active round cannot be read, when `recommend.html` loads, then the form still appears without the scorecard prefill.
-7. Given a golfer whose bag really is empty and who has a signal, when they open `recommend.html`, then "Your bag is empty" and the link to club setup still show. (negative, unchanged)
-8. Given a golfer with no handicap and no signal, when they open `club-setup.html`, `dashboard.html` and `short-game.html`, then each loads or shows a message of its own with no uncaught error; what each does is recorded in the test plan.
-9. Given a committed browser check covering AC1 to AC7, when it runs on today's code, then it fails, and after the fix it passes.
-
-**Approach (not part of the criteria).**
-- `getProfile` catches the offline failure on the profile document only (a small pure `isOfflineMiss(error)` in `profile-logic.js`, unit tested) and treats it as "no handicap". Other errors still throw.
-- A new `createProfile(uid)` in `profile.js` writes `users/{uid}` with `{ createdAt }` and `merge: true` through `writeWithoutBlocking`; the sign-up page calls it after `signUp` succeeds. Existing accounts without the document stay covered by the `getProfile` change.
-- `recommend.html` wraps its profile and active-round loading so any failure shows the form with defaults and the message in AC5.
-- The committed check is `scripts/check-offline-recommend.js` (npm script `test:offline`), built like `check-club-setup.js`: plain emulators, headless Chrome at 375 px, an account with clubs and no handicap, the page visited online, then offline. AC5 is forced by serving the page a `profile.js` whose `getProfile` rejects.
-
-**Definition of Done**
-
-- The check was run red against today's code first and green after, and both outputs are in `docs/test-plan.md`.
-- Unit tests for the new pure check pass, with the logic, script and rules tests.
-- Checked by hand in a browser at 375 px with the network off, with and without a handicap.
-- Backlog entry, test plan, changelog and todo updated.
-
-**Evidence.** Offline check, 2026-12-07, run twice on the same code: with a handicap the page works; without one it stays blank with the exception above.
-
-### DEV · Remove the signed-out-visitor link and the edit-clubs stub page (#72)
-
-Version v1.1.3. Added 2026-12-09 (owner). **Shipped 2026-12-09** (PR #73, issue #72 closed, live at https://ai-golf-caddie-281e1.web.app; `/edit-clubs.html` returns 404 on the live site).
-
-**Story.** As a golfer, I don't want a dashboard link that opens a page that does nothing, so that every link on the dashboard goes somewhere I can use.
-
-**What happens today.** The bottom of `dashboard.html` has "See what a signed-out visitor hits", which opens `edit-clubs.html`: a stub from the early US01 work that only proves it is behind sign-in. Club editing is `club-setup.html` (US02) and nothing else links to the stub.
-
-**Acceptance Criteria**
-
-1. Given the dashboard, when I look at it, then the "See what a signed-out visitor hits" link is gone and the other actions are unchanged.
-2. Given the live site after the deploy, when I open `/edit-clubs.html`, then it returns 404 and does not show the stub page. (negative; `firebase.json` has no rewrites)
-3. Given a signed-out visitor, when they open `dashboard.html`, `club-setup.html` or `start-round.html`, then they are still sent to sign-in. (unchanged)
-4. Given the repo, when I search `src/`, `scripts/` and the docs, then `edit-clubs` appears only in history rows and this entry. (negative)
-
-**Definition of Done.** Link and page removed; the back-arrow test compares against an explicit list of the ten pages; tests pass and the app runs; test plan, architecture doc (v0.13), todo and changelog updated; deployed and `/edit-clubs.html` checked as a 404 on the live site.
+*Nothing here.* (#65 and #72 shipped 2026-12-09; see `docs/changelog.md`.)
 
 ---
 
