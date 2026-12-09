@@ -19,7 +19,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  validateFile, readLocalFile, seedList, toData, toRestFields,
+  validateFile, readLocalFile, seedList, toData, toRestFields, holeDistanceWarnings,
 } = require('./courses-lib.js');
 
 const FIRESTORE = 'http://127.0.0.1:8080/v1/projects/demo-ai-golf-caddie/databases/(default)/documents';
@@ -41,6 +41,10 @@ function loadCourses() {
 
 async function seedCourses() {
   const courses = loadCourses();
+  // Warnings only (#75): scorecard yards follow the fairway, so doglegs read short. Never stops the seed.
+  for (const course of courses) {
+    for (const w of holeDistanceWarnings(course)) console.log(`Warning, ${course.id} ${w.message}`);
+  }
   const list = await fetch(`${FIRESTORE}/courses`, { headers: ADMIN });
   const existing = await list.json();
   if (existing.documents && existing.documents.length > 0) {
