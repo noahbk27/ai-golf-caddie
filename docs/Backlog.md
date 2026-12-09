@@ -169,6 +169,51 @@ Items here come before everything else in this file.
 
 ---
 
+### US05b · Drumlins greens match the real course (#75, then issue 2 TBD)
+
+Version v1.2.0. Added 2026-12-09 (owner). Two issues, in this order: **#75** (data) then **issue 2** (number given when it is created, after the owner has sent the data and screenshots).
+
+**Story.** As a golfer at Drumlins, I want the short-game map to look like the green I'm standing at, so that the distance, lie and obstacles it reads match what I see.
+
+**Decisions (owner, 2026-12-09).**
+- Coordinates are `{ lat, lng }` maps, in lists `holeTees` and `holeGreens` on the Drumlins course document. The owner enters tee and green-center coordinates from OpenStreetMap; approximate is fine.
+- The tee-to-green check is a **warning, never a test failure.** Scorecard yards follow the fairway, so doglegs read short; the owner reviews the listed holes.
+- Each Drumlins green is drawn as an **oval** with real width, depth and rotation, and bunkers are ovals too. No polygons: the existing ellipse tap and line logic (`inEllipse`) stays. The pin starts at the green's center; Move pin is unchanged.
+- Slope and grade stay placeholders. The OSM screenshots are a tracing reference only and are not served by the app.
+- Only Drumlins gets real data. The eight other seeded courses are made-up placeholders (`scripts/local-courses.json`, emulators only) and keep the generic map.
+- Attribution: the map legend says the shapes are traced from © OpenStreetMap contributors and approximate. Coordinates are derived from OSM data (ODbL); no tiles are used or requested.
+
+**Issue 1 (#75): tee and green-center coordinates in the course data**
+
+1. Given a course with `holeTees` and `holeGreens`, each 18 `{lat, lng}` maps with valid numbers, when `validateCourse` runs, then there are no problems.
+2. Given a list with the wrong length, a missing `lat` or `lng`, a text value, `lat` 91, `lng` -181 or an extra key, when `validateCourse` runs, then it names the problem. (negative)
+3. Given a course with neither list, when it is validated, then it is still valid, so the placeholder courses are untouched.
+4. Given decimal coordinates, when `toRestFields` runs, then they become `doubleValue`, whole numbers stay `integerValue`, and a list of maps becomes an `arrayValue` of `mapValue`; a round trip loses no digits.
+5. Given a hole whose straight-line tee-to-green distance differs from `holeYards` by more than 10%, when `holeDistanceWarnings` runs, then that hole is listed with both numbers; a hole within 10% is not.
+6. Given the seed or upsert script runs on Drumlins, when a hole is outside 10%, then a warning is printed and the script still succeeds, and no test fails because of it. (negative)
+7. Given the real Drumlins data, when I read `courses-data.json`, then each of the 18 holes has a tee and a green-center coordinate that came from the owner's template.
+8. Given the emulators, when I run `node scripts/seed-courses.js`, then Drumlins is seeded with the new fields, and a re-run says "left as is".
+
+**Issue 2 (number TBD): the Drumlins map draws the real green**
+
+Starts only after #75 is merged and the owner has sent the screenshots. Per hole it adds the green's width, depth and rotation and each bunker's oval, in yards from the green center, traced from the screenshots (approximate, labelled so).
+
+1. Given an active Drumlins round on hole N, when I open short game, then the map draws hole N's green as an oval with its width, depth and rotation, and its bunkers as ovals.
+2. Given that map, when I tap on the green, on the fringe, in a bunker and in the rough, then each is read as that lie by the existing ellipse logic, and a ball with a bunker between it and the pin reads as an obstacle.
+3. Given that map, when it opens, then the pin starts at the green's center, and Move pin works as today.
+4. Given the legend, when I read it, then it says the Drumlins shapes are traced from © OpenStreetMap contributors and approximate, and no longer calls the map a placeholder for Drumlins.
+5. Given a round on any other course, when I open short game, then the generic placeholder map shows as today. (negative)
+6. Given the active round cannot be read, when I open short game, then the generic map shows with no uncaught error. (negative)
+7. Given the rotated oval, when the tap logic runs, then it still uses ellipse tests only (no polygon code) and `recommendClub` and `shortGameApproach` stay pure with no network call. (negative)
+8. Given short game at 375 px, when it opens, then there is no horizontal scrolling.
+9. Given `src/` and the deployed site, when I search them, then no OSM screenshot is among the served files. (negative)
+
+**Definition of Done.** Per issue: tests pass and the app runs; issue 1 also shows the owner the distance warnings and does not touch the live database until the owner says yes. Backlog, test plan, architecture doc and its change log, todo and changelog updated.
+
+**Evidence.** Product owner's request, 2026-12-09: the short-game map is a generic placeholder, and Drumlins can have the real thing.
+
+---
+
 ### US06 · Putting guidance with slope and line
 
 **Story.** As a golfer standing over a putt, I want to see the line and speed guidance for my putt so that I can make better read decisions instead of guessing on the green.
