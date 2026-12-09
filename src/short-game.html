@@ -128,15 +128,15 @@
     function showTracedLegend(active) {
       svg.setAttribute('aria-label', 'Map of the green and its surrounds, traced from OpenStreetMap and approximate. Tap to mark your ball.');
       mapLegend.textContent = '';
-      mapLegend.append(
-        `${active.course.name}, hole ${active.currentHole}. Shapes traced from `,
-      );
+      // The course's short name ("Drumlins" for "Drumlins Country Club"), the hole, then the credit.
+      const courseName = active.course.name.replace(/\s+(Country Club|Golf Club|Golf Course)$/i, '');
+      mapLegend.append(`${courseName}, hole ${active.currentHole} · Shapes approximate, from `);
       const credit = document.createElement('a');
       credit.href = 'https://www.openstreetmap.org/copyright';
       credit.target = '_blank';
       credit.rel = 'noopener';
       credit.textContent = '© OpenStreetMap contributors';
-      mapLegend.append(credit, ' and approximate, not surveyed. Light green is the putting surface, tan is sand, the lighter band is fairway and the darker green is rough. A ball within a yard of the green counts as on the fringe. The dashed ring is 30 yards from the pin.');
+      mapLegend.append(credit, ` · Dashed ring: ${geo.areaYards} yards`);
     }
 
     // The pin, its flag and the 30-yard ring around it. Redrawn when the pin moves.

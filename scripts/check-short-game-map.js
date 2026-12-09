@@ -183,7 +183,7 @@ async function main() {
         if (seen.sand !== s.bunkers.length) problems.push(`${seen.sand} bunkers, expected ${s.bunkers.length}`);
         if (seen.fairwayOvals !== s.fairway.length) problems.push(`${seen.fairwayOvals} fairway ovals, expected ${s.fairway.length}`);
         if (seen.fairwayRect !== 0 || seen.roughRect !== 1) problems.push(`placeholder rectangles: fairway ${seen.fairwayRect}, rough ${seen.roughRect}`);
-        if (!seen.legend.includes(`Drumlins Country Club, hole ${hole}.`) || !seen.legend.includes('© OpenStreetMap contributors') || !/approximate/.test(seen.legend)) problems.push(`legend: ${seen.legend}`);
+        if (seen.legend !== `Drumlins, hole ${hole} · Shapes approximate, from © OpenStreetMap contributors · Dashed ring: 30 yards`) problems.push(`legend: ${seen.legend}`);
         if (seen.legend.startsWith('Placeholder')) problems.push('legend still says placeholder');
         if (seen.credit !== 'https://www.openstreetmap.org/copyright') problems.push(`credit link ${seen.credit}`);
         if (seen.scroll > seen.width) problems.push(`scrolls sideways: ${seen.scroll} > ${seen.width}`);

@@ -219,8 +219,11 @@ test('#78 AC7 (negative): the shape code uses ellipse tests only, and the pure m
 test('#78 AC4: the page credits © OpenStreetMap contributors, links the copyright page, and says approximate and no longer a placeholder for Drumlins', () => {
   assert.match(PAGE, /© OpenStreetMap contributors/);
   assert.match(PAGE, /https:\/\/www\.openstreetmap\.org\/copyright/);
-  assert.match(PAGE, /Shapes traced from/);
-  assert.match(PAGE, /approximate, not surveyed/);
+  assert.match(PAGE, /Shapes approximate, from /);
+  assert.match(PAGE, /Dashed ring: \$\{geo\.areaYards\} yards/);
+  assert.match(PAGE, /\$\{courseName\}, hole \$\{active\.currentHole\} · /);
+  // The colour and fringe explanations were dropped on purpose (owner, 2026-12-09).
+  assert.doesNotMatch(PAGE.slice(PAGE.indexOf('function showTracedLegend')), /putting surface|counts as on the fringe|darker green/);
   assert.match(PAGE, /target = '_blank';\s*credit\.rel = 'noopener'/);
 });
 
