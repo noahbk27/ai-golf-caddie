@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.12, 2026-12-07 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.13, 2026-12-09 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -31,7 +31,6 @@ Every box names the requirement it serves. A box with no requirement would not b
  ────────────                 ─────────────────────           ───────────────
  index.html          ───────► auth.js       sign-in, session ─► Firebase Authentication (emulator)
  club-setup.html     ───────► profile.js    handicap, clubs  ─► Firestore users/{uid} (emulator)
- edit-clubs.html
  dashboard.html
  start-round.html    ───────► rounds.js     course search,   ─► Firestore rounds, courses
  round.html                                 active round
@@ -229,3 +228,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-11-12 | v0.10: short game built. `shortgame.js` now has `readSituation()` (reads the schematic map: distance, lie, slope, green between ball and pin, obstacle) and a pure `shortGameApproach(clubs, situation)` that returns a shot, club, strength and reason; the page gains a Move Pin button and a putt ball line. Placeholders added while building: plenty of green is 12 yards or more, a line under 0.5% is flat, strength has a 5% floor | `decisions/short-game-own-rules.md`, GitHub issue #29 |
 | 2026-12-06 | v0.11 (change log and two lines only): the course row of §3 now says where the courses come from (Drumlins from `scripts/courses-data.json`, shared with the live site, plus eight placeholders in the local-only `scripts/local-courses.json`, seeded into the emulator by `scripts/seed-courses.js`), and the mock-auth risk in §8 is marked resolved (Firebase Authentication since #8 and #11; the demo account is removed). The rest of the body is not revised | GitHub issue #55 |
 | 2026-12-07 | v0.12 (version line, §1, §7, the time risk and the §9 question only): records that the Nov 1 tripwire fired and web-first was taken, with Flutter deferred, not cancelled. The §1 table, the prototype-storage row of §7 and the §9 question are revised to match | `decisions/web-first-on-firebase.md` |
+| 2026-12-09 | v0.13 (diagram line only): `edit-clubs.html` is removed from the page list in §1; it was an early sign-in stub that nothing linked to except a dashboard note, and club editing is `club-setup.html` | GitHub issue #72 |

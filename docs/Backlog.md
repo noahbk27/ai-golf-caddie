@@ -45,6 +45,23 @@ Version v1.1.1. Added 2026-12-07. **Shipped 2026-12-09** (PR #68, live at https:
 
 **Evidence.** Offline check, 2026-12-07, run twice on the same code: with a handicap the page works; without one it stays blank with the exception above.
 
+### DEV · Remove the signed-out-visitor link and the edit-clubs stub page (#72)
+
+Version v1.1.3. Added 2026-12-09 (owner).
+
+**Story.** As a golfer, I don't want a dashboard link that opens a page that does nothing, so that every link on the dashboard goes somewhere I can use.
+
+**What happens today.** The bottom of `dashboard.html` has "See what a signed-out visitor hits", which opens `edit-clubs.html`: a stub from the early US01 work that only proves it is behind sign-in. Club editing is `club-setup.html` (US02) and nothing else links to the stub.
+
+**Acceptance Criteria**
+
+1. Given the dashboard, when I look at it, then the "See what a signed-out visitor hits" link is gone and the other actions are unchanged.
+2. Given the live site after the deploy, when I open `/edit-clubs.html`, then it returns 404 and does not show the stub page. (negative; `firebase.json` has no rewrites)
+3. Given a signed-out visitor, when they open `dashboard.html`, `club-setup.html` or `start-round.html`, then they are still sent to sign-in. (unchanged)
+4. Given the repo, when I search `src/`, `scripts/` and the docs, then `edit-clubs` appears only in history rows and this entry. (negative)
+
+**Definition of Done.** Link and page removed; the back-arrow test compares against an explicit list of the ten pages; tests pass and the app runs; test plan, architecture doc (v0.13), todo and changelog updated; deployed and `/edit-clubs.html` checked as a 404 on the live site.
+
 ---
 
 ## Stories
