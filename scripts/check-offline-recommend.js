@@ -323,10 +323,13 @@ async function main() {
       await ev("document.querySelector('#mode-toggle').click()"); await sleep(150);
       await setValue('#email', newEmail); await setValue('#password', password);
       await ev("document.querySelector('#submit-button').click()");
-      await waitFor("location.pathname.endsWith('club-setup.html')", 'club setup', 20000); await sleep(1200);
+      await waitFor("location.pathname.endsWith('club-setup.html')", 'club setup', 20000);
       newUid = (((await (await fetch(AUTH_REST, { headers: ADMIN })).json()).users || []).find((a) => a.email === newEmail) || {}).localId;
-      const doc = await serverProfile(newUid);
-      if (!doc || !doc.createdAt || doc.handicap) throw new Error(`server document: ${J(doc)}`);
+      // The write is saved on the device and may reach the server a moment after the redirect, so poll for it
+      // like the other steps do instead of pausing a fixed time.
+      const got = await eventually(async () => { const d = await serverProfile(newUid); return { ok: Boolean(d && d.createdAt), d }; }, 30000);
+      const doc = got.d;
+      if (!doc || !doc.createdAt || doc.handicap) throw new Error(`server document after 30 s: ${J(doc)}`);
       return `users/{uid} has createdAt and no handicap: ${J(Object.keys(doc))}`;
     });
     await step('AC7 a golfer with a really empty bag, online: recommend.html says "Your bag is empty" with the link to club setup', async () => {
