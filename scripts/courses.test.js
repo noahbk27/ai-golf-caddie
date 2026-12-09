@@ -172,8 +172,122 @@ test('#55 AC2: a course becomes Firestore REST fields: strings, whole numbers an
     holes: { integerValue: '9' },
     holeYards: { arrayValue: { values: [{ integerValue: '100' }, { integerValue: '200' }] } },
   });
-  assert.throws(() => toRestFields({ par: 3.5 }), /unsupported/);
   assert.throws(() => toRestFields({ x: { a: 1 } }), /unsupported/);
+  assert.throws(() => toRestFields({ x: true }), /unsupported/);
+  assert.throws(() => toRestFields({ x: [1.5] }), /unsupported/);
   // The id is never a field: toData drops it before the conversion.
   assert.equal(toRestFields(toData(DATA[0])).id, undefined);
+});
+
+// ---- Drumlins tee and green-center coordinates (issue #75, US05b part 1) ----
+const { holeDistanceWarnings, lineYards } = require('./courses-lib.js');
+
+const pt = (lat, lng) => ({ lat, lng });
+const NINE_TEES = Array.from({ length: 9 }, (_, i) => pt(43 + i / 1000, -76.1));
+const NINE_GREENS = Array.from({ length: 9 }, (_, i) => pt(43.002 + i / 1000, -76.1));
+const WITH_POINTS = {
+  ...GOOD,
+  holeYards: Array(9).fill(240),
+  holeTees: NINE_TEES,
+  holeGreens: NINE_GREENS,
+};
+
+test('#75 AC1: a course with valid holeTees and holeGreens has no problems', () => {
+  assert.deepEqual(validateCourse(WITH_POINTS), []);
+});
+
+test('#75 AC2 (negative): a wrong length, missing or text value, out-of-range value or extra key is named', () => {
+  const bad = (list) => validateCourse({ ...WITH_POINTS, holeTees: list });
+  assert.ok(bad(NINE_TEES.slice(0, 8)).some((p) => /holeTees must list one/.test(p)));
+  assert.ok(bad('nope').some((p) => /holeTees must list one/.test(p)));
+  assert.ok(bad([{ lng: -76.1 }, ...NINE_TEES.slice(1)]).some((p) => /hole 1: lat must be/.test(p)));
+  assert.ok(bad([{ lat: 43 }, ...NINE_TEES.slice(1)]).some((p) => /hole 1: lng must be/.test(p)));
+  assert.ok(bad([pt('43.0', -76.1), ...NINE_TEES.slice(1)]).some((p) => /hole 1: lat must be/.test(p)));
+  assert.ok(bad([pt(91, -76.1), ...NINE_TEES.slice(1)]).some((p) => /hole 1: lat must be/.test(p)));
+  assert.ok(bad([pt(43, -181), ...NINE_TEES.slice(1)]).some((p) => /hole 1: lng must be/.test(p)));
+  assert.ok(bad([pt(NaN, -76.1), ...NINE_TEES.slice(1)]).some((p) => /hole 1: lat must be/.test(p)));
+  assert.ok(bad([{ lat: 43, lng: -76.1, alt: 100 }, ...NINE_TEES.slice(1)]).some((p) => /unknown key "alt"/.test(p)));
+  assert.ok(bad([null, ...NINE_TEES.slice(1)]).some((p) => /hole 1 must be/.test(p)));
+  assert.ok(validateCourse({ ...WITH_POINTS, holeGreens: [] }).some((p) => /holeGreens must list one/.test(p)));
+});
+
+test('#75 AC3: a course with neither list is still valid, so the placeholder courses are untouched', () => {
+  assert.deepEqual(validateCourse(GOOD), []);
+  assert.ok(readLocalFile(LOCAL).courses.every((c) => c.holeTees === undefined && c.holeGreens === undefined));
+});
+
+test('#75 AC4: decimals become doubleValue, whole numbers stay integerValue, and a list of maps becomes an arrayValue of mapValue', () => {
+  const fields = toRestFields({ holeTees: [pt(43.019235, -76.106222), pt(43, -76)] });
+  assert.deepEqual(fields, {
+    holeTees: { arrayValue: { values: [
+      { mapValue: { fields: { lat: { doubleValue: 43.019235 }, lng: { doubleValue: -76.106222 } } } },
+      { mapValue: { fields: { lat: { integerValue: '43' }, lng: { integerValue: '-76' } } } },
+    ] } },
+  });
+  // Round trip: the JSON that goes to Firestore and comes back keeps every digit.
+  const back = JSON.parse(JSON.stringify(fields)).holeTees.arrayValue.values[0].mapValue.fields;
+  assert.equal(back.lat.doubleValue, 43.019235);
+  assert.equal(back.lng.doubleValue, -76.106222);
+  assert.throws(() => toRestFields({ holeTees: [{ lat: 1, lng: 2, alt: 3 }] }), /unsupported/);
+  assert.throws(() => toRestFields({ holeTees: [{ lat: 'a', lng: 2 }] }), /unsupported/);
+});
+
+test('#75 AC5: a hole more than 10% from its scorecard yards is listed with both numbers; one within 10% is not', () => {
+  // 0.002 degrees of latitude is about 244 yards.
+  assert.ok(Math.abs(lineYards(pt(43, -76.1), pt(43.002, -76.1)) - 243.7) < 1);
+  const w = holeDistanceWarnings({ ...WITH_POINTS, holeYards: [240, 300, 240, 240, 240, 240, 240, 200, 240] });
+  assert.deepEqual(w.map((x) => x.hole), [2, 8]);
+  assert.equal(w[0].card, 300);
+  assert.equal(w[0].line, 243);
+  assert.match(w[0].message, /hole 2: scorecard 300 yards, tee to green on the map 243 yards \(-19%\)/);
+  assert.match(w[1].message, /\(\+22%\)/);
+  assert.deepEqual(holeDistanceWarnings(GOOD), []);
+  assert.deepEqual(holeDistanceWarnings(null), []);
+});
+
+test('#75 AC6 (negative): warnings are output, not errors: the checks, the plan and the seed accept a course with warnings', () => {
+  const far = { ...WITH_POINTS, holeYards: Array(9).fill(100) };
+  assert.equal(holeDistanceWarnings(far).length, 9);
+  assert.deepEqual(validateCourse(far), []);
+  assert.equal(planChanges({}, [far])[0].action, 'add');
+  const SEED = fs.readFileSync(path.join(__dirname, 'seed-courses.js'), 'utf8');
+  assert.match(SCRIPT, /holeDistanceWarnings\(course\)\) console\.log\(`Warning/);
+  assert.match(SEED, /holeDistanceWarnings\(course\)\) console\.log\(`Warning/);
+  assert.doesNotMatch(SCRIPT + SEED, /holeDistanceWarnings[^\n]*(throw|process\.exit|fail\()/);
+});
+
+test('#75 AC7: Drumlins has a tee and a green-center coordinate for each of its 18 holes, and holeYards is still the scorecard', () => {
+  const d = DATA[0];
+  assert.equal(d.holeTees.length, 18);
+  assert.equal(d.holeGreens.length, 18);
+  assert.deepEqual(validateCourse(d), []);
+  // Every point is near Drumlins (Syracuse, NY): a typo in a digit would land well outside this box.
+  for (const p of [...d.holeTees, ...d.holeGreens]) {
+    assert.ok(p.lat > 43.01 && p.lat < 43.02 && p.lng > -76.115 && p.lng < -76.104, JSON.stringify(p));
+  }
+  // The yards the app shows are the scorecard's, never derived from the coordinates.
+  assert.deepEqual(d.holeYards, DRUMLINS_BLUE.holes.map((h) => h[3]));
+  assert.doesNotMatch(LIB, /holeYards\s*=[^=]|holeYards\.(push|splice|fill)|\.holeYards\s*=[^=]/);
+});
+
+test('#75: the owner-reviewed warnings for Drumlins are exactly holes 1, 2, 6, 13, 16 and 18, and they fail nothing', () => {
+  // Reviewed and accepted by the owner on 2026-12-09: doglegs read short on the straight line, hole 18 is steeply downhill.
+  assert.deepEqual(holeDistanceWarnings(DATA[0]).map((w) => w.hole), [1, 2, 6, 13, 16, 18]);
+});
+
+test('#75 AC8: the seeded document for Drumlins carries the new fields as REST fields', () => {
+  const rest = toRestFields(toData(DATA[0]));
+  assert.equal(rest.holeTees.arrayValue.values.length, 18);
+  assert.equal(rest.holeGreens.arrayValue.values.length, 18);
+  assert.equal(rest.holeYards.arrayValue.values.length, 18);
+});
+
+test('#75 AC7 (negative): what is written for Drumlins carries the scorecard yards, whatever the coordinates say', () => {
+  const scorecard = DRUMLINS_BLUE.holes.map((h) => h[3]);
+  assert.deepEqual(toData(DATA[0]).holeYards, scorecard);
+  const rest = toRestFields(toData(DATA[0])).holeYards.arrayValue.values.map((v) => Number(v.integerValue));
+  assert.deepEqual(rest, scorecard);
+  // Coordinates that disagree with the card change nothing that is written.
+  const moved = { ...DATA[0], holeGreens: DATA[0].holeGreens.map((g) => ({ lat: g.lat + 0.01, lng: g.lng })) };
+  assert.deepEqual(toData(moved).holeYards, scorecard);
 });

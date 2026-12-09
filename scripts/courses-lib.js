@@ -8,7 +8,15 @@
  */
 
 // The fields the app reads from a course document (see start-round.html, round-logic.js).
-const COURSE_FIELDS = ['name', 'holes', 'par', 'slope', 'holeYards', 'holePars'];
+// holeTees and holeGreens (issue #75) are lists of { lat, lng }, one per hole, taken from
+// OpenStreetMap (© OpenStreetMap contributors, ODbL). They are stored for the later GPS
+// feature and for the distance warning below. Nothing derives holeYards from them: the
+// scorecard yards are what the app shows.
+const COURSE_FIELDS = ['name', 'holes', 'par', 'slope', 'holeYards', 'holePars', 'holeTees', 'holeGreens'];
+
+// How far the straight tee-to-green line may differ from the scorecard yards before a hole is listed.
+const WARN_FRACTION = 0.10;
+const EARTH_RADIUS_YARDS = 6371008.8 / 0.9144;
 
 // A document id for courses/{id}: lowercase words joined by single hyphens. No slash,
 // so an id can never point at a path outside courses/.
@@ -47,7 +55,59 @@ function validateCourse(course) {
       problems.push('holePars must add up to par');
     }
   }
+  for (const key of ['holeTees', 'holeGreens']) {
+    if (course[key] !== undefined) problems.push(...pointProblems(key, course[key], course.holes));
+  }
   return problems;
+}
+
+const isNumber = (n) => typeof n === 'number' && Number.isFinite(n);
+
+/** Problems with a list of { lat, lng } points, one per hole. */
+function pointProblems(key, list, holes) {
+  if (!Array.isArray(list) || list.length !== holes) return [`${key} must list one { lat, lng } per hole`];
+  const problems = [];
+  list.forEach((p, i) => {
+    const where = `${key} hole ${i + 1}`;
+    if (p === null || typeof p !== 'object' || Array.isArray(p)) {
+      problems.push(`${where} must be { lat, lng }`);
+      return;
+    }
+    for (const extra of Object.keys(p).filter((k) => k !== 'lat' && k !== 'lng')) problems.push(`${where} has unknown key "${extra}"`);
+    if (!isNumber(p.lat) || p.lat < -90 || p.lat > 90) problems.push(`${where}: lat must be a number from -90 to 90`);
+    if (!isNumber(p.lng) || p.lng < -180 || p.lng > 180) problems.push(`${where}: lng must be a number from -180 to 180`);
+  });
+  return problems;
+}
+
+/** Straight-line yards between two { lat, lng } points (haversine). */
+function lineYards(a, b) {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2
+    + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+  return 2 * EARTH_RADIUS_YARDS * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Warnings, never errors: the holes whose straight tee-to-green line differs from the
+ * scorecard yards by more than 10%. Scorecard yards follow the fairway, so doglegs read
+ * short, and a steep hole can read either way; the owner reviews the list. Returns
+ * [{ hole, card, line, percent, message }], empty when the course has no coordinates or
+ * yards. It only reads; holeYards is never changed.
+ */
+function holeDistanceWarnings(course) {
+  const { holeYards, holeTees, holeGreens } = course || {};
+  if (![holeYards, holeTees, holeGreens].every(Array.isArray)) return [];
+  const warnings = [];
+  holeYards.forEach((card, i) => {
+    if (!holeTees[i] || !holeGreens[i]) return;
+    const line = Math.round(lineYards(holeTees[i], holeGreens[i]));
+    const percent = Math.round((line / card - 1) * 100);
+    if (Math.abs(line / card - 1) > WARN_FRACTION) {
+      warnings.push({ hole: i + 1, card, line, percent, message: `hole ${i + 1}: scorecard ${card} yards, tee to green on the map ${line} yards (${percent > 0 ? '+' : ''}${percent}%)` });
+    }
+  });
+  return warnings;
 }
 
 /** Returns a list of problems with a whole data file (empty list = fine). */
@@ -108,18 +168,38 @@ function seedList(live, local) {
   return { courses: [...live, ...local], problems };
 }
 
-/** A course's data (see toData) as Firestore REST typed fields, which is how the emulator seed writes. */
+// One value as a Firestore REST typed value: text, a whole number, a decimal, or a { lat, lng } map.
+function restValue(key, value) {
+  if (typeof value === 'string') return { stringValue: value };
+  if (Number.isInteger(value)) return { integerValue: String(value) };
+  if (isNumber(value)) return { doubleValue: value };
+  throw new Error(`cannot write ${key}: unsupported value`);
+}
+
+/**
+ * A course's data (see toData) as Firestore REST typed fields, which is how the emulator seed
+ * writes. Supported: text, whole numbers, and lists of whole numbers or of { lat, lng } maps.
+ */
 function toRestFields(data) {
   const fields = {};
   for (const [key, value] of Object.entries(data)) {
-    if (typeof value === 'string') fields[key] = { stringValue: value };
-    else if (Number.isInteger(value)) fields[key] = { integerValue: String(value) };
-    else if (Array.isArray(value)) fields[key] = { arrayValue: { values: value.map((v) => ({ integerValue: String(v) })) } };
-    else throw new Error(`cannot write ${key}: unsupported value`);
+    if (Array.isArray(value)) {
+      const values = value.map((v) => {
+        if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+          if (!isNumber(v.lat) || !isNumber(v.lng) || Object.keys(v).length !== 2) throw new Error(`cannot write ${key}: unsupported value`);
+          return { mapValue: { fields: { lat: restValue(key, v.lat), lng: restValue(key, v.lng) } } };
+        }
+        if (!Number.isInteger(v)) throw new Error(`cannot write ${key}: unsupported value`);
+        return { integerValue: String(v) };
+      });
+      fields[key] = { arrayValue: { values } };
+    } else {
+      fields[key] = restValue(key, value);
+    }
   }
   return fields;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { COURSE_FIELDS, ID_PATTERN, validateCourse, validateFile, toData, planChanges, readLocalFile, seedList, toRestFields };
+  module.exports = { COURSE_FIELDS, ID_PATTERN, validateCourse, validateFile, toData, planChanges, readLocalFile, seedList, toRestFields, holeDistanceWarnings, lineYards };
 }

@@ -25,7 +25,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { validateFile, toData, planChanges, ID_PATTERN } = require('./courses-lib.js');
+const { validateFile, toData, planChanges, holeDistanceWarnings, ID_PATTERN } = require('./courses-lib.js');
 
 function parseArgs(argv) {
   const args = { apply: false, emulator: false };
@@ -93,6 +93,11 @@ async function main() {
   if (problems.length) {
     console.error(problems.map((p) => '  - ' + p).join('\n'));
     fail('the data file has problems; nothing was read from or written to the database');
+  }
+
+  // Warnings only (#75): scorecard yards follow the fairway, so doglegs read short. Never stops the run.
+  for (const course of courses) {
+    for (const w of holeDistanceWarnings(course)) console.log(`Warning, ${course.id} ${w.message}`);
   }
 
   const app = initializeApp(args.emulator ? { projectId: args.project } : { credential, projectId: args.project });

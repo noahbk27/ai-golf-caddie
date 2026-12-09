@@ -13,7 +13,7 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 | Offline recommendation and pages in a real browser (`scripts/check-offline-recommend.js`, Windows, Chrome, Node 22+) | `npm run test:offline` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 15 checks; 15 pass in 18 of 20 runs (2026-12-08), the other 2 missed an AC2 time limit that was 2 s then and is 5 s now (see #65 below); red 5 of 15 on the code before. Right after a change to a file in `src/`, a few early runs can fail on stale caching (see #65) |
 | Club setup in a real browser (`scripts/check-club-setup.js`, Windows, Chrome, Node 22+) | `npm run test:clubs` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 17 checks, 17 pass (2026-12-06, with #57); 8 of 17 on the old code |
 | Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 16 tests, 16 pass (2026-12-07, with #65: 1 new) |
-| Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 45 tests, 45 pass (2026-12-06): 22 for the course script and course lists (5 new in #55), 11 for the rules runner, 12 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
+| Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 55 tests, 55 pass (2026-12-09, with #75: 10 new): 32 for the course script and course lists (5 new in #55, 10 in #75), 11 for the rules runner, 12 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
 | The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05); re-run after the #52 refactor, 11 pass (2026-12-06) |
 | `npm run emulators` leaves nothing running (Windows) | `npm run test:emulators:cleanup` from the repo root, a few minutes | 14 checks, 14 pass (2026-12-06). Does not cover the save on `Ctrl+C` (AC1's stop and AC2): that was the owner's `Ctrl+C` test, passed 2026-12-06 (see the #52 section) |
 | Coverage of the logic modules | `cd src/test && node --test --experimental-test-coverage *.test.js` | 100% of lines, 98.02% of branches (2026-12-05) |
@@ -296,6 +296,27 @@ The seed script no longer creates the demo account or its bag. `scripts/seed-cou
 **Found while checking, not part of #55:** on the club setup page, tapping the next club right after Save, before the page has finished saving, runs `saveClub` with no club selected (`Cannot read properties of null (reading 'indexOf')` from Firestore `doc`), and that club is not saved. Reproduced on purpose: the first browser run lost the third club and the probe lost one more; waiting for the editor to close before the next tap made all three clubs save. Not fixed; logged in the backlog.
 
 **Not tested:** a real phone; the live site (this change touches no live data: `courses-data.json` is unchanged); `emulator-data` folders saved before this change still hold a demo account if one was ever seeded, which is harmless and not removed.
+
+### DEV · US05b part 1: Drumlins tee and green-center coordinates in the course data (#75, added 2026-12-09)
+
+Drumlins gains `holeTees` and `holeGreens`, 18 `{ lat, lng }` each, from the owner's OpenStreetMap entries. Tags: U = unit (`scripts/courses.test.js`), B = real emulator on this machine.
+
+| AC | What it says | Test | Tag |
+| --- | --- | --- | --- |
+| 1 | Valid `holeTees` and `holeGreens` pass | `#75 AC1` | U |
+| 2 | A wrong length, a missing, text or NaN value, lat 91, lng -181, a non-map or an extra key is named (negative) | `#75 AC2 (negative)` | U |
+| 3 | A course with neither list is still valid; the placeholders are untouched | `#75 AC3` | U |
+| 4 | Decimals are `doubleValue`, whole numbers `integerValue`, a list of maps an `arrayValue` of `mapValue`; no digit lost | `#75 AC4`; the older `#55 AC2` test now refuses a bare map, a boolean and a decimal in a list | U |
+| 5 | A hole more than 10% from the card is listed with both numbers; one within 10% is not | `#75 AC5` (a hand-checked 0.002 degrees of latitude is 243 yards) | U |
+| 6 | Warnings are output, never errors: seed and upsert print them and go on (negative) | `#75 AC6 (negative)`; run on a throwaway emulator: the seed printed six "Warning" lines and went on to seed 9 courses | U, B |
+| 7 | The real data has 18 tees and 18 greens, all near Drumlins, and the scorecard `holeYards` is what is written (negative) | `#75 AC7`; `#75 AC7 (negative)` (what `toData` and `toRestFields` write carries the scorecard yards even when the coordinates are moved); `the owner-reviewed warnings ... are exactly holes 1, 2, 6, 13, 16 and 18` | U |
+| 8 | Fresh emulator: Drumlins seeded with the new fields, a re-run says "left as is" | `#75 AC8`. Run on a throwaway Firestore emulator started with no import (so `emulator-data/` was not touched): "Seeded 9 courses", then "Courses already seeded; left as is"; the document read back had 18 tees as `doubleValue` maps and `holeYards` 475,400,359,135,307,425,178,455,350,190,549,155,380,545,165,415,397,150; `upsert-courses.js` dry-run against it said "unchanged courses/drumlins" | U, B |
+
+**Results (2026-12-09).** 178 logic tests, 55 script tests and 16 rules tests pass. No rules test was needed: `courses/` is already read-only to clients and the rules do not name fields. Warnings on the real data, accepted by the owner: hole 1 (-18%), 2 (-12%), 6 (-10%), 13 (-16%), 16 (-21%) and 18 (+13%; steeply downhill).
+
+**Break tests.** 6 of 6 caught after one gap was closed: the validator skipping the two lists, the latitude range check removed, the warning threshold 10% raised to 50%, the seed throwing on a warning, decimals written as `integerValue`, and `toData` rewriting `holeYards` from the coordinates. The last one was **not** caught by the first version of the tests, which only read the data file; `#75 AC7 (negative)` was added and then caught it.
+
+**Not tested:** the live database (see the change log for the live update and its read-back); a browser (no page reads these fields yet; part 2 will).
 
 ### BUG · US02 Club setup: a club saved right after another is kept, and saves never wait on the signal (#57, added 2026-12-06)
 
