@@ -1,7 +1,7 @@
 /**
  * Caddie — golfer profile storage on Firestore (US02)
  *
- *   users/{uid}                 handicap
+ *   users/{uid}                 handicap (once saved), createdAt (from sign-up, #65)
  *   users/{uid}/clubs/{name}    distance
  *
  * Pages call these functions, never Firestore. Validation and parsing
@@ -18,13 +18,22 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { db, writeWithoutBlocking } from './db.js';
 
-/** Resolves { handicap, clubs: [{ name, distance }] }; handicap is null if never set. */
+/**
+ * Resolves { handicap, clubs: [{ name, distance }] }; handicap is null if never set.
+ * With no signal, Firestore cannot say a profile document does not exist, so reading
+ * one that was never created (an account that never saved a handicap) fails with
+ * "client is offline". That one failure is read as "no handicap" (#65); any other
+ * error still throws. Pages that import this load profile-logic.js first (isOfflineMiss).
+ */
 export async function getProfile(uid) {
   const [userSnap, clubsSnap] = await Promise.all([
-    getDoc(doc(db, 'users', uid)),
+    getDoc(doc(db, 'users', uid)).catch((err) => {
+      if (isOfflineMiss(err)) return null;
+      throw err;
+    }),
     getDocs(collection(db, 'users', uid, 'clubs')),
   ]);
-  const handicap = userSnap.exists() && typeof userSnap.data().handicap === 'number'
+  const handicap = userSnap && userSnap.exists() && typeof userSnap.data().handicap === 'number'
     ? userSnap.data().handicap
     : null;
   const clubs = clubsSnap.docs.map((d) => ({ name: d.id, distance: d.data().distance }));
@@ -37,6 +46,15 @@ export async function getProfile(uid) {
 function requireClubName(name) {
   const check = checkClubName(name); // profile-logic.js, loaded as a plain script
   if (!check.ok) throw new Error(check.message);
+}
+
+/**
+ * Creates the profile document at account creation (#65), so later reads of it
+ * work with no signal. `merge` and no `handicap` key mean it never overwrites a
+ * handicap that is already saved.
+ */
+export async function createProfile(uid) {
+  await writeWithoutBlocking(setDoc(doc(db, 'users', uid), { createdAt: Date.now() }, { merge: true }));
 }
 
 /** `handicap` is a validated number (or null to clear it). */

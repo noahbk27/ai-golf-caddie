@@ -155,6 +155,24 @@ test('US01b AC7 (negative): a new golfer with no data of their own reads none of
   await assertFails(asA().doc('users/newGolfer').get());
 });
 
+test('#65 AC4: createProfile\'s write (createdAt, merge, no handicap) is allowed on the golfer\'s own profile document, keeps a saved handicap, and is refused on another golfer\'s or when signed out', async () => {
+  // A golfer with no profile document yet (a new account): the write creates it with createdAt and no handicap.
+  const fresh = env.authenticatedContext('freshGolfer').firestore();
+  await assertSucceeds(fresh.doc('users/freshGolfer').set({ createdAt: 1700000000000 }, { merge: true }));
+  const made = await assertSucceeds(fresh.doc('users/freshGolfer').get());
+  assert.equal(made.data().createdAt, 1700000000000);
+  assert.equal(made.data().handicap, undefined);
+  // A golfer who already saved a handicap (A has 12): merging createdAt in leaves it alone.
+  await assertSucceeds(asA().doc('users/A').set({ createdAt: 1700000000001 }, { merge: true }));
+  const kept = await assertSucceeds(asA().doc('users/A').get());
+  assert.equal(kept.data().handicap, 12);
+  assert.equal(kept.data().createdAt, 1700000000001);
+  // Not another golfer's, and not signed out.
+  await assertFails(asA().doc('users/B').set({ createdAt: 1 }, { merge: true }));
+  await assertFails(signedOut().doc('users/freshGolfer').set({ createdAt: 1 }, { merge: true }));
+  await assertFails(asA().doc('users/freshGolfer').set({ createdAt: 1 }, { merge: true }));
+});
+
 test('#11: a golfer can delete their own profile, clubs, rounds and scores, but not another golfer\'s (so test accounts can clean up after themselves)', async () => {
   const db = asA();
   await assertSucceeds(db.doc('users/A/clubs/7 Iron').set({ distance: 160 }));

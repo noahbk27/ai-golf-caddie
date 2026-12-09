@@ -79,6 +79,7 @@
   <script src="assets/auth-logic.js"></script>
   <script type="module">
     import { getSession, signIn, signUp, requestPasswordReset } from './assets/auth.js';
+    import { createProfile } from './assets/profile.js';
     const form = document.getElementById('signin-form');
     const emailField = document.getElementById('email-field');
     const passwordField = document.getElementById('password-field');
@@ -179,6 +180,12 @@
     forgotLink.addEventListener('click', showReset);
     resetBack.addEventListener('click', () => setMode(false));
 
+    // The profile document is made at sign-up so reading it works with no signal later (#65).
+    // The account exists either way, so a failure here never stops the golfer.
+    async function makeProfile() {
+      try { await createProfile((await getSession()).uid); } catch { /* getProfile copes with a missing profile */ }
+    }
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (busy) return;
@@ -215,6 +222,7 @@
         setBusy(true);
         const result = await signUp(email, password);
         if (result.ok) {
+          await makeProfile();
           window.location.href = 'club-setup.html'; // first time here: set up handicap and clubs
           return; // stay disabled while the page changes
         }
