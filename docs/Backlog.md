@@ -6,7 +6,7 @@ Items here come before everything else in this file.
 
 ### Bug · US04 offline: the recommendation page stays blank for a golfer who never saved a handicap (#65)
 
-Version v1.1.1. Added 2026-12-07.
+Version v1.1.1. Added 2026-12-07. **Shipped 2026-12-09** (PR #68, live at https://ai-golf-caddie-281e1.web.app; checked on a phone by the owner, see the #65 section of `docs/test-plan.md`).
 
 **Story.** As a golfer on the course with no signal, I want the club recommendation to work whether or not I ever entered a handicap, so that the one screen I rely on never shows a blank page. Priority: first, above every other backlog item (it breaks US04's offline promise for a whole class of golfers, with no message).
 
@@ -466,9 +466,9 @@ Not to be worked on now. `src/test/us01b.test.js` (US01b AC1) passes only if `in
 
 ---
 
-### Bug · US04 offline: the recommendation form sometimes waits on the profile read, up to 15 s once (found in the #65 offline check)
+### Low priority note · US04 offline: the recommendation form sometimes waits on the profile read, up to 15 s once (found in the #65 offline check)
 
-**Ranked next (owner, 2026-12-09): right after #65 is deployed, ahead of #66.** Not started, and no fix until the measurement below is done. No issue yet (it is made when the work starts). The version is set when the issue is made. The time limits in AC2 below stay placeholders for now.
+**Low priority (owner, 2026-12-09): not planned.** It is rare and usually adds about a second, and the answer is always right. It was ranked next earlier the same day and moved down; #66 is next. Not started, no issue. If it is ever picked up, no fix until the measurement below is done, the issue is made then, the version is set then, and the time limits in AC2 stay placeholders.
 
 **Story.** As a golfer on the course with no signal, I want the club recommendation form to appear straight away every time, so that the one screen I rely on never makes me wait. CLAUDE.md says the recommendation path has no network call; today `getProfile` reads the profile with `getDoc`, which asks the server first.
 
@@ -498,6 +498,12 @@ Not to be worked on now. `src/test/us01b.test.js` (US01b AC1) passes only if `in
 
 ---
 
+### Low priority note · A hostile-client check of the live rules (found in #11 AC5)
+
+Not to be worked on now. #11 AC5 (two accounts never see each other's data) is covered by the rules tests on the emulator, a headless-Chrome check on the live site (2026-12-05) and the owner's check on two real devices (2026-12-09). All of them use the app's own pages. None tries what a hostile client would: signed in as one live account, read and write another account's `users/{uid}` paths directly (profile, clubs, rounds, scores) and list the `users` collection, and expect 403 each time, then the same signed out. Run it read-only against the live project with two throwaway accounts, delete them afterwards (their data and sign-in), save the output, and record it in `docs/test-plan.md` under #11 AC5. Never write to a real golfer's path.
+
+---
+
 ### Low priority note · Offline: a Reload with no signal, and a slow first page on a cold start (found in the offline check, 2026-12-07)
 
 Not to be worked on now. Measured in headless Chrome at 375 px on the emulators, golfer with a handicap, every page visited online first.
@@ -516,7 +522,7 @@ Build a service worker or a visible "reload needs signal" message only if golfer
 
 ### Rejected saves are shown to the golfer (#66, found in #57)
 
-Version v1.1.2. Added 2026-12-07. Comes after #65 and after the slow-tail bug entry above (ranked ahead of it on 2026-12-09); not started.
+Version v1.1.2. Added 2026-12-07. Comes after #65 (shipped 2026-12-09); the slow-tail entry above is now low priority and does not come first; not started.
 
 **Story.** As a golfer, I want to be told when a save did not go through, so that I never see a club or score vanish with no explanation. Moved from the backlog's low-priority note "Rejected saves are not shown to the golfer" (found in #57). **Comes after the blank-page offline fix. Do not start before that issue is done.**
 
