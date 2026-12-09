@@ -168,8 +168,15 @@ async function main() {
     const timedOpen = async (page, readyExpr, limit = 15000) => {
       const t0 = Date.now();
       await go(page);
-      try { await waitFor(readyExpr, page, limit); return Date.now() - t0; } catch { return null; }
+      try {
+        await waitFor(readyExpr, page, limit);
+        const ms = Date.now() - t0;
+        // When the browser finished loading the document itself, so a slow form can be told from a slow page load.
+        lastLoad = await ev("(() => { const n = performance.getEntriesByType('navigation')[0]; return n ? Math.round(n.loadEventEnd) : null; })()").catch(() => null);
+        return ms;
+      } catch { return null; }
     };
+    let lastLoad = null;
     const FORM = "!document.querySelector('#question-flow').hidden";
     const errorsFrom = (mark) => appErrors().slice(mark);
     const visible = (sel) => ev(`(() => { const e = document.querySelector(${J(sel)}); return !!e && !e.hidden && e.getClientRects().length > 0; })()`);
@@ -224,7 +231,7 @@ async function main() {
       const club = await text('#result-club');
       if (club !== '7 Iron') throw new Error(`recommended "${club}"`);
       if (errorsFrom(mark).length) throw new Error('uncaught: ' + J(errorsFrom(mark)));
-      return `form after ${ms} ms from the start of the navigation, "${club}", no uncaught error`;
+      return `form after ${ms} ms from the start of the navigation (page load event at ${lastLoad} ms), "${club}", no uncaught error`;
     });
     await step('AC3 no profile document, no signal: getProfile resolves handicap null and the five cached clubs', async () => {
       const r = await ev(`(async () => { try { const p = await import('/assets/profile.js'); const x = await p.getProfile(${J(uid)}); return { handicap: x.handicap, clubs: x.clubs.length }; } catch (e) { return { error: String(e.message) }; } })()`);
@@ -260,7 +267,7 @@ async function main() {
       await recommend(150, 'fairway'); await waitFor("!document.querySelector('#result').hidden", 'a result', 3000);
       const club = await text('#result-club');
       if (club !== '7 Iron' || errorsFrom(m).length || ms > 5000) throw new Error(`club="${club}" form after ${ms} ms (limit 5000) errors=${J(errorsFrom(m))}`);
-      return `form after ${ms} ms from the start of the navigation, "${club}", no uncaught error`;
+      return `form after ${ms} ms from the start of the navigation (page load event at ${lastLoad} ms), "${club}", no uncaught error`;
     });
     await setOffline(false); await sleep(800);
 
