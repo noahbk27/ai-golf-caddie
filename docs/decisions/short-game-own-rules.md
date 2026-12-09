@@ -53,11 +53,11 @@ On a hole whose course has traced shapes (`holeShapes`, Drumlins only), the shor
 
 - **Lies on a traced hole, in this order:** sand (a bunker oval), green (the green oval), fringe (the one-yard band round the green), fairway (inside a fairway oval), else rough. The placeholder map keeps its own order (sand, green, fringe, the rough rectangle, else fairway).
 - **Rough is everything the ovals do not cover.** The owner: the lightest green in the OpenStreetMap screenshots is rough, the darker green is fairway, and everything that is not green, fairway, bunker or tee is rough. So the 1.15 rough factor can apply on Drumlins.
-- **The fringe.** The owner's note "the fringe counts as fairway" is read as: the collar of fairway colour round a green is part of the fairway ovals. The one-yard fringe band, and its rule "ball on the fringe: putt", are unchanged. If the owner meant that a ball next to the green should be played as a fairway shot, that is one value (`fringeYards` 0 on traced maps) and its tests. **Assumption, to be confirmed.**
+- **The fringe.** The owner's note "the fringe counts as fairway" is read as: the collar of fairway colour round a green is part of the fairway ovals. The one-yard fringe band, and its rule "ball on the fringe: putt", are unchanged. **Confirmed by the owner on 2026-12-09:** the fringe is not rough, and a ball in the one-yard band next to the green is still putted.
 - **Shapes are ovals**: width across, depth along a bearing, rotation in degrees clockwise from north, offsets in yards east and north of the green's centre. No polygons; the tap logic is the same ellipse test with a rotation.
 - **The map is drawn play-up**, the line of play (tee to green) pointing up the screen. Distance and lie do not depend on this.
 - **Placeholders that stay:** slope and grade (a 5% fall toward the bottom of the map), the one-yard fringe, the distance cutoffs.
-- **Source and credit:** traced by colour from OpenStreetMap screenshots, © OpenStreetMap contributors (ODbL); approximate and not surveyed. The page's legend says so and links https://www.openstreetmap.org/copyright. No map tiles are loaded and the recommendation path still has no network call.
+- **Source and credit:** traced by colour from OpenStreetMap screenshots, © OpenStreetMap contributors (ODbL); approximate and not surveyed. The page's legend, "Drumlins, hole N · Shapes approximate, from © OpenStreetMap contributors · Dashed ring: 30 yards" (shortened by the owner on 2026-12-09), says so and links the credit to https://www.openstreetmap.org/copyright. No map tiles are loaded and the recommendation path still has no network call.
 
 ## Why
 
