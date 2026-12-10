@@ -37,6 +37,8 @@ Distance to the pin and the hole are entered by hand, which keeps recommendation
 
 ## How to run it
 
+**What it is.** A phone-first web app that tells a recreational golfer which club to hit and what short-game shot to play, from their own club distances, the distance to the pin and the lie. It is decision support, not swing coaching.
+
 **Live:** https://ai-golf-caddie-281e1.web.app runs on a real Firebase project (Authentication, Firestore, Hosting). Tap "Create account" to make your own account; your handicap, clubs and rounds are saved to it and are there whenever you sign in again. The live course list is Drumlins Country Club and Farmington Woods, and "course not found" lets you type any other. The steps below run a copy on your own machine against the Firebase emulators, which is what the tests use. Your data is stored in Firestore, not in the page; the browser keeps an offline copy of it so the app still works with no signal after one online visit. Only the web build works.
 
 **1. Install first**
