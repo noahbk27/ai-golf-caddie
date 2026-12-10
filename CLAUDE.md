@@ -43,7 +43,7 @@ If you touch one of these, add a change-log line or decision record. Don't chang
 - **Never suggest a club the golfer doesn't own.** Their saved distances are the source of truth (US04 negative AC).
 - **Lie changes the answer.** Five lies only: tee, fairway, rough, deep rough, sand (`decisions/club-selection-own-rules.md`). Current placeholder lie factors: tee 1.0, fairway 1.0, rough 0.92, deep rough 0.85, sand 0.87. They're placeholders, so don't present output as accurate. The short game has its own lies: fringe, fairway, rough, sand, read from where the ball is tapped on the map. Rough adds distance there (factor 1.15) instead of costing it (`decisions/short-game-own-rules.md`).
 - **Recommendations are computed, never stored.** Overrides aren't stored either.
-- **Passwords:** the prototype's mock auth stores plain passwords. That is a demo-only stand-in and must be replaced by Firebase Authentication before any live URL. Never write real passwords into seed data or tests.
+- **Passwords:** Firebase Authentication holds them (since #8 and #11); the app never sees or stores one. Never write real passwords into seed data or tests. The emulators keep made-up accounts in the git-ignored `emulator-data/`.
 - **Recommendation path has no network call.** Don't add one.
 - **Phone-first:** every MVP screen works at 375 px with no horizontal scrolling.
 - **Every screen has an empty state** ("Start a round first") **and every form has a defined error message**, as listed per story in the backlog.
