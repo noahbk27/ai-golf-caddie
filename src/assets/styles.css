@@ -631,17 +631,22 @@ h2 {
   color: var(--ink-500);
 }
 
-/* "Use my location" on the recommendation page (US04c): wraps under the field on a narrow phone. */
-#distance-section .handicap-row { flex-wrap: wrap; row-gap: 10px; }
-.handicap-row .gps-accuracy { font-weight: 600; color: var(--turf-700); }
+/* "Use my location" on the recommendation page (US04c): on the same row as the distance and "yards",
+   aligned right, with the field narrowed and the button compact so it fits at 375 px (#113). */
+#distance-section .handicap-row { align-items: center; gap: 8px; margin-bottom: 14px; }
+#distance-section .handicap-row input { width: 60px; }
+.handicap-row .gps-accuracy { font-size: 12px; font-weight: 600; color: var(--turf-700); white-space: nowrap; }
 .gps-btn {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 10px;
   border: 1.5px solid var(--turf-600);
   background: transparent;
   border-radius: 999px;
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--turf-700);
   cursor: pointer;

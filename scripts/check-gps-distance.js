@@ -17,7 +17,9 @@
  *   AC7  a fix of ±66 yards: the weak-signal message, the field unchanged; ±27 m still fills
  *   AC8  no signal: the tap still fills and no request leaves the page; recommending still works
  *   AC9  a typed distance survives every failed read
+ *   #113 (layout) the field, "yards", the accuracy note and the button share one row, the button is right-aligned and at least 44 px tall
  * Also: no horizontal scroll at 375 px in each state, and no uncaught error.
+ * Set GPS_SHOTS=<existing folder> to save 375 px screenshots of three states (scorecard, filled, weak signal) there.
  *
  * Chrome's override gives the position and accuracy; "no fix in 5 s" is a stand-in (the page's
  * location call is replaced by one that fails with code 3 after the timeout the page asked for),
@@ -154,6 +156,20 @@ async function main() {
     const noSideScroll = () => ev('document.documentElement.scrollWidth <= 375 && document.body.scrollWidth <= 375');
     const field = () => ev("document.querySelector('#distance').value");
     const FORM = "!document.querySelector('#question-flow').hidden";
+    const shot = async (name) => {
+      if (!process.env.GPS_SHOTS) return;
+      const r = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(process.env.GPS_SHOTS, `${name}.png`), Buffer.from(r.result.data, 'base64'));
+    };
+    // The distance row (#113): the field, "yards", the accuracy note (when shown) and the button on one line, the button at the right and 44 px tall, with space before the hint.
+    const rowLayout = () => ev(`(() => {
+      const box = (s) => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height, shown: !e.hidden && r.width > 0 }; };
+      const row = box('#distance-section .handicap-row'), input = box('#distance'), btn = box('#use-location'), acc = box('#gps-accuracy');
+      const hint = document.querySelector('#distance-hint'); const hintBox = hint.hidden ? null : hint.getBoundingClientRect();
+      const mid = (b) => (b.top + b.bottom) / 2;
+      return { oneRow: Math.abs(mid(input) - mid(btn)) < 8 && (!acc.shown || Math.abs(mid(acc) - mid(btn)) < 8) && btn.bottom <= row.bottom + 1,
+        rightAligned: Math.abs(row.right - btn.right) <= 2 && btn.left >= row.left && (!acc.shown || acc.right <= btn.left) && input.right <= btn.left, tall: btn.h >= 44, gap: hintBox ? Math.round(hintBox.top - row.bottom) : null, inside: btn.right <= 375 && acc.right <= 375 };
+    })()`);
     const go = async (p) => {
       let before = 0; try { before = await ev('performance.timeOrigin'); } catch { /* no page yet */ }
       await send('Page.navigate', { url: BASE + p });
@@ -210,7 +226,10 @@ async function main() {
       const value = await field();
       if (!shown || !sameRow || calls !== 0 || value !== '475') throw new Error(`button=${shown} sameRow=${sameRow} browser calls=${calls} field="${value}"`);
       if (!(await noSideScroll())) throw new Error('horizontal scroll at 375 px');
-      return 'button visible in the distance row, 0 location calls, field 475 (scorecard), no side scroll';
+      const lay = await rowLayout();
+      if (!lay.oneRow || !lay.rightAligned || !lay.tall || !lay.inside || lay.gap < 12) throw new Error('layout ' + J(lay));
+      await shot('1-scorecard');
+      return `button visible in the distance row, 0 location calls, field 475 (scorecard), no side scroll; layout ${J(lay)}`;
     });
 
     // ---- AC2 ----
@@ -222,7 +241,10 @@ async function main() {
       if (!/^(99|100|101)$/.test(r.value) || r.accuracy !== '±9 yds' || r.error || !/middle of hole 1's green/.test(hint)) throw new Error(`field="${r.value}" accuracy="${r.accuracy}" error="${r.error}" hint="${hint}"`);
       if (call.timeout !== 5000 || call.enableHighAccuracy !== true) throw new Error('call options ' + J(call));
       if (!(await noSideScroll())) throw new Error('horizontal scroll at 375 px');
-      return `field ${r.value}, ${r.accuracy}`;
+      const lay = await rowLayout();
+      if (!lay.oneRow || !lay.rightAligned || !lay.tall || !lay.inside || lay.gap < 12) throw new Error('layout with the accuracy note: ' + J(lay));
+      await shot('2-filled');
+      return `field ${r.value}, ${r.accuracy}; layout ${J(lay)}`;
     });
     await step('AC2 the golfer can still edit the filled field: typing 130 keeps 130 and clears the accuracy note', async () => {
       await setValue('#distance', '130');
@@ -281,6 +303,7 @@ async function main() {
       const want = "GPS signal too weak (±66 yds). Enter the distance by hand, or make sure Precise Location is on for your browser in your phone's location settings.";
       if (r.error !== want || r.value !== '130') throw new Error(`error="${r.error}" field="${r.value}"`);
       if (!(await noSideScroll())) throw new Error('horizontal scroll at 375 px');
+      await shot('3-weak-signal');
       return 'exact message shown, field unchanged';
     });
     await step('AC7 a fix of ±27 m (about ±30 yds) is still good enough and fills', async () => {
