@@ -127,7 +127,7 @@ Wireframes for steps 4, 5, 6, and 7 land in docs/design/wireframes/ by Lab 6.
 - **Club** — belongs to one golfer; has name (e.g., "7 Iron") and one carry distance in whole yards. Golfer may own 14 clubs or 6.
 - **Round** — golfer, course, starting hole, date. A round is 9 or 18 holes.
 - **Score** — round, hole number, number of strokes. Empty until played.
-- **Recommendation** — not stored. Computed from (golfer's clubs, distance, lie).
+- **Recommendation** — not stored. Computed from (golfer's clubs, distance, lie). The current hole is not an input; it is only used to prefill the distance from the hole's scorecard yardage.
 
 Later stories add: Round.opponent_score (US07), Round.learning_history (US09). None of them change the five above.
 
@@ -174,5 +174,5 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-12-10 | v1.3 — §3: removed the Apple Watch sentence from the voice non-goal; nothing in the product or the backlog uses a watch | rubric review, #110 |
 | 2026-12-10 | v1.4 (§6 step 4 and this line only) — the recommendation page gains a "Use my location" button that fills the distance to the middle of the green from the phone's GPS, as an assist: typing stays the default, nothing fills until tapped, and the recommendation stays offline with no network call | `decisions/mapbox-dropped.md`, US04c in the backlog, GitHub issue #40 |
 | 2026-12-10 | v1.5 (§6 step 4 and this line only) — the hole screen's "Recommend club" becomes two buttons, Tee shot and Approach shot: the tee shot starts from the hole's yardage and the Tee lie, the approach shot from a blank distance and the Fairway lie (no Tee option); a tee shot result offers Next shot →. The calculation is unchanged | US04d in the backlog, GitHub issue #115 |
-| 2026-12-10 | v1.6 (§7 Recommendation line and this line only) — the recommendation is computed from the golfer's clubs, distance and lie; handicap is removed from the list because `recommendClub(clubs, distance, lie)` does not use it (the Handicap line above already says so) | `src/assets/recommend.js`, docs batch 3, GitHub issue #117 |
+| 2026-12-10 | v1.6 (§7 Recommendation line and this line only) — the recommendation is computed from the golfer's clubs, distance and lie; handicap and current hole are removed from the list because `recommendClub(clubs, distance, lie)` uses neither (the Handicap line above already says so for handicap; the current hole is only used to prefill the distance) | `src/assets/recommend.js`, docs batch 3, GitHub issue #117 |
 | 2026-12-10 | v1.6 (§4 and this line only) — the table of stories added since October gains US04c (GPS distance) and US04d (Tee shot and Approach shot), both built, with why each exists | US04c and US04d in the backlog, GitHub issues #40, #113 and #115 |
