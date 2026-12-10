@@ -319,6 +319,8 @@ Found while checking (owner asked for the list before any change): other fairway
 
 ### US07 · Competitive match mode
 
+**Status: not built, cut for the Dec 11 build because** it is a Should and the Must slice with its tests took the time; its invite and opponent-sync criteria also need real-time multiplayer, which the PRD lists as a Won't. Nothing in `src/` implements it.
+
 **Story.** As a golfer in a match against an opponent, I want to know if I should play safe or aggressive based on the score so that I can make better strategic decisions.
 
 **Acceptance criteria**
@@ -413,6 +415,8 @@ Version v1.3.0. Added 2026-12-10 (owner). Issue #88. **Shipped 2026-12-10** (PR 
 
 ### US09 · Shot learning and pattern detection
 
+**Status: not built, cut for the Dec 11 build because** it is a Could that needs a history of logged shots, and the MVP only now saves rounds and scores; the PRD says a Could is built only after the Shoulds are done and tested. Nothing in `src/` implements it.
+
 **Story.** As a golfer, I want the app to learn from my actual shot results so that recommendations improve over time based on my real performance.
 
 **Acceptance criteria**
@@ -427,6 +431,8 @@ Version v1.3.0. Added 2026-12-10 (owner). Issue #88. **Shipped 2026-12-10** (PR 
 ---
 
 ### US10 · Public read-only summary page (without sign-in)
+
+**Status: not built, cut for the Dec 11 build because** it is a Could, and it needs a signed-out read of a golfer's round, which `firestore.rules` denies by design (deny by default, one golfer reaches only their own data); opening that up is its own security change. Nothing in `src/` implements it.
 
 **Story.** As a player, I want a link I can open and see the current round and standings without signing in so that I don't need to download the app.
 
@@ -656,7 +662,7 @@ Build a service worker or a visible "reload needs signal" message only if golfer
 
 ### Rejected saves are shown to the golfer (#66, found in #57)
 
-Version v1.1.2. Added 2026-12-07. Comes after #65 (shipped 2026-12-09); the slow-tail entry above is now low priority and does not come first; not started.
+**Status: not built, cut for the Dec 11 build because** the offline and short-game work (#65, then US05b, US05c and US08c) took the time before it; it is a Should-grade fix, not a stopping bug (the club setup page already shows "Could not save. Try again."). Version v1.1.2. Added 2026-12-07. Comes after #65 (shipped 2026-12-09); the slow-tail entry above is now low priority and does not come first; not started.
 
 **Story.** As a golfer, I want to be told when a save did not go through, so that I never see a club or score vanish with no explanation. Moved from the backlog's low-priority note "Rejected saves are not shown to the golfer" (found in #57). **Comes after the blank-page offline fix. Do not start before that issue is done.**
 
