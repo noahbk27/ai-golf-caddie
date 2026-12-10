@@ -154,3 +154,49 @@ test('#104 AC1/AC3: both runners print the warning, keep the Windows failure mes
   }
   assert.doesNotMatch(PORTS, /not Windows: stop it by hand/);
 });
+
+// ---- issue #108: the browser checks' temp-profile cleanup retries, then warns, and never throws ----
+
+const { removeTempDir } = require('./emulator-ports.js');
+
+test('#108 AC1: the helper asks fs.rmSync to retry (maxRetries and retryDelay) and reports success', () => {
+  const calls = [];
+  assert.equal(removeTempDir('C:/tmp/profile', (dir, opts) => calls.push([dir, opts])), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'C:/tmp/profile');
+  assert.equal(calls[0][1].recursive, true);
+  assert.equal(calls[0][1].force, true);
+  assert.ok(calls[0][1].maxRetries >= 5, 'several retries');
+  assert.ok(calls[0][1].retryDelay >= 100, 'a pause between them');
+});
+
+test('#108 AC1: a real folder is deleted', () => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'caddie-108-'));
+  fs.writeFileSync(path.join(dir, 'a.txt'), 'x');
+  assert.equal(removeTempDir(dir), true);
+  assert.equal(fs.existsSync(dir), false);
+});
+
+test('#108 AC2: a folder that cannot be deleted gives a warning naming it, returns false and does not throw', () => {
+  const warned = [];
+  const original = console.warn;
+  console.warn = (m) => warned.push(String(m));
+  try {
+    const err = Object.assign(new Error('EPERM, Permission denied'), { code: 'EPERM' });
+    assert.equal(removeTempDir('C:/tmp/caddie-club-check-xyz', () => { throw err; }), false);
+  } finally {
+    console.warn = original;
+  }
+  assert.equal(warned.length, 1);
+  assert.match(warned[0], /caddie-club-check-xyz/);
+  assert.match(warned[0], /EPERM/);
+});
+
+test('#108 AC3: none of the five browser checks calls a bare fs.rmSync on its profile folder', () => {
+  for (const name of ['check-club-setup', 'check-offline-recommend', 'check-password-reset', 'check-short-game-map', 'check-skip-hole']) {
+    const source = fs.readFileSync(path.join(__dirname, name + '.js'), 'utf8');
+    assert.doesNotMatch(source, /fs\.rmSync\(profile/, name);
+    assert.match(source, /removeTempDir\(profile\);/, name);
+    assert.match(source, /const \{ busyPorts, cleanUp, removeTempDir \} = require\('\.\/emulator-ports\.js'\);/, name);
+  }
+});

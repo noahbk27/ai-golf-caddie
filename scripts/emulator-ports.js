@@ -5,6 +5,7 @@
  * unchanged in behavior. The pure parts are in rules-runner-lib.js.
  */
 const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
 const net = require('node:net');
 const {
   CHECK_PORTS, LEFTOVER_PORTS, listenersByPort, isFirestoreEmulatorCommand,
@@ -72,4 +73,20 @@ async function cleanUp(platform = process.platform) {
   return { stopped, left: [...new Set(Object.values(netstatListeners()).flat())] };
 }
 
-module.exports = { sleep, portInUse, busyPorts, netstatListeners, commandLineOf, cleanUp };
+/**
+ * Deletes a temporary folder (a browser check's Chrome profile) and never throws (issue #108). Chrome can
+ * hold a file for a moment after it is stopped, which made fs.rmSync fail with EPERM and crash the check
+ * before its results printed. It retries (maxRetries and retryDelay), and if the folder still cannot be
+ * removed it prints a warning naming the folder and returns false. `rm` is a parameter for the tests.
+ */
+function removeTempDir(dir, rm = fs.rmSync) {
+  try {
+    rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    return true;
+  } catch (e) {
+    console.warn(`Warning: could not delete the temporary folder ${dir} (${e.code || e.message}). It is safe to delete by hand; the results above are not affected.`);
+    return false;
+  }
+}
+
+module.exports = { sleep, portInUse, busyPorts, netstatListeners, commandLineOf, cleanUp, removeTempDir };

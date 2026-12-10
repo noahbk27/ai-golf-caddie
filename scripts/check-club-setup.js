@@ -31,7 +31,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { CHECK_PORTS, busyMessage } = require('./rules-runner-lib.js');
-const { busyPorts, cleanUp } = require('./emulator-ports.js');
+const { busyPorts, cleanUp, removeTempDir } = require('./emulator-ports.js');
 
 const ROOT = path.join(__dirname, '..');
 const BASE = 'http://127.0.0.1:5000';
@@ -292,7 +292,7 @@ async function main() {
     try { execFileSync('taskkill', ['/pid', String(emulators.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* already gone */ }
     const report = await cleanUp();
     await sleep(1000);
-    fs.rmSync(profile, { recursive: true, force: true });
+    removeTempDir(profile);
     const stillBusy = await busyPorts(CHECK_PORTS);
     check('everything the check started is stopped: emulator ports free, no Firestore emulator left', !stillBusy.length && !report.left.length, stillBusy.length ? `still in use: ${stillBusy.join(', ')}` : (report.stopped.length ? `stopped the leftover Firestore emulator (pid ${report.stopped.join(', ')})` : 'nothing left'));
   }
