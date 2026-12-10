@@ -677,11 +677,11 @@ Build a service worker or a visible "reload needs signal" message only if golfer
 
 ---
 
-### Rejected saves are shown to the golfer (#66, found in #57)
+### Low priority note · Rejected saves are shown to the golfer (#66, found in #57)
 
-**Status: not built, cut for the Dec 11 build because** the offline and short-game work (#65, then US05b, US05c and US08c) took the time before it; it is a Should-grade fix, not a stopping bug (the club setup page already shows "Could not save. Try again."). Version v1.1.2. Added 2026-12-07. Comes after #65 (shipped 2026-12-09); the slow-tail entry above is now low priority and does not come first; not started.
+**Status: Not planned:** never seen in use. The rules allow golfers to write their own data, so a rejected save is rare. (Owner, 2026-12-10.) Version v1.1.2, added 2026-12-07; GitHub issue #66 is closed as not planned.
 
-**Story.** As a golfer, I want to be told when a save did not go through, so that I never see a club or score vanish with no explanation. Moved from the backlog's low-priority note "Rejected saves are not shown to the golfer" (found in #57). **Comes after the blank-page offline fix. Do not start before that issue is done.**
+**Story.** As a golfer, I want to be told when a save did not go through, so that I never see a club or score vanish with no explanation. Moved from the backlog's low-priority note "Rejected saves are not shown to the golfer" (found in #57).
 
 **What happens today** (measured 2026-12-06, recorded in the #57 section of `docs/test-plan.md`). `writeWithoutBlocking` in `src/assets/db.js` is used by rounds, scores, clubs and handicap.
 
