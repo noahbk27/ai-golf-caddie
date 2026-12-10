@@ -102,5 +102,4 @@ Gotchas:
 
 ## Open questions (don't resolve these by guessing)
 
-- Where a real course database comes from (after MVP; seeded list of 8 courses plus a free-text "course not found" fallback for now).
-- How fine-grained lie selection should be (before Lab 5, test with one golfer).
+- Where a real course database comes from (after MVP; for now two real courses, Drumlins and Farmington Woods, eight placeholders in the emulators, and a free-text "course not found" fallback).
