@@ -64,11 +64,23 @@ The MVP slice — build these, in this order, and nothing else until they all wo
 | US08 | Record score and track statistics | Closes the loop. Data for future learning (US09). |
 | US06 | Putting guidance with slope and line | Moved from Should to Must — see `decisions/putting-promoted-to-must.md`. |
 
-Should — after the slice is demonstrable end to end: US07 (competitive match mode).
+Stories added since October, all built (backlog.md has their acceptance criteria):
 
-Could: US09 (shot learning), US10 (public read-only summary). Built only if the Shoulds are done and tested.
+| Story | Requirement | Why it was added |
+| --- | --- | --- |
+| US01b | A golfer creates an account with an email and a password | Sign-in needs accounts; each golfer's data is theirs (#45) |
+| US01c | A golfer resets a forgotten password | The live site has real accounts and no way back in (#61) |
+| US04b | Club selection follows the golfer's own rules (five lies, lighter swing, driver only off the tee) | The owner's rules replaced "closest club" (`decisions/club-selection-own-rules.md`) |
+| US05b | Short-game maps of the real Drumlins holes, traced from OpenStreetMap | A believable map for the demo course (#75, #78) |
+| US05c | Farmington Woods as a second real course, with its own traced maps, water and a penalty drop | A second course shows the approach is not one hard-coded hole (#91, #94) |
+| US08b | Past rounds: list, view and fix a score, delete | Rounds were saved but could not be seen again (#42) |
+| US08c | Skip a hole without a score, go back to a previous hole | A golfer does not always score every hole (#88) |
 
-Won't: swing coaching, hole-by-hole strategy guides, real-time multiplayer.
+Should — after the slice is demonstrable end to end: US07 (competitive match mode), not built.
+
+Could: US09 (shot learning), US10 (public read-only summary), both not built. Built only if the Shoulds are done and tested.
+
+Won't: swing coaching, hole-by-hole strategy guides, real-time multiplayer, fitness tracking, integrations, voice, pro-tour comparison (§3).
 
 Acceptance criteria are the ones in the backlog, verbatim. The agent builds from those; the test plan (CP-M4) maps to them by story and AC number.
 
@@ -154,3 +166,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-12-10 | v1.3 — handicap is a signed number with one decimal, not a whole number (§6 step 2, §7), as built since 2026-10-01; §7 now says the recommendation does not use it yet | `decisions/handicap-signed-one-decimal.md`, architecture doc §3 and §9 |
 | 2026-12-10 | v1.3 — distance to the pin is typed in, not read from GPS (§6 step 4), which keeps recommendations offline; GPS is post-MVP as US04c | architecture doc §7 and §9, US04c in the backlog |
 | 2026-12-10 | v1.3 — §8: closed the course-list, lie-precision and club-or-shot questions with what was built; replaced the club-range honesty question's "range" wording; added the real-course-database question | architecture doc §9, `decisions/club-selection-own-rules.md`, `decisions/short-game-own-rules.md` |
+| 2026-12-10 | v1.3 — §4: added the seven stories built since October (US01b, US01c, US04b, US05b, US05c, US08b, US08c) with why each exists; the Should and Could lines say US07, US09 and US10 are not built; the Won't line is the full list from §3 | backlog.md MoSCoW table, GitHub issues #42, #45, #61, #75, #78, #88, #91, #94 |
