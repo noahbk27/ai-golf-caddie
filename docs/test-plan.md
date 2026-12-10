@@ -8,12 +8,12 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 232 tests, 232 pass (2026-12-10, with #78: 27 new in `us78.test.js`, #82: 3 more, #85: 3 more, #88: 21 new in `us08c.test.js`) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 240 tests, 240 pass (2026-12-10, with #78: 27 new in `us78.test.js`, #82: 3 more, #85: 3 more, #88: 29 new in `us08c.test.js`) |
 | Password reset in a real browser (`scripts/check-password-reset.js`, Windows, Chrome, Node 22+) | `npm run test:reset` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 12 checks, 12 pass (2026-12-06, with #61); 4 of 12 on the old code |
 | Offline recommendation and pages in a real browser (`scripts/check-offline-recommend.js`, Windows, Chrome, Node 22+) | `npm run test:offline` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 15 checks; 15 pass in 18 of 20 runs (2026-12-08), the other 2 missed an AC2 time limit that was 2 s then and is 5 s now (see #65 below); red 5 of 15 on the code before. Right after a change to a file in `src/`, a few early runs can fail on stale caching (see #65) |
 | Club setup in a real browser (`scripts/check-club-setup.js`, Windows, Chrome, Node 22+) | `npm run test:clubs` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 17 checks, 17 pass (2026-12-06, with #57); 8 of 17 on the old code |
 | Short-game map in a real browser (`scripts/check-short-game-map.js`, Windows, Chrome, Node 22+) | `npm run test:map` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 30 checks, 30 pass (2026-12-09, with #78): all 18 Drumlins holes, taps, Move pin, the placeholder course, no round, an unreadable round, and no signal |
-| Skipping a hole in a real browser (`scripts/check-skip-hole.js`, Windows, Chrome, Node 22+) | `npm run test:skip` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 19 checks, 19 pass (2026-12-10, #88) |
+| Skipping a hole in a real browser (`scripts/check-skip-hole.js`, Windows, Chrome, Node 22+) | `npm run test:skip` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 23 checks, 23 pass (2026-12-10, #88) |
 | Firestore security rules | `npm run test:rules` from the repo root (refuses to start while the emulators are running; since #50 it also stops the leftover emulator) | 16 tests, 16 pass (2026-12-07, with #65: 1 new) |
 | Script tests (`scripts/courses.test.js`, `scripts/rules-runner.test.js`, `scripts/emulators-runner.test.js`) | `npm run test:scripts` from the repo root | 60 tests, 60 pass (2026-12-09, with #78: 5 new, 2 changed): 37 for the course script and course lists (5 new in #55, 10 in #75, 5 in #78), 11 for the rules runner, 12 for the emulators runner (#52). Not in the coverage report below, which only measures `src/assets/` |
 | The rules test leaves nothing running (Windows) | `npm run test:rules:cleanup` from the repo root, about two minutes | 11 checks, 11 pass (2026-12-05); re-run after the #52 refactor, 11 pass (2026-12-06) |
@@ -363,21 +363,24 @@ The shapes are approximate and labelled so. The data was compared against the sc
 
 ### DEV · US08c: skip a hole without a score (#88, added 2026-12-10)
 
-Next hole on the hole page marks the current hole skipped (a `skipped` list on the round, no score written) after an inline confirm. A skipped, picked-up or never-played hole counts for nothing in the strokes, par so far and "through N holes". The hole page lists skipped holes with an Enter score link; Round history lists every hole on the course with its score or a box to enter one.
+Next hole on the hole page marks the current hole skipped (a `skipped` list on the round, no score written) after an inline confirm. A skipped, picked-up or never-played hole counts for nothing in the strokes, par so far and "through N holes". Previous hole opens the hole before the current one on the score page (chained back to the start hole) to view, change or enter its score. Round history lists every hole on the course with its score or a box to enter one. After the owner's first test round the skipped list on the hole page was removed, and a bug was fixed where the confirm could name a hole that was already skipped (a second tap while the skip was still being saved).
 
 | AC | Covered by |
 | --- | --- |
-| AC1 layout (End round left, Next hole right, below Enter score) | `us08c.test.js` page-order test; `test:skip` measures the two on one row at 375 px |
-| AC2, AC3 confirm, skip, cancel | `us08c.test.js` (confirm text, `skipHole` only in the yes handler); `test:skip` (Cancel leaves hole 2, Skip hole moves to 3) |
+| AC1 layout (nav row, End round row below) | `us08c.test.js` page-order test; `test:skip` measures the links on one row at 375 px |
+| AC2, AC3 confirm, one line, cancel | `us08c.test.js` (confirm text, `skipHole` only in the yes handler, no-wrap CSS); `test:skip` (question above, Skip hole and Cancel on one line; Cancel leaves hole 2) |
 | AC4 skipped holes count for nothing | `us08c.test.js` (`standing`, `summarizeRound`, real and placeholder pars, `skipHole` writes no score); `test:skip` (through 1, 2, 3 holes; no score document for a skipped hole) |
-| AC5, AC6 skipped list, scoring one later, blank refused | `us08c.test.js`; `test:skip` (Enter score from the hole page, current hole stays at 5; blank gives "Score must be 0 or greater") |
-| AC7, AC8 end of the round with gaps | `us08c.test.js` (complete only when every hole is scored or skipped); `test:skip` (last hole skipped opens Round complete with hole 18 listed, Next hole gone, End round works) |
-| AC9, AC10 history lists every hole | `us08c.test.js` (`allHoleRows`); `test:skip` (18 rows, holes before the start hole, add a score for hole 3 and 18, blank refused and old value kept) |
-| AC11 existing rounds land on the same hole | `us08c.test.js`: `roundProgress` against the old `currentHole` for every start hole, 9 and 18 holes and every count of scored holes (more than 200 cases), text keys, no `skipped` field; `test:skip` (a round with no skipped list opens on hole 7 and moves to 8) |
-| AC12 no signal | `test:skip` (a skip made offline shows hole 6 and the server has the skip after the signal returns); the logic file has no network or storage call (test) |
-| AC13 375 px | `test:skip` (hole page, confirm, score page, Round complete, history detail and list) |
+| AC5 no skipped list on the hole page | `us08c.test.js` (negative page-source test); `test:skip` (no list element) |
+| AC6, AC7 Previous hole: view, change, enter; blank changes nothing; hidden on the first hole | `us08c.test.js` (`previousHole`, `canOpenHole`, page wiring, nothing deletes); `test:skip` (opens hole 2 blank, blank refused and nothing written, score 6 keeps the current hole at 3, change 6 to 4, blank keeps 6) |
+| AC8 chain to the start hole | `us08c.test.js` (stepping back 9 to 4 stops); `test:skip` (hole 1 shows 5 and has no Previous hole) |
+| AC9, AC10 end of the round with gaps | `us08c.test.js` (complete only when every hole is scored or skipped); `test:skip` (Round complete lists hole 18, Next hole gone, End round works) |
+| AC11, AC12 history lists every hole | `us08c.test.js` (`allHoleRows`); `test:skip` (18 rows, add scores for holes 3 and 18, blank refused and old value kept) |
+| AC13 existing rounds land on the same hole | `us08c.test.js`: `roundProgress` against the old `currentHole` for every start hole, 9 and 18 holes and every count of scored holes (more than 200 cases), text keys, no `skipped` field; `test:skip` (a round with no skipped list opens on hole 7 and moves to 8) |
+| AC14 the double-tap bug | `us08c.test.js`: over every combination of scored and skipped holes on a 9-hole course (about 130,000) the current hole is never a scored or skipped hole unless the round is complete, plus page-source tests of the guards; `test:skip`: a slow skip (3 s) with a second tap in the gap, and a confirm left open while another tab skips the same hole. **Break test:** with the `nextHole.disabled = true` line removed, both AC14 steps fail (21 of 23 pass) |
+| AC15 no signal | `test:skip` (a skip made offline shows hole 6, Previous hole is there, and the server has the skip after the signal returns); the logic file has no network or storage call (test) |
+| AC16 375 px | `test:skip` (hole page, confirm, score page of an earlier hole, Round complete, history detail and list) |
 
-Known limits: a pick-up is a skip (no score such as double par can be recorded); holes before the start hole can only be scored from Round history.
+Known limits: a pick-up is a skip (no score such as double par can be recorded); holes before the start hole can only be scored from Round history; `test:skip` could not reproduce the exact screenshot, so the fix is to the cause I found (a tappable Next hole and a stale hole number while the skip is saved), proved by the slow-skip step.
 
 ### BUG · US02 Club setup: a club saved right after another is kept, and saves never wait on the signal (#57, added 2026-12-06)
 

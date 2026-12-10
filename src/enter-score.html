@@ -6,7 +6,9 @@
   <title>Enter score — Caddie</title>
   <link rel="stylesheet" href="assets/styles.css" />
   <style>
+    [hidden] { display: none !important; }
     .skipped-list { list-style: none; margin: 4px 0 14px; padding: 0; }
+    .prev-row { margin: 14px 0 0; }
     .skipped-list li { padding: 6px 0; }
   </style>
 </head>
@@ -23,6 +25,7 @@
         <p class="hole-number" id="hole-number"></p>
       </div>
       <p class="section-hint round-summary" id="par-line"></p>
+      <p class="section-hint" id="revisit-hint" hidden></p>
 
       <div class="field" id="score-field">
         <label for="strokes">Your score</label>
@@ -32,6 +35,7 @@
       <p class="error-message" id="score-error" role="alert"></p>
 
       <button type="button" class="continue-btn" id="save-score">Save</button>
+      <p class="prev-row"><a class="back-link" href="enter-score.html" id="prev-hole" hidden>← Previous hole</a></p>
     </div>
 
     <div id="round-complete" hidden>
@@ -47,7 +51,7 @@
       <button type="button" class="continue-btn" id="finish-round">End round</button>
     </div>
 
-    <a class="back-link" href="round.html">Back to the hole</a>
+    <a class="back-link" href="round.html" id="back-to-hole">Back to the hole</a>
   </main>
 
   <script src="assets/back.js"></script>
@@ -73,9 +77,9 @@
     const scoreForm = document.getElementById('score-form');
     const roundComplete = document.getElementById('round-complete');
 
-    // ?hole=N opens a skipped hole to give it a score (US08c); anything else is the current hole.
+    // ?hole=N opens an earlier hole of this round (Previous hole), or a skipped one, to view it, change it or give it a score (US08c); anything else is the current hole.
     const asked = Number(new URLSearchParams(window.location.search).get('hole'));
-    const revisit = Boolean(active) && Number.isInteger(asked) && active.skippedHoles.includes(asked);
+    const revisit = Boolean(active) && canOpenHole(active.startHole, active.currentHole, active.skippedHoles, asked);
     const target = revisit ? asked : (active ? active.currentHole : 1);
 
     // Round complete: the total through the scored holes, and the holes still without a score.
@@ -117,6 +121,15 @@
       if (!active) return;
 
       holeNumber.textContent = target;
+      if (revisit) {
+        document.getElementById('revisit-hint').textContent = `You're on hole ${active.currentHole}. This changes hole ${target} only.`;
+        document.getElementById('revisit-hint').hidden = false;
+        document.getElementById('back-to-hole').textContent = `Back to hole ${active.currentHole}`;
+        const before = previousHole(active.startHole, target);
+        const link = document.getElementById('prev-hole');
+        link.hidden = before === null;
+        if (before !== null) link.href = `enter-score.html?hole=${before}`;
+      }
       // Real per-hole par and yardage where the course has them (Drumlins);
       // otherwise the course par overall, as context only (issue #27).
       const hPar = holePar(active.course, target);

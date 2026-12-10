@@ -145,6 +145,24 @@ function holeRows(scores, course) {
 }
 
 /**
+ * The hole before `currentHole` on the score page's Previous hole link, or null
+ * on the hole the round started at (there is nothing before it to open).
+ */
+function previousHole(startHole, currentHole) {
+  return currentHole > startHole ? currentHole - 1 : null;
+}
+
+/**
+ * Whether the score page may open `hole` as an earlier hole of the active round: a
+ * hole from the start hole up to the one before the current hole, or a hole
+ * skipped with no score yet (the last hole, once the round is complete).
+ */
+function canOpenHole(startHole, currentHole, skippedHoles, hole) {
+  if (!Number.isInteger(hole)) return false;
+  return (hole >= startHole && hole < currentHole) || skippedHoles.includes(hole);
+}
+
+/**
  * Every hole on the course in order, for the history detail (US08c): { hole, strokes, par }.
  * `strokes` is null for a hole with no score (skipped, picked up or never reached,
  * holes before the start hole included). par is null when the course has no per-hole pars.
@@ -160,7 +178,7 @@ function allHoleRows(scores, course) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    filterCourses, currentHole, roundProgress, holeYardage, holePar, validateScore, standing,
+    filterCourses, currentHole, roundProgress, previousHole, canOpenHole, holeYardage, holePar, validateScore, standing,
     relativeLabel, finishedRounds, summarizeRound, holeRows, allHoleRows,
   };
 }
