@@ -43,15 +43,22 @@ function commandLineOf(pid) {
 /**
  * Waits a few seconds for a clean exit, then stops what the run left behind,
  * but only a process whose command line is the Firestore emulator jar.
- * Returns { stopped: [pid], left: [pid] }.
+ * Returns { stopped: [pid], left: [pid], busy: [port] }. `busy` is set only off Windows, where the
+ * leftover cannot be found or stopped here: the ports still in use, for a warning (not a failure).
+ * `platform` is a parameter so the non-Windows path can be tested.
  */
-async function cleanUp() {
+async function cleanUp(platform = process.platform) {
   for (let i = 0; i < 10; i++) {
     if (!(await portInUse(8080)) && !(await portInUse(9150))) return { stopped: [], left: [] };
     await sleep(500);
   }
-  // The orphan only happens on Windows, where this knows how to find and stop it.
-  if (process.platform !== 'win32') return { stopped: [], left: ['(not Windows: stop it by hand)'] };
+  // The orphan only happens on Windows, where this knows how to find and stop it. Elsewhere it is not a
+  // failure of the run: report which ports are still busy so the caller can warn.
+  if (platform !== 'win32') {
+    const busy = [];
+    for (const p of [8080, 9150]) if (await portInUse(p)) busy.push(p);
+    return { stopped: [], left: [], busy };
+  }
 
   const stopped = [];
   for (const pid of new Set(Object.values(netstatListeners()).flat())) {
