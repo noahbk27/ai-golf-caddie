@@ -685,7 +685,7 @@ Not to be worked on now. `src/test/us01b.test.js` (US01b AC1) passes only if `in
 
 ### Low priority note · US04 offline: the recommendation form sometimes waits on the profile read, up to 15 s once (found in the #65 offline check)
 
-**Low priority (owner, 2026-12-09): not planned.** It is rare and usually adds about a second, and the answer is always right. It was ranked next earlier the same day and moved down; #66 is next. Not started, no issue. If it is ever picked up, no fix until the measurement below is done, the issue is made then, the version is set then, and the time limits in AC2 stay placeholders.
+**Low priority (owner, 2026-12-09): not planned.** It is rare and usually adds about a second, and the answer is always right. It was ranked next earlier the same day and moved down; #66, which was to come first, was later closed as not planned (2026-12-10), so nothing is ahead of it. Not started, no issue. If it is ever picked up, no fix until the measurement below is done, the issue is made then, the version is set then, and the time limits in AC2 stay placeholders.
 
 **Story.** As a golfer on the course with no signal, I want the club recommendation form to appear straight away every time, so that the one screen I rely on never makes me wait. CLAUDE.md says the recommendation path has no network call; today `getProfile` reads the profile with `getDoc`, which asks the server first.
 
