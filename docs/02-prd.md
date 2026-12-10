@@ -96,7 +96,7 @@ Acceptance criteria are the ones in the backlog, verbatim. The agent builds from
 1. **Sign in.** Email + password. Wrong password → same page, one message, nothing leaked. (US01)
 2. **Club setup.** Add a handicap (a signed number with one decimal; a plus handicap is negative, shown as "+2.3"). Add clubs by name, each with one carry distance in yards. Validation errors inline. (US02)
 3. **Start round.** Select course by name (search). App defaults to hole 1, but golfer can change it. (US03)
-4. **Request club recommendation.** On hole 1, golfer taps "Recommend club". App uses GPS to detect distance to pin and lie and shows it on screen. App suggests a club from their bag with reasoning (e.g., "6 Iron — 155 yds mid-range for fairway"). Golfer can override and choose a different club. (US04)
+4. **Request club recommendation.** On hole 1, golfer taps "Recommend club". Golfer types the distance to the pin from their rangefinder and picks the lie (tee, fairway, rough, deep rough or sand). GPS distance is post-MVP (US04c). App suggests a club from their bag with reasoning (e.g., "6 Iron — 155 yds mid-range for fairway"). Golfer can override and choose a different club. (US04)
 5. **Short game guidance.** Within 30 yards, golfer taps "Short game", sees bird's-eye map, marks ball position, sees recommended approach (chip, pitch, pitch-and-run) based on lie and distance. (US05)
 6. **Putting guidance.** On the green, golfer taps "Read the green", sees a bird's-eye view with slope arrows, marks ball position, sees the putting line and a soft/medium/firm speed call. (US06)
 7. **Record score.** After finishing hole, golfer enters strokes and taps Save. App advances to next hole. (US08)
@@ -149,3 +149,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-11-02 | v1.2 (change log and §8 only) — lie selection grows from three categories to five (tee, fairway, rough, deep rough, sand) and the club recommendation now includes a swing percent. §8 lie question updated | `decisions/club-selection-own-rules.md`, US04b in the backlog |
 | 2026-12-10 | v1.3 — club distance is one carry yardage per club, not a min–max range (§5 constraint, §6 step 2, §7 Club), as built since 2026-10-01 | `decisions/club-distance-single-value.md`, architecture doc §9 |
 | 2026-12-10 | v1.3 — handicap is a signed number with one decimal, not a whole number (§6 step 2, §7), as built since 2026-10-01; §7 now says the recommendation does not use it yet | `decisions/handicap-signed-one-decimal.md`, architecture doc §3 and §9 |
+| 2026-12-10 | v1.3 — distance to the pin is typed in, not read from GPS (§6 step 4), which keeps recommendations offline; GPS is post-MVP as US04c | architecture doc §7 and §9, US04c in the backlog |
