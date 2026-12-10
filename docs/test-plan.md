@@ -8,7 +8,7 @@ Each MVP acceptance criterion (AC) from `docs/Backlog.md` beside the test that c
 
 | What | Command | Result on 2026-11-29 |
 | --- | --- | --- |
-| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 205 tests, 205 pass (2026-12-09, with #78: 27 new in `us78.test.js`) |
+| Logic tests (Node's built-in runner) | `cd src/test && npm test` | 208 tests, 208 pass (2026-12-09, with #78: 27 new in `us78.test.js`, and #82: 3 more) |
 | Password reset in a real browser (`scripts/check-password-reset.js`, Windows, Chrome, Node 22+) | `npm run test:reset` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 12 checks, 12 pass (2026-12-06, with #61); 4 of 12 on the old code |
 | Offline recommendation and pages in a real browser (`scripts/check-offline-recommend.js`, Windows, Chrome, Node 22+) | `npm run test:offline` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 15 checks; 15 pass in 18 of 20 runs (2026-12-08), the other 2 missed an AC2 time limit that was 2 s then and is 5 s now (see #65 below); red 5 of 15 on the code before. Right after a change to a file in `src/`, a few early runs can fail on stale caching (see #65) |
 | Club setup in a real browser (`scripts/check-club-setup.js`, Windows, Chrome, Node 22+) | `npm run test:clubs` from the repo root (starts its own plain emulators; refuses to start while any emulator port is busy) | 17 checks, 17 pass (2026-12-06, with #57); 8 of 17 on the old code |
