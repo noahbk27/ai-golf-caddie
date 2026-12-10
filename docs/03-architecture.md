@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.18, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.19, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -155,12 +155,12 @@ All three use placeholder values (lie factors, green geometry, slope seed). Outp
 
 | Constraint (PRD §5) | Today | Target |
 |---|---|---|
-| Phone-first, 375 px | Shared `styles.css`, mobile layout | Flutter responsive layout |
-| Recommendations under 10 s | Local computation, instant | Compute on device in Dart. No network call in the recommendation path |
-| Works without internet | Yes, everything is local | Firestore offline persistence (enabled explicitly for web, which does not turn it on by default). Recommendation logic runs on device. Needs one online session per device first to cache the clubs |
-| Data survives restarts | localStorage | Firestore |
-| Runs from the repo | Open `src/index.html` | `flutter run -d chrome` plus Firebase emulators. Needs the Flutter SDK and Firebase CLI installed, so the ten-minute README target is at risk (§8) |
-| Empty and error states | Present on each page | Port with each screen |
+| Phone-first, 375 px | Shared `styles.css`, mobile layout; the short-game, club, offline, skip and reset pages are driven in headless Chrome at 375 px (`npm run test:map` and the other browser checks) | Flutter responsive layout |
+| Recommendations under 10 s | Local computation on the device, instant; the recommendation path has no network call | Compute on device in Dart. No network call in the recommendation path |
+| Works without internet | The recommendation and short-game logic run on the device from the clubs in the Firestore offline cache, so they work with no signal after one online visit per device (`npm run test:offline`, `test:clubs`, `test:map`); sign-in and a first load need a network | Firestore offline persistence (enabled explicitly for web, which does not turn it on by default). Recommendation logic runs on device. Needs one online session per device first to cache the clubs |
+| Data survives restarts | Firestore (the emulators locally, the real project on the live site), with offline persistence on. Nothing is kept in localStorage | Firestore |
+| Runs from the repo | README steps: `npm install`, `npm run emulators`, `node scripts/seed-courses.js`, open http://127.0.0.1:5000 (Node, Java and the Firebase CLI needed; no login) | `flutter run -d chrome` plus Firebase emulators. Needs the Flutter SDK and Firebase CLI installed, so the ten-minute README target is at risk (§8) |
+| Empty and error states | Present on each page (listed per story in the backlog) | Port with each screen |
 
 ## 7 · Decisions
 
@@ -234,3 +234,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-12-10 | v0.16 (the Round row, the data-model line and this line only): a round gains an optional `skipped` list (US08c, #88). The current hole is now the first hole from the start hole that is neither scored nor skipped (pure `roundProgress` in `round-logic.js`); for a round with no skips it is the hole the old rule gave, proved by a test over every start hole, course length and score count. A skipped hole writes no score, so every total that reads scores is unchanged. |
 | 2026-12-09 | v0.17 (Course row and this line only): Farmington Woods (`farmington-woods`, white tees, 18 holes, par 72) is the second real course, with `holeYards`, `holePars`, `holeTees` and `holeGreens` in `scripts/courses-data.json`. No schema change: its rating, stroke index and tee live in `src/assets/farmington-holes.js` only, as Drumlins' do. It has no `holeShapes` yet (a later issue), so short game keeps the generic map. Holes 15 and 18 are dogleg warnings from the distance check. `holeYards` is the scorecard, never derived from the coordinates. |
 | 2026-12-10 | v0.18 (Course row and this line only): Farmington Woods gains `holeShapes` (#94): 18 holes of green, bunker and fairway ovals, each fairway list starting with a collar round the green as wide as the measured gap, and `water` ovals on holes 2, 5, 6, 13 and 15. A hole's shape may now carry an optional `water` list (at most 8 ovals); `courses-lib.js` validates it and `shortgame.js` reads it as obstacles of kind water: a new `water` lie (after the fringe, before the fairway), a "Penalty drop" result with no club and no power, and water in the way counts like a bunker. The recommendation path is still pure with no network call. Drumlins is unchanged (pinned by a hash test). See `decisions/short-game-own-rules.md`. |
+| 2026-12-10 | v0.19 (§6 "Today" column and this line only): the Today column describes the build as it is now: Firestore instead of localStorage, offline through the Firestore cache, the repo run through the emulators instead of opening `src/index.html`, and which browser checks cover 375 px and offline | rubric review, GitHub issue #110 |
