@@ -432,7 +432,7 @@ Version v1.3.0. Added 2026-12-10 (owner). Issue #88. **Shipped 2026-12-10** (PR 
 
 ### US09 · Shot learning and pattern detection
 
-**Status: not built, cut for the Dec 11 build because** it is a Could that needs a history of logged shots, and the MVP only now saves rounds and scores; the PRD says a Could is built only after the Shoulds are done and tested. Nothing in `src/` implements it.
+**Status: Not built:** it needs many recorded shot results per golfer before it can learn anything, and the app doesn't record shot outcomes yet. Nothing in `src/` implements it.
 
 **Story.** As a golfer, I want the app to learn from my actual shot results so that recommendations improve over time based on my real performance.
 
