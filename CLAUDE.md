@@ -44,6 +44,14 @@ Should: US07 match mode. Could: US09 shot learning, US10 public summary.
 - Placeholder or synthetic data is labeled as such in code comments and in the UI.
 - Docs are living: when behavior changes, update the doc and its change log in the same commit.
 
+## Mistakes to avoid
+
+Real ones from this project, each with the lesson.
+
+- **Tests that never tap like a golfer (#57).** Tapping the next club right after Save lost the first club, and with no signal a save never finished. The unit tests were green. Lesson: a form is not done until a test drives the real page with quick taps, online and offline (`npm run test:clubs`).
+- **Testing only the golfer who has everything saved (#65).** A golfer with clubs and no saved handicap saw a blank recommendation page offline, the one screen the product exists for. Lesson: test the first-time and empty-data paths with the network off (`npm run test:offline`).
+- **Two spellings of one file name (#106).** `docs/Backlog.md` and `docs/backlog.md` were the same file on Windows and broke every link and test path on macOS and Linux. Lesson: use one exact, case-matched spelling in names and references, and rename with two `git mv` steps on Windows so git records the case change.
+
 ## Instructions for Claude
 
 - **Ask before editing any file.** Every file, no exceptions — code, docs, research notes, everything. Propose the specific change and get a yes before writing it, not after. A task that clearly implies an edit ("fix this bug") is not itself permission for the edit — confirm the file and the change first.
