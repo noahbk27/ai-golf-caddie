@@ -15,18 +15,20 @@ They are not a pro. They play once or twice a week, use a rangefinder, and want 
 
 ## What it does
 
-**Built (MVP slice, runs on the Firebase emulators)**
+**Built (live at https://ai-golf-caddie-281e1.web.app, and on the Firebase emulators for development)**
 - **Club recommendation** (US04) — suggests a club from the distance to the pin, the lie (tee, fairway, rough, deep rough, sand) and the golfer's own saved club distances. It never suggests a club the golfer doesn't own. The lie factors are placeholders, not measured.
-- **Short game guidance** (US05) — tap where the ball is on a bird's-eye map of the green's surroundings (fringe, fairway, rough, sand) to get a putt, bump & run, chip or pitch with a club and swing strength. The numbers are placeholders.
+- **Short game guidance** (US05) — tap where the ball is on a bird's-eye map of the green's surroundings (fringe, fairway, rough, sand) to get a putt, bump & run, chip or pitch with a club and swing strength. The numbers are placeholders. On Drumlins and Farmington Woods the map is traced from OpenStreetMap screenshots, hole by hole (greens, bunkers, fairway, a collar round each green; shapes are approximate, © OpenStreetMap contributors); on Farmington Woods holes 2, 5, 6, 13 and 15 it also draws water, and a ball in the water gets "In the water: take a penalty drop." and water in the way counts as an obstacle. Any other course keeps a generic placeholder map.
 - **Putting guidance** (US06) — ball position, slope arrows, putting line and soft/medium/firm speed. The slope is synthetic (derived from the course and hole number), not real green data.
 - **Sign-in** (US01) — email and password through Firebase Authentication.
 - **Create account** (US01b) — on the sign-in page, choose "Create account", enter an email and a password of at least 6 characters, and you land on club setup. Each account's handicap, clubs and rounds are saved to that account and are there the next time it signs in. On the live site (https://ai-golf-caddie-281e1.web.app) accounts are real and anyone can make one; on the emulators they live on this machine only.
 - **Handicap and clubs** (US02) — a signed handicap with one decimal (negative is a plus handicap) and one carry yardage per club.
-- **Start a round** (US03) — pick a course from a seeded list (8 placeholder courses and Drumlins Country Club), or a free-text course.
+- **Start a round** (US03) — pick a course by name: the live list is Drumlins Country Club and Farmington Woods (white tees, par 72), each with its real par and yardage per hole, or type a free-text course ("course not found"). The eight made-up placeholder courses (Pine Hollow and others) exist only in the emulators.
 - **Record score** (US08) — enter a score per hole and see the running score.
-- **Round history** (US08b) — rounds save when you tap End round. See your finished rounds, newest first, tap one for the strokes on each hole, fix a hole's score, or delete the round.
+- **Next hole and Previous hole** (US08c) — **Next hole →** asks "Skip hole N with no score?" and moves on without recording a score; skipped holes add no strokes or par. **← Previous hole** opens the full hole screen of the earlier hole (club, short game, putting and score for that hole) without changing which hole is current. Nothing deletes a score or un-skips a hole.
+- **Round complete** — when every hole is scored or skipped, the Round complete page lists the skipped holes, and you can score one from there.
+- **Round history** (US08b) — rounds save when you tap End round. See your finished rounds, newest first, tap one for every hole on the course with its score (or a box to enter one, including skipped holes and holes before the start hole), fix a hole's score, or delete the round.
 
-Distance to the pin and the hole are entered by hand, which keeps recommendations working offline. There is no GPS.
+Distance to the pin and the hole are entered by hand, which keeps recommendations working offline. There is no GPS yet: the course data stores each hole's tee and green-center coordinates (from OpenStreetMap) for a future GPS feature and for a warning check only; the yardage shown is always the scorecard's.
 
 **Planned, not built**
 - **Competitive match mode** (US07) — adjusts shot recommendations based on whether the golfer is up or down in the match
@@ -35,7 +37,7 @@ Distance to the pin and the hole are entered by hand, which keeps recommendation
 
 ## How to run it
 
-**Live:** https://ai-golf-caddie-281e1.web.app runs on a real Firebase project (Authentication, Firestore, Hosting). Tap "Create account" to make your own account; your handicap, clubs and rounds are saved to it and are there whenever you sign in again. Only Drumlins Country Club is in the live course list, and "course not found" lets you type any other. The steps below run a copy on your own machine against the Firebase emulators, which is what the tests use. Nothing is stored in the browser. Only the web build works.
+**Live:** https://ai-golf-caddie-281e1.web.app runs on a real Firebase project (Authentication, Firestore, Hosting). Tap "Create account" to make your own account; your handicap, clubs and rounds are saved to it and are there whenever you sign in again. The live course list is Drumlins Country Club and Farmington Woods, and "course not found" lets you type any other. The steps below run a copy on your own machine against the Firebase emulators, which is what the tests use. Your data is stored in Firestore, not in the page; the browser keeps an offline copy of it so the app still works with no signal after one online visit. Only the web build works.
 
 **1. Install first**
 - Git
@@ -54,8 +56,8 @@ cd ai-golf-caddie
 
 1. `npm install` at the repo root (once).
 2. Start the emulators from the repo root: `npm run emulators`. This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
-3. In a second terminal, from the repo root, add the courses: `node scripts/seed-courses.js`. It adds Drumlins (the real course, the same list the live site uses) and eight made-up placeholder courses, and nothing else: no account and no clubs. Safe to re-run. You only need it the first time: the courses, accounts, rounds and scores are saved (see below).
-4. Open **http://127.0.0.1:5000** and tap "Create account" with any made-up email and a password of at least 6 characters. These accounts exist only on your machine's emulators. Then add three or four clubs on the club setup screen (for example a Driver, a 7 Iron and a Pitching Wedge, with the yardage you carry each) to get a first club recommendation, and pick Drumlins or a placeholder course to start a round.
+3. In a second terminal, from the repo root, add the courses: `node scripts/seed-courses.js`. It adds Drumlins and Farmington Woods (the real courses, the same file the live site uses) and eight made-up placeholder courses (emulator only), and nothing else: no account and no clubs. Safe to re-run, but it writes courses only when `courses/` is empty, so it does not update courses already in `emulator-data/`: if you saved the emulators before Farmington Woods was added (or before its hole shapes), stop them, delete `emulator-data/` and seed again to get the current courses (this deletes your local accounts and rounds). You only need it the first time: the courses, accounts, rounds and scores are saved (see below).
+4. Open **http://127.0.0.1:5000** and tap "Create account" with any made-up email and a password of at least 6 characters. These accounts exist only on your machine's emulators. Then add three or four clubs on the club setup screen (for example a Driver, a 7 Iron and a Pitching Wedge, with the yardage you carry each) to get a first club recommendation, and pick Drumlins, Farmington Woods or a placeholder course to start a round.
 5. Stop the emulators with `Ctrl+C` once in the first terminal, and wait for the prompt to come back (a few seconds; press it only once). This saves everything to the `emulator-data/` folder, and `npm run emulators` loads it at the next start, so your account and rounds are still there. On Windows the Firestore emulator's Java process used to stay behind and block the next start; `npm run emulators` now stops that leftover after Firebase exits, and says so ("Cleanup: stopped the leftover Firestore emulator").
 
 If a port is already in use when you start, `npm run emulators` does not start. It lists each port with the process ID holding it. For a Firestore emulator left behind by an earlier crash it prints the command to stop it (`taskkill /pid <pid> /T /F`); run that yourself and start again. It never stops anything for you, and it leaves any other program on a port alone.
@@ -72,8 +74,10 @@ If the app shows old data after a restart, clear the site data for 127.0.0.1:500
 | Firestore security rules | `npm run test:rules` from the repo root. It starts its own Firestore emulator, so it refuses to start (and stops nothing) while the emulators are running, and it cleans up after itself |
 | Password reset in a real browser (Windows, needs Chrome and Node 22+) | `npm run test:reset` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
 | Club setup in a real browser, online and offline (Windows, needs Chrome and Node 22+) | `npm run test:clubs` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
-| Skipping a hole in a real browser: Next hole, the skipped list, scoring a hole later, history (Windows, needs Chrome and Node 22+) | `npm run test:skip` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
-| The short-game map in a real browser: Drumlins greens, bunkers and fairway, and the placeholder map elsewhere (Windows, needs Chrome and Node 22+) | `npm run test:map` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
+| Skipping holes in a real browser: Next hole and its confirm, Previous hole as a full hole screen, the skipped holes on Round complete, scoring a skipped hole later, and history listing every hole (Windows, needs Chrome and Node 22+) | `npm run test:skip` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
+| The short-game map in a real browser at 375 px: the traced maps of all 18 Drumlins and all 18 Farmington Woods holes (greens, bunkers, fairway, collar, water, the penalty drop), the legend and credit, no sideways scroll, offline after one visit, and the placeholder map elsewhere (Windows, needs Chrome and Node 22+) | `npm run test:map` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
+| The pages with the network off: the recommendation page, club setup, dashboard and short game still load and answer for a golfer with no saved handicap (Windows, needs Chrome and Node 22+) | `npm run test:offline` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
+| That `npm run emulators` leaves nothing running after a stop (Windows, a few minutes) | `npm run test:emulators:cleanup` from the repo root |
 | That the rules test leaves nothing running (Windows, about two minutes) | `npm run test:rules:cleanup` from the repo root |
 | Course script: its checks and the promises it makes (no delete, courses only, no key printed) | `npm run test:scripts` from the repo root |
 | Smoke test: the emulators start and Hosting serves the sign-in page | `node scripts/smoke.js` from the repo root |
@@ -96,7 +100,7 @@ Both identified decision-making — not swing mechanics — as the primary block
 
 ## Status
 
-CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs on the Firebase emulators. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, Drumlins data) and the Firestore security rules. The app is live at https://ai-golf-caddie-281e1.web.app ([issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11)); the live rules and the course script are tested, and the site was checked in a browser at 375 px including offline.
+CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the live URL, due Dec 11, is already up. The MVP slice (US01 to US05, US08, US06) is built and shipped through v1.5.1, with sign-in, password reset, round history, skipping a hole (US08c) and the traced short-game maps for Drumlins and Farmington Woods. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, hole skipping, the course data) and the Firestore security rules, and the real pages run in headless Chrome at 375 px against the emulators. The app is live at https://ai-golf-caddie-281e1.web.app ([issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11)); the live rules and the course script are tested, and the site was checked in a browser at 375 px including offline.
 
 | Milestone | File | State |
 | --- | --- | --- |
@@ -105,22 +109,28 @@ CP-M4 is due Nov 29. The MVP slice (US01 to US05, US08, US06) is built and runs 
 | Lab 3 | docs/Backlog.md | done |
 | CP-M2 | docs/02-prd.md | done |
 | CP-M3 | docs/03-architecture.md | done |
-| CP-M4 | src/, src/test/, scripts/, docs/test-plan.md | MVP built; logic tests and rules tests pass; test plan written |
-| Live URL | https://ai-golf-caddie-281e1.web.app | live (#11) |
+| CP-M4 | src/, src/test/, scripts/, docs/test-plan.md | MVP built; logic, script, rules and browser tests pass; test plan written |
+| Live URL | https://ai-golf-caddie-281e1.web.app | live (#11); v1.5.1 (Farmington Woods maps) is the latest change; was due Dec 11 |
 
 
 ## Repository map
 
 ```
-golf-decision-system/
+ai-golf-caddie/
 ├── README.md                 what it is, who it's for, status, how to run it
 ├── CLAUDE.md                 standing context for the agent
+├── package.json              the npm scripts (emulators, seed, every test command)
 ├── firebase.json             emulator and Hosting config (Hosting serves src/)
+├── .firebaserc               project aliases: demo (default, tests) and live
 ├── firestore.rules           deny by default; a user reaches only their own data
+├── emulator-data/            saved emulator accounts and rounds (git-ignored, local only)
 ├── scripts/
 │   ├── seed-courses.js       the course list in the emulators (no account, no clubs)
 │   ├── local-courses.json    eight placeholder courses, local only, never published
 │   ├── smoke.js              end-to-end check against the emulators
+│   ├── run-emulators.js      npm run emulators: saves on Ctrl+C and stops the leftover Firestore emulator
+│   ├── emulator-ports.js     port and process helpers shared by the runners
+│   ├── emulators-runner.test.js  tests for the emulator runner
 │   ├── upsert-courses.js     add or update courses in Firestore from courses-data.json (dry run by default)
 │   ├── courses-lib.js        the script's checks and comparison (pure, tested)
 │   ├── courses-data.json     the courses published live (Drumlins, Farmington Woods)
@@ -129,18 +139,29 @@ golf-decision-system/
 │   ├── rules-runner-lib.js   the runner's helpers (pure, tested)
 │   ├── rules-runner.test.js  tests for the runner's helpers and promises
 │   ├── check-rules-cleanup.js  runs the real command and checks nothing is left (Windows)
+│   ├── check-emulators-cleanup.js  the same check for npm run emulators (Windows)
+│   ├── check-club-setup.js   browser check: club setup, online and offline (test:clubs)
+│   ├── check-offline-recommend.js  browser check: pages with no signal (test:offline)
+│   ├── check-password-reset.js  browser check: forgot password (test:reset)
+│   ├── check-short-game-map.js  browser check: the traced short-game maps (test:map)
+│   ├── check-skip-hole.js    browser check: skipping holes and history (test:skip)
 │   └── rules.test.js         Firestore rules tests
 ├── src/                      the prototype: plain HTML and JS, no build step
 │   ├── *.html                one page per screen
-│   ├── assets/               modules the pages call (recommend, shortgame, putting, ...)
+│   ├── assets/               modules the pages call (recommend, shortgame, putting, rounds, ...)
+│   │   ├── drumlins-holes.js    reference scorecard for Drumlins (rating, stroke index, tee)
+│   │   └── farmington-holes.js  reference scorecard for Farmington Woods (white tees)
+│   ├── README.md             the prototype's tech stack notes (not served by Hosting)
 │   └── test/                 logic tests (node --test)
 └── docs/
     ├── 01-concept-brief.md   CP-M1
     ├── 02-prd.md             CP-M2
     ├── 03-architecture.md    CP-M3 — stack, data model, decisions
     ├── Backlog.md            stories, AC, MoSCoW, MVP slice
+    ├── test-plan.md          every acceptance criterion beside the test that covers it (CP-M4)
     ├── todo.md               work in progress
     ├── changelog.md          completed items
+    ├── design/               wireframes
     ├── research/             interview notes and API exploration
     └── decisions/            one short file per decision that could have gone the other way
 ```
