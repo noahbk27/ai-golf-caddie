@@ -29,8 +29,12 @@
         <div class="handicap-row">
           <input type="number" id="distance" inputmode="numeric" placeholder="150" aria-label="Distance to pin in yards" />
           <span class="unit-label">yards</span>
+          <span class="unit-label gps-accuracy" id="gps-accuracy" hidden></span>
+          <!-- Shown only when the hole in view has green coordinates (US04c). Typing stays the default. -->
+          <button type="button" class="gps-btn" id="use-location" hidden>Use my location</button>
         </div>
         <p class="section-hint" id="distance-hint" hidden></p>
+        <p class="error-message" id="gps-error" role="alert"></p>
       </section>
 
       <section id="lie-section">
@@ -85,6 +89,7 @@
   <script src="assets/recommend.js"></script>
   <script src="assets/round-logic.js"></script>
   <script src="assets/hole-view.js"></script>
+  <script src="assets/geo.js"></script>
   <script src="assets/profile-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
@@ -129,6 +134,30 @@
     const distanceHint = document.getElementById('distance-hint');
     let teeYards = null;
     let distancePrefilled = false;
+    let hintText = null; // the scorecard hint, restored when a GPS fill is typed over or replaced
+
+    function setDistanceHint(text) {
+      distanceHint.textContent = text || '';
+      distanceHint.hidden = !text;
+    }
+
+    // "Use my location" (US04c): fills the distance to the middle of the green of the hole in view.
+    // The browser's own geolocation, no network request; the field is only touched on a good fix.
+    const gpsButton = document.getElementById('use-location');
+    const gpsAccuracy = document.getElementById('gps-accuracy');
+    const gpsError = document.getElementById('gps-error');
+    let greenPoint = null;
+
+    function clearGpsFill() {
+      gpsAccuracy.hidden = true;
+      gpsAccuracy.textContent = '';
+      setDistanceHint(hintText);
+    }
+
+    function showGpsError(message) {
+      gpsError.textContent = message;
+      gpsError.classList.toggle('visible', Boolean(message));
+    }
 
     function selectLie(lie) {
       selectedLie = lie;
@@ -137,6 +166,8 @@
         if (lie === 'tee') {
           distanceInput.value = teeYards;
           distancePrefilled = true;
+          clearGpsFill();
+          showGpsError('');
         } else if (distancePrefilled) {
           distanceInput.value = '';
           distancePrefilled = false;
@@ -145,7 +176,32 @@
       clearAskError();
     }
 
-    distanceInput.addEventListener('input', () => { distancePrefilled = false; });
+    distanceInput.addEventListener('input', () => { distancePrefilled = false; clearGpsFill(); showGpsError(''); });
+
+    function fillFromPosition(position, view) {
+      const c = position.coords;
+      const result = gpsFill({ lat: c.latitude, lng: c.longitude, accuracyMeters: c.accuracy }, greenPoint);
+      if (result.yards === undefined) { showGpsError(result.message); return; } // too weak, too far or no usable fix: the field stays as it was
+      distanceInput.value = result.yards;
+      distancePrefilled = false;
+      clearAskError();
+      gpsAccuracy.textContent = `±${result.accuracyYards} yds`;
+      gpsAccuracy.hidden = false;
+      setDistanceHint(`From your location to the middle of hole ${view.hole}'s green. Change it if you need to.`);
+    }
+
+    function useLocation(view) {
+      showGpsError('');
+      if (!navigator.geolocation) { showGpsError(errorMessage(0)); return; }
+      gpsButton.disabled = true;
+      gpsButton.textContent = 'Finding you…';
+      const done = () => { gpsButton.disabled = false; gpsButton.textContent = 'Use my location'; };
+      navigator.geolocation.getCurrentPosition(
+        (position) => { done(); fillFromPosition(position, view); },
+        (error) => { done(); showGpsError(errorMessage(error.code)); },
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 },
+      );
+    }
 
     liePills.forEach((pill) => {
       pill.addEventListener('click', () => selectLie(pill.dataset.lie));
@@ -243,9 +299,14 @@
         showEarlierMarker(view);
         document.getElementById('back-to-hole').href = holeUrl('round.html', view);
         teeYards = holeYardage(active.course, view.hole);
+        greenPoint = holeGreen(active.course, view.hole);
+        if (greenPoint) {
+          gpsButton.hidden = false;
+          gpsButton.addEventListener('click', () => useLocation(view));
+        }
         if (teeYards !== null) {
-          distanceHint.textContent = `Hole ${view.hole}: ${teeYards} yards from the tee to the middle of the green (scorecard, blue tees). Change it if you need to.`;
-          distanceHint.hidden = false;
+          hintText = `Hole ${view.hole}: ${teeYards} yards from the tee to the middle of the green (scorecard, blue tees). Change it if you need to.`;
+          setDistanceHint(hintText);
           selectLie('tee');
         }
       }

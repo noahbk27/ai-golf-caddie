@@ -87,7 +87,7 @@ They are not a pro. They play once or twice a week, use a rangefinder, and want 
 - **Round complete** — when every hole is scored or skipped, the Round complete page lists the skipped holes, and you can score one from there.
 - **Round history** (US08b) — rounds save when you tap End round. See your finished rounds, newest first, tap one for every hole on the course with its score (or a box to enter one, including skipped holes and holes before the start hole), fix a hole's score, or delete the round.
 
-Distance to the pin and the hole are entered by hand, which keeps recommendations working offline. There is no GPS yet: the course data stores each hole's tee and green-center coordinates (from OpenStreetMap) for a future GPS feature and for a warning check only; the yardage shown is always the scorecard's.
+Distance to the pin and the hole are entered by hand, which keeps recommendations working offline. On a course with green coordinates (Drumlins and Farmington Woods), the recommendation page also has a **Use my location** button (US04c) that fills the distance to the middle of the green of the hole you are on, with its accuracy (for example "±8 yds"); you can still edit the number. It needs no signal, but it needs **Precise Location turned on for your browser** (iPhone: Settings → Privacy & Security → Location Services → your browser; Android: Settings → Location → your browser → Use precise location). Without it, or with a weak fix, worse than ±30 yards, the button fills nothing and asks you to enter the distance by hand. The scorecard yardage prefill is unchanged.
 
 **Planned, not built**
 - **Competitive match mode** (US07) — adjusts shot recommendations based on whether the golfer is up or down in the match
