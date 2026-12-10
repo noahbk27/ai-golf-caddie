@@ -283,7 +283,7 @@ Version v1.4.0. Added 2026-12-09 (owner). Two issues, in this order: **#91** (da
 
 **Issue 3 (#97): holes 3 and 18 fairway centred on the line of play, a collar on holes 9 and 16**
 
-Version v1.5.1, added 2026-12-10 after the owner checked Farmington Woods on a phone. Data only (`scripts/courses-data.json`); no Hosting redeploy.
+**Shipped 2026-12-10** (PR #98; live `holeShapes` read back, see `docs/changelog.md`). Version v1.5.1, added 2026-12-10 after the owner checked Farmington Woods on a phone. Data only (`scripts/courses-data.json`); no Hosting redeploy.
 
 1. Given holes 3 and 18, when I read the fairway oval, then its centre is on the line of play through the green centre (under 0.1 yard sideways) and its width, depth, rotation and far end are unchanged, so its top overlaps the bottom of the green.
 2. Given holes 9 and 16, when I read `holeShapes`, then each has a collar centred on the green, turned like it, 4.0 yards wider and deeper (the 2.0 yard median gap, as on holes 7 and 15), and the oval still stops at the front of the green.
