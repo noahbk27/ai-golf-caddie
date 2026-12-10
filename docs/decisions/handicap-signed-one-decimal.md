@@ -12,7 +12,7 @@ The PRD's golfer path said "Add handicap (whole number)". The build stores a **s
 
 ## Why
 
-A handicap index is quoted to one decimal ("12.4", "+2.3"), and plus handicaps exist, so a whole non-negative number cannot hold what a golfer actually has. Storing it signed keeps one number line, with the plus sign only a display convention. This reason comes from the comments in `profile-logic.js` and from how handicaps are quoted; the commit that built it (`7538a38`, 2026-10-01) did not record a separate instruction, so the owner should confirm it.
+A handicap index is quoted to one decimal ("12.4", "+2.3"), and plus handicaps exist, so a whole non-negative number cannot hold what a golfer actually has. Storing it signed keeps one number line, with the plus sign only a display convention. This reason comes from the comments in `profile-logic.js` and from how handicaps are quoted; the commit that built it (`7538a38`, 2026-10-01) did not record a separate instruction. **Confirmed by the owner, 2026-12-10.**
 
 ## What it protects
 
