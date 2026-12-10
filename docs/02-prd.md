@@ -109,7 +109,7 @@ Acceptance criteria are the ones in the backlog, verbatim. The agent builds from
 2. **Club setup.** Add a handicap (a signed number with one decimal; a plus handicap is negative, shown as "+2.3"). Add clubs by name, each with one carry distance in yards. Validation errors inline. (US02)
 3. **Start round.** Select course by name (search). App defaults to hole 1, but golfer can change it. (US03)
 4. **Request club recommendation.** On hole 1, golfer taps "Recommend club". Golfer types the distance to the pin from their rangefinder and picks the lie (tee, fairway, rough, deep rough or sand). GPS distance is post-MVP (US04c). App suggests a club from their bag with reasoning (e.g., "6 Iron — 155 yds mid-range for fairway"). Golfer can override and choose a different club. (US04)
-5. **Short game guidance.** Within 30 yards, golfer taps "Short game", sees bird's-eye map, marks ball position, sees recommended approach (chip, pitch, pitch-and-run) based on lie and distance. (US05)
+5. **Short game guidance.** Within 30 yards, golfer taps "Short game", sees bird's-eye map, marks ball position, sees recommended approach (putt, chip, pitch or bump & run) based on lie and distance. (US05)
 6. **Putting guidance.** On the green, golfer taps "Read the green", sees a bird's-eye view with slope arrows, marks ball position, sees the putting line and a soft/medium/firm speed call. (US06)
 7. **Record score.** After finishing hole, golfer enters strokes and taps Save. App advances to next hole. (US08)
 8. **Repeat steps 4–7** for every hole in the round.
@@ -168,3 +168,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-12-10 | v1.3 — §8: closed the course-list, lie-precision and club-or-shot questions with what was built; replaced the club-range honesty question's "range" wording; added the real-course-database question | architecture doc §9, `decisions/club-selection-own-rules.md`, `decisions/short-game-own-rules.md` |
 | 2026-12-10 | v1.3 — §4: added the seven stories built since October (US01b, US01c, US04b, US05b, US05c, US08b, US08c) with why each exists; the Should and Could lines say US07, US09 and US10 are not built; the Won't line is the full list from §3 | backlog.md MoSCoW table, GitHub issues #42, #45, #61, #75, #78, #88, #91, #94 |
 | 2026-12-10 | v1.3 — version line brought to 1.3 (it still read 1.1, 2026-10-22, although v1.2 was in this log since 2026-11-02) | rubric review, #110 |
+| 2026-12-10 | v1.3 — §6 step 5: "pitch-and-run" is "Bump & run", the name the app and `decisions/short-game-own-rules.md` use; a putt from the fringe is listed too | `src/assets/shortgame.js`, `decisions/short-game-own-rules.md` |
