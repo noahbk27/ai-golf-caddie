@@ -2,7 +2,7 @@
 
 ## What this is
 
-AI Golf Caddie (repo: golf-decision-system) — a phone-first app that tells a recreational golfer which club to hit and what short-game shot to play, based on *their own* club distances, the distance to the pin, and the lie. Decision support, not swing coaching. Capstone for IST300. Author: Noah Kallor.
+AI Golf Caddie (repo: ai-golf-caddie) — a phone-first app that tells a recreational golfer which club to hit and what short-game shot to play, based on *their own* club distances, the distance to the pin, and the lie. Decision support, not swing coaching. Capstone for IST300. Author: Noah Kallor.
 
 ## Who uses it
 
