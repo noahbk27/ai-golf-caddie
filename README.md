@@ -1,6 +1,6 @@
 # AI Golf Caddie
 
-A mobile-first golf app that helps recreational golfers make better club and shot decisions on the course by suggesting appropriate shots based on distance, lie, and match conditions.
+A mobile-first golf app that helps recreational golfers make better club and shot decisions on the course by suggesting appropriate shots based on distance and lie.
 
 ## How to run it
 
