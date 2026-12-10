@@ -1,6 +1,6 @@
 /**
  * US01c · Golfer resets a forgotten password (#61). Numbered as in
- * docs/Backlog.md. The pure checks are unit-tested here and the page and
+ * docs/backlog.md. The pure checks are unit-tested here and the page and
  * auth.js are checked in source text. AC1 to AC7 and the console and storage
  * half of AC8 are driven in a real browser by scripts/check-password-reset.js
  * (npm run test:reset); its red and green runs are in docs/test-plan.md.
@@ -83,7 +83,7 @@ test('US01c AC8 (negative): sign-in and sign-up logic are unchanged, and the res
 });
 
 test('US01c: the three out-of-scope notes are on the backlog as low-priority notes', () => {
-  const backlog = read('docs', 'Backlog.md');
+  const backlog = read('docs', 'backlog.md');
   assert.match(backlog, /Low priority note · A custom password-reset page/);
   assert.match(backlog, /Low priority note · A change-password screen for signed-in golfers/);
   assert.match(backlog, /Low priority note · A message of its own for "too many requests" on password reset/);

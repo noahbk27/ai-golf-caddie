@@ -1,6 +1,6 @@
 /**
  * BUG · US02 Club setup: a club saved right after another is lost (#57).
- * Numbered as in docs/Backlog.md. The pure checks are unit-tested here; AC1 to
+ * Numbered as in docs/backlog.md. The pure checks are unit-tested here; AC1 to
  * AC5 and AC10 to AC12 are driven in a real browser by scripts/check-club-setup.js
  * (npm run test:clubs), and AC8's red-then-green run is in docs/test-plan.md.
  */
@@ -64,7 +64,7 @@ test('#57 AC13 (negative): profile.js writes only through writeWithoutBlocking',
 });
 
 test('#57 AC9: the low-priority note is gone from the backlog, replaced by the entry', () => {
-  const backlog = read('docs', 'Backlog.md');
+  const backlog = read('docs', 'backlog.md');
   assert.match(backlog, /Club setup: a club saved right after another is lost, and saves wait for the server with no signal \(#57\)/);
   assert.doesNotMatch(backlog, /Low priority note · Club setup/i);
 });

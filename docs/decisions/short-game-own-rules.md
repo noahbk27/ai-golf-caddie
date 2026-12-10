@@ -91,7 +91,7 @@ Direct instruction from the product owner, who wants short-game advice to match 
 
 ## Docs impact
 
-- `docs/Backlog.md` US05: acceptance criteria rewritten.
+- `docs/backlog.md` US05: acceptance criteria rewritten.
 - `CLAUDE.md`: the lie rule gains the short-game lies.
 - `docs/03-architecture.md` §5 and its change log.
 - `docs/todo.md`: the US05 checklist.

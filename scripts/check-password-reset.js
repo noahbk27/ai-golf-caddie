@@ -6,7 +6,7 @@
  *
  *   npm run test:reset        (about a minute: it starts the emulators)
  *
- * What it proves, numbered as in docs/Backlog.md ("US01c · Golfer resets a
+ * What it proves, numbered as in docs/backlog.md ("US01c · Golfer resets a
  * forgotten password"):
  *   AC1  "Forgot password", the account email, submit: "Check your email", and the emulator holds a
  *        reset link for that email; the link sets a new password that signs in

@@ -6,7 +6,7 @@
 
 Mapbox is not used in this project and will not be. The Mapbox work (a satellite map for a tapped pin and GPS distance, issue #40) did not run: the satellite tiles returned 429, and the owner does not want a service that needs an outside account and a token. The branch holding that work was deleted on 2026-12-01 and none of it reached `main`.
 
-When the map feature is built later, it will use **Leaflet with OpenStreetMap**, which needs no token. That feature is after the MVP slice (label `post-mvp` on #40). It needs its own story in `docs/Backlog.md` with acceptance criteria and tests before any code or branch.
+When the map feature is built later, it will use **Leaflet with OpenStreetMap**, which needs no token. That feature is after the MVP slice (label `post-mvp` on #40). It needs its own story in `docs/backlog.md` with acceptance criteria and tests before any code or branch.
 
 ## Why it could have gone the other way
 

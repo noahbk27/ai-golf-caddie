@@ -543,7 +543,7 @@ Accounts, bag, rounds and scores are saved when the emulators stop and loaded wh
 6. Given the scripts, README, CLAUDE.md and every file Hosting serves, when I search them, then none contains `birdie18` or `demo@caddie.app`, and the #11 tests still pass. (negative)
 7. Given the README, when a new golfer follows it, then it says to tap "Create account" and add three or four clubs to get a first recommendation, and no longer says to sign in as a demo account.
 8. Given the emulators are not running, when I run the seed, then it says to start them with `npm run emulators` and, as before, can only reach the emulators (#11 AC2). (negative)
-9. Given `docs/Backlog.md`, when I read it, then the low-priority demo-login note is removed, with one line saying why.
+9. Given `docs/backlog.md`, when I read it, then the low-priority demo-login note is removed, with one line saying why.
 
 **Definition of done**
 
@@ -701,7 +701,7 @@ With today's rules a signed-in golfer writing their own data should not be rejec
 6. Given a blank, zero or non-numeric yardage, when I tap Save, then the same message as today shows and nothing is saved. (existing behavior, kept)
 7. Given a club name that is missing, when `saveClub` is called, then it refuses with a clear message and writes nothing. (negative)
 8. Given a committed check that drives the real page in headless Chrome at 375 px on the emulators (AC1 to AC5 and AC10 to AC12), when it runs on the code as it was before the fix, then it fails, and after the fix it passes.
-9. Given `docs/Backlog.md`, when I read it, then the low-priority note about this bug is gone, replaced by this entry.
+9. Given `docs/backlog.md`, when I read it, then the low-priority note about this bug is gone, replaced by this entry.
 10. Given I have no signal, when I save a club, then it appears in my bag within a second, the editor closes and the Save button is usable again, and after the signal returns the club is on the server.
 11. Given I have no signal, when I change my handicap, then it is shown formatted (for example "11.0") right away, and after the signal returns it is on the server.
 12. Given I have no signal, when I remove a club, then it disappears from my bag right away, and after the signal returns it is removed on the server.

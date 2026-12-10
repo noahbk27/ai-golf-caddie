@@ -1,6 +1,6 @@
 # Club distance is a single yardage, not a min–max range
 
-**Date.** 2026-10-01 · **Status.** Decided — supersedes US02's written acceptance criteria in `docs/Backlog.md`.
+**Date.** 2026-10-01 · **Status.** Decided — supersedes US02's written acceptance criteria in `docs/backlog.md`.
 
 ## What changed
 
@@ -22,7 +22,7 @@ The original range captured real variance — a 7 iron might carry anywhere from
 
 ## Backlog impact — not yet applied
 
-`docs/Backlog.md` US02's acceptance criteria still describe the range model verbatim. They should be edited to:
+`docs/backlog.md` US02's acceptance criteria still describe the range model verbatim. They should be edited to:
 
 - "when I tap on it, then I can input a carry distance in yards (e.g., '7 Iron: 155 yards')."
 - "Given I leave the distance blank, when I submit, then the club is not saved and I see 'Distance is required'." (negative)

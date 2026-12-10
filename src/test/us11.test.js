@@ -1,6 +1,6 @@
 /**
  * DEV · Live on Firebase Hosting (#11). One test per acceptance criterion,
- * numbered as in docs/Backlog.md.
+ * numbered as in docs/backlog.md.
  *
  * These are source-text and file checks: they prove the repo is set up the way
  * the live deploy needs, and they pass even if the deployed site misbehaves.
@@ -70,7 +70,7 @@ test('#11 AC2 (negative): Hosting does not publish tests, scripts, config files 
 test('#11 AC2 (negative): no key file or key path is tracked, and the key pattern is ignored', () => {
   assert.match(read('.gitignore'), /^\*admin\*\.json$/m);
   assert.match(read('scripts', 'upsert-courses.js'), /'--key'/);
-  for (const doc of ['README.md', 'docs/test-plan.md', 'docs/changelog.md', 'docs/Backlog.md', 'CLAUDE.md']) {
+  for (const doc of ['README.md', 'docs/test-plan.md', 'docs/changelog.md', 'docs/backlog.md', 'CLAUDE.md']) {
     assert.doesNotMatch(read(...doc.split('/')), /[A-Za-z]:[\\/]+Users[\\/]+[^\s`'"]*\.json|adminsdk-[a-z0-9]+-[0-9a-f]+/i, `${doc} names a key path`);
   }
 });

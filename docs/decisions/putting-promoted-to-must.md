@@ -1,6 +1,6 @@
 # Putting guidance (US06) moves from Should to Must
 
-**Date.** 2026-10-22 · **Status.** Decided — supersedes the Should placement in `docs/02-prd.md` and `docs/Backlog.md`'s original MoSCoW, and the "outside the slice" framing in `docs/03-architecture.md` v0.2.
+**Date.** 2026-10-22 · **Status.** Decided — supersedes the Should placement in `docs/02-prd.md` and `docs/backlog.md`'s original MoSCoW, and the "outside the slice" framing in `docs/03-architecture.md` v0.2.
 
 ## What changed
 
@@ -27,7 +27,7 @@ Keeping US06 in the MVP recording means the demo covers the single pain point bo
 ## Docs updated to match
 
 - `docs/02-prd.md` — §4 requirements table, §6 golfer's path (new step 6), §8 (open question resolved), §9 (six → seven stories), version bump to 1.1, change log.
-- `docs/Backlog.md` — MoSCoW table (US06 moved to Must), "Why Should isn't Must" reworded, MVP slice chain and its demo description.
+- `docs/backlog.md` — MoSCoW table (US06 moved to Must), "Why Should isn't Must" reworded, MVP slice chain and its demo description.
 - `docs/03-architecture.md` — MVP slice range in the intro, the prototype map's putting.html comment, added `puttingGuidance()` to the target Flutter/Firebase map and the box table, added a putting row to the data model, added US06's algorithm to §5, tripwire story count (six → seven), the risks section's synthetic-data bullet, §9's resolved-questions table, version bump to 0.3, change log.
 
 Not updated: `README.md` still describes putting as something that "can follow once GPS and elevation data are integrated" (under "Why club recommendation before putting?"). That line is now stale, but `README.md` isn't one of the truth-bearing docs listed in `CLAUDE.md`, so it was left alone pending a decision on whether to revise it too.

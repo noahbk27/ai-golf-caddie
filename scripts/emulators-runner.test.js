@@ -2,7 +2,7 @@
  * Tests for `npm run emulators` (issue #52): the pure helpers in
  * scripts/rules-runner-lib.js and the promises written into
  * scripts/run-emulators.js. One test per acceptance criterion where a unit test
- * can show it, numbered as in docs/Backlog.md ("Stopping the emulators leaves
+ * can show it, numbered as in docs/backlog.md ("Stopping the emulators leaves
  * no Firestore emulator running").
  *
  * AC1, AC2 and AC4 need real emulators: `npm run test:emulators:cleanup`

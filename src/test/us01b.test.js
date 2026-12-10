@@ -1,6 +1,6 @@
 /**
  * US01b — golfer creates an account (#45). One test per acceptance criterion,
- * numbered as in docs/Backlog.md.
+ * numbered as in docs/backlog.md.
  *
  * AC3, AC4 and AC5 and the messages of AC2 are logic tests (auth-logic.js).
  * The page wiring (the toggle, the redirect to club setup, the busy button) is

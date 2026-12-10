@@ -7,7 +7,7 @@
  *
  *   npm run test:map        (about two minutes: it starts the emulators)
  *
- * Numbered as in docs/Backlog.md (US05b, issue 2):
+ * Numbered as in docs/backlog.md (US05b, issue 2):
  *   AC1   on each of the 18 Drumlins holes the map draws that hole's green, bunkers and fairway ovals
  *   AC2   taps read as sand in a bunker, green on the green, rough in the rough, and Get guidance
  *         gives the sand-wedge Pitch from the traced bunker

@@ -1,5 +1,5 @@
 /**
- * US08c (#88): skip a hole without a score. Numbered as in docs/Backlog.md.
+ * US08c (#88): skip a hole without a score. Numbered as in docs/backlog.md.
  * The logic is pure (round-logic.js); the pages are checked from their source, and the
  * real pages are driven by `npm run test:skip`.
  */
