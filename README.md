@@ -24,7 +24,17 @@ npm install
 
 `npm install` runs once at the repo root. It takes about 2 minutes, and npm may print warnings about skipped install scripts, which are harmless.
 
-**3. Start it**
+**3. Set up the environment file**
+
+```
+cp .env.example .env
+```
+
+(On Windows without Git Bash: `copy .env.example .env`.) No secrets are needed to run this project. The emulators use the demo project `demo-ai-golf-caddie`, so there is no key and no `firebase login`. `.env.example` lists the only environment variable anything reads, an optional `CHROME_PATH` for the browser tests. Fill it in only if you want it, but nothing loads `.env` for you (there is no dotenv): set `CHROME_PATH` in your shell instead (for example `set CHROME_PATH=C:\path\to\chrome.exe` on Windows). `.env` is in `.gitignore`.
+
+The Firebase web config in `src/assets/firebase.js` (including the `apiKey`) is not a secret. A Firebase web API key only identifies the project; access to the data is controlled by `firestore.rules` and by Authentication. The only real secret is the service-account key the owner uses to publish courses (`scripts/upsert-courses.js --key`): it is kept outside the repo, `*admin*.json` is git-ignored, and it is never committed.
+
+**4. Start it**
 
 1. Start the emulators from the repo root: `npm run emulators` (Windows), or on macOS and Linux `firebase emulators:start --import=emulator-data --export-on-exit=emulator-data`. Both load and save the `emulator-data/` folder (see "Saved data" below). This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
 2. In a second terminal, from the repo root, add the courses: `node scripts/seed-courses.js`. It adds Drumlins and Farmington Woods (the real courses, the same file the live site uses) and eight made-up placeholder courses (emulator only), and nothing else: no account and no clubs. It prints a few 'Warning, … hole N: scorecard … yards, tee to green on the map … yards' lines. These are expected. Scorecard yardage is measured along the fairway, so on doglegs the straight line from tee to green is shorter. On a hole with a big elevation change, the card may list a 'plays like' distance instead. The check only flags the difference for review. The app always uses the scorecard yards. The last line, 'Seeded 10 courses', means it worked. Safe to re-run, but it writes courses only when `courses/` is empty, so it does not update courses already in `emulator-data/`: if you saved the emulators before Farmington Woods was added (or before its hole shapes), stop them, delete `emulator-data/` and seed again to get the current courses (this deletes your local accounts and rounds). You only need it the first time: the courses, accounts, rounds and scores are saved (see below).
@@ -39,7 +49,7 @@ If a port is already in use when you start, `npm run emulators` does not start. 
 
 If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.
 
-**4. Run the tests** (stop the emulators first: the smoke test needs those ports free, and the rules test refuses to start while they are up). Each command ends with its own pass or fail: the logic tests print their pass and fail counts, the rules test ends with "Script exited successfully (code 0)" and a "Cleanup" line, and the smoke test prints PASS lines ending with "emulators stopped, ports released". A non-zero exit code or a FAIL line means a failure.
+**5. Run the tests** (stop the emulators first: the smoke test needs those ports free, and the rules test refuses to start while they are up). Each command ends with its own pass or fail: the logic tests print their pass and fail counts, the rules test ends with "Script exited successfully (code 0)" and a "Cleanup" line, and the smoke test prints PASS lines ending with "emulators stopped, ports released". A non-zero exit code or a FAIL line means a failure.
 
 | What | Command |
 | --- | --- |
@@ -55,7 +65,7 @@ If the app shows old data after a restart, clear the site data for 127.0.0.1:500
 | Course script: its checks and the promises it makes (no delete, courses only, no key printed) | `npm run test:scripts` from the repo root |
 | Smoke test: the emulators start and Hosting serves the sign-in page | `node scripts/smoke.js` from the repo root |
 
-**5. Publish to the live project** (owner only)
+**6. Publish to the live project** (owner only)
 
 - Deploy the rules first, then the site: `firebase deploy --only firestore:rules --project live`, then `firebase deploy --only hosting --project live`. The `live` alias is in `.firebaserc`; the default project is the demo one, so tests and emulators never touch the real project.
 - Add or update courses in the live database from `scripts/courses-data.json`: `node scripts/upsert-courses.js --key "<path to key>" --project ai-golf-caddie-281e1`. That is a dry run that writes nothing. Add `--apply` to write. `<path to key>` is a service-account key file kept outside the repo; it is never committed (`*admin*.json` is git-ignored) and the script never prints it. The script only touches `courses/`, never deletes, and adds or updates by course id, so running it twice changes nothing.
@@ -93,12 +103,6 @@ Distance to the pin and the hole are entered by hand, which keeps recommendation
 - **Competitive match mode** (US07) — adjusts shot recommendations based on whether the golfer is up or down in the match
 - **Shot learning** (US09) — learns from actual results to improve recommendations over time
 - **Public summary page** (US10)
-
-## Secrets
-
-No secrets are needed to run this project. The emulators use the demo project `demo-ai-golf-caddie`, so there is no key and no `firebase login`. `.env.example` lists the only environment variable anything reads, an optional `CHROME_PATH` for the browser tests. If you want it, `cp .env.example .env` and fill it in, but nothing loads `.env` for you (there is no dotenv): set `CHROME_PATH` in your shell instead (for example `set CHROME_PATH=C:\path\to\chrome.exe` on Windows). `.env` is in `.gitignore`.
-
-The Firebase web config in `src/assets/firebase.js` (including the `apiKey`) is not a secret. A Firebase web API key only identifies the project; access to the data is controlled by `firestore.rules` and by Authentication. The only real secret is the service-account key the owner uses to publish courses (`scripts/upsert-courses.js --key`): it is kept outside the repo, `*admin*.json` is git-ignored, and it is never committed.
 
 ## Interviews and research
 
