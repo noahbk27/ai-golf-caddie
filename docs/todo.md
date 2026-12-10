@@ -4,4 +4,4 @@ Items move here from `docs/Backlog.md` when work starts, and from here into `doc
 
 ## #88 · US08c: skip a hole without a score (v1.3.0)
 
-In progress on branch `issue-88-skip-hole`, PR #89 open (not merged, not deployed). After the owner's test round: hole-page skipped list removed, Previous hole added (chained back to the start hole), the double-tap bug fixed (Next hole locks while a skip is saved; Skip hole acts only on the hole the confirm named), Skip hole and Cancel kept on one line. Waiting for the owner's second test round.
+In progress on branch `issue-88-skip-hole`, PR #89 open (not merged, not deployed). Second test round: Previous hole opens the full hole screen of the earlier hole (marker, every tool for that hole), Round complete returns to Round complete after scoring a hole from the list, and its links use the app's text-link style. Waiting for the owner's third test round.

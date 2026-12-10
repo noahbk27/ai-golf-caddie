@@ -8,7 +8,6 @@
   <style>
     [hidden] { display: none !important; }
     .skipped-list { list-style: none; margin: 4px 0 14px; padding: 0; }
-    .prev-row { margin: 14px 0 0; }
     .skipped-list li { padding: 6px 0; }
   </style>
 </head>
@@ -25,7 +24,6 @@
         <p class="hole-number" id="hole-number"></p>
       </div>
       <p class="section-hint round-summary" id="par-line"></p>
-      <p class="section-hint" id="revisit-hint" hidden></p>
 
       <div class="field" id="score-field">
         <label for="strokes">Your score</label>
@@ -35,7 +33,6 @@
       <p class="error-message" id="score-error" role="alert"></p>
 
       <button type="button" class="continue-btn" id="save-score">Save</button>
-      <p class="prev-row"><a class="back-link" href="enter-score.html" id="prev-hole" hidden>← Previous hole</a></p>
     </div>
 
     <div id="round-complete" hidden>
@@ -56,6 +53,7 @@
 
   <script src="assets/back.js"></script>
   <script src="assets/round-logic.js"></script>
+  <script src="assets/hole-view.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
     import { getActiveRound, endRound } from './assets/rounds.js';
@@ -77,10 +75,12 @@
     const scoreForm = document.getElementById('score-form');
     const roundComplete = document.getElementById('round-complete');
 
-    // ?hole=N opens an earlier hole of this round (Previous hole), or a skipped one, to view it, change it or give it a score (US08c); anything else is the current hole.
-    const asked = Number(new URLSearchParams(window.location.search).get('hole'));
-    const revisit = Boolean(active) && canOpenHole(active.startHole, active.currentHole, active.skippedHoles, asked);
-    const target = revisit ? asked : (active ? active.currentHole : 1);
+    // ?hole=N is an earlier hole of this round, opened from its hole screen or from the skipped list on Round complete (US08c);
+    // anything else is the current hole. &from=complete means the golfer came from Round complete and goes back there after saving.
+    const view = active ? viewedHole(active) : null;
+    const revisit = Boolean(view) && view.earlier;
+    const target = view ? view.hole : 1;
+    const fromComplete = new URLSearchParams(window.location.search).get('from') === 'complete';
 
     // Round complete: the total through the scored holes, and the holes still without a score.
     async function showComplete() {
@@ -95,7 +95,8 @@
       (fresh ? fresh.skippedHoles : []).forEach((hole) => {
         const li = document.createElement('li');
         const link = document.createElement('a');
-        link.href = `enter-score.html?hole=${hole}`;
+        link.className = 'back-link'; // the app's text-link style, not the browser's default link colours
+        link.href = `enter-score.html?hole=${hole}&from=complete`;
         link.textContent = 'Enter score';
         li.append(`Hole ${hole} · `, link);
         list.appendChild(li);
@@ -121,15 +122,8 @@
       if (!active) return;
 
       holeNumber.textContent = target;
-      if (revisit) {
-        document.getElementById('revisit-hint').textContent = `You're on hole ${active.currentHole}. This changes hole ${target} only.`;
-        document.getElementById('revisit-hint').hidden = false;
-        document.getElementById('back-to-hole').textContent = `Back to hole ${active.currentHole}`;
-        const before = previousHole(active.startHole, target);
-        const link = document.getElementById('prev-hole');
-        link.hidden = before === null;
-        if (before !== null) link.href = `enter-score.html?hole=${before}`;
-      }
+      showEarlierMarker(view);
+      document.getElementById('back-to-hole').href = holeUrl('round.html', view); // back to the hole screen of the hole being scored
       // Real per-hole par and yardage where the course has them (Drumlins);
       // otherwise the course par overall, as context only (issue #27).
       const hPar = holePar(active.course, target);
@@ -153,8 +147,14 @@
       }
       await saveScore(uid, active.id, target, result.strokes);
 
+      if (fromComplete) {
+        // Scored from the skipped list on Round complete: back to Round complete, with the total updated and this hole off the list.
+        await showComplete();
+        return;
+      }
+
       if (revisit) {
-        // A skipped hole scored late: it now counts, and the current hole stays where it was.
+        // An earlier hole scored late: it now counts, and the current hole's screen is where the golfer goes back to.
         window.location.href = 'round.html';
         return;
       }
@@ -174,7 +174,8 @@
       window.location.href = 'dashboard.html';
     });
 
-    if (active && !revisit && active.complete && (await getScore(uid, active.id, active.currentHole)) === null) {
+    const openedOnAHole = new URLSearchParams(window.location.search).get('hole') !== null; // an explicit hole always gets its form
+    if (active && !openedOnAHole && active.complete && (await getScore(uid, active.id, active.currentHole)) === null) {
       await showComplete(); // the last hole was skipped, so there is no form to fill in
     } else if (active) {
       await render();

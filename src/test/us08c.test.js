@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  currentHole, roundProgress, previousHole, canOpenHole, standing, summarizeRound, holeRows, allHoleRows, validateScore,
+  currentHole, roundProgress, previousHole, canOpenHole, holeInView, standing, summarizeRound, holeRows, allHoleRows, validateScore,
 } = require('../assets/round-logic.js');
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8');
@@ -169,7 +169,7 @@ test('US08c AC14: the hole page drops stale refreshes, locks Next hole while a s
   assert.match(page, /skipHole\(uid, fresh\.id, asked\)/);
   assert.doesNotMatch(page, /skipHole\(uid, shown/);
   // never offered on a hole that is already skipped
-  assert.match(page, /nextHole\.hidden = active\.complete \|\| active\.skippedHoles\.includes\(active\.currentHole\)/);
+  assert.match(page, /nextHole\.hidden = view\.earlier \|\| active\.complete \|\| active\.skippedHoles\.includes\(active\.currentHole\)/);
 });
 
 // ---- AC6 to AC8: Previous hole ----
@@ -242,8 +242,8 @@ test('US08c AC1: End round is unchanged: no confirm, still ends the round and go
   assert.doesNotMatch(end.slice(0, 260), /confirm/i);
 });
 
-test('US08c AC9: Next hole is hidden once the round is complete', () => {
-  assert.match(read('round.html'), /nextHole\.hidden = active\.complete/);
+test('US08c AC9: Next hole is hidden once the round is complete, and while an earlier hole is in view', () => {
+  assert.match(read('round.html'), /nextHole\.hidden = view\.earlier \|\| active\.complete/);
 });
 
 test('US08c AC5 (negative): the hole page has no list of skipped holes', () => {
@@ -251,30 +251,108 @@ test('US08c AC5 (negative): the hole page has no list of skipped holes', () => {
   assert.doesNotMatch(page, /skipped-list|Skipped holes|skippedBox|enter-score\.html\?hole=\$\{hole\}/);
 });
 
-test("US08c AC7: Previous hole is hidden on the round's first hole, and links to the hole before otherwise", () => {
+test("US08c AC7: Previous hole is hidden on the round's first hole, and opens the full hole screen of the hole before otherwise", () => {
   const page = read('round.html');
-  assert.match(page, /const previous = previousHole\(active\.startHole, active\.currentHole\);/);
+  assert.match(page, /const previous = previousHole\(active\.startHole, view\.hole\);/);
   assert.match(page, /prevHole\.hidden = previous === null;/);
-  assert.match(page, /prevHole\.href = `enter-score\.html\?hole=\$\{previous\}`/);
+  assert.match(page, /prevHole\.href = `round\.html\?hole=\$\{previous\}`/);
 });
 
-test('US08c AC6/AC7: the score page opens an earlier hole from ?hole=N, saves with the usual validation (a blank score changes nothing), and returns to the current hole', () => {
+// ---- AC6: the full hole screen for an earlier hole, and every tool on it follows that hole ----
+
+test('US08c AC6: holeInView shows an earlier hole only when it may be opened, else the current hole', () => {
+  assert.deepEqual(holeInView(1, 6, [], '4'), { hole: 4, earlier: true, current: 6 });
+  assert.deepEqual(holeInView(1, 6, [], '1'), { hole: 1, earlier: true, current: 6 });
+  for (const bad of [null, undefined, '', '6', '7', '0', '-1', 'x', '2.5', '10']) {
+    assert.deepEqual(holeInView(1, 6, [], bad), { hole: 6, earlier: false, current: 6 }, String(bad));
+  }
+  assert.deepEqual(holeInView(10, 14, [], '9'), { hole: 14, earlier: false, current: 14 }); // before the start hole
+  assert.deepEqual(holeInView(1, 18, [18], '18'), { hole: 18, earlier: false, current: 18 }); // the current hole itself, skipped
+  assert.deepEqual(holeInView(1, 18, [17, 18], '17'), { hole: 17, earlier: true, current: 18 });
+});
+
+test('US08c AC6: viewing an earlier hole never changes the current hole (it comes from scores and skips only)', () => {
+  const scored = [1, 2, 3, 5]; const skipped = [4];
+  const before = roundProgress(1, 18, scored, skipped).currentHole;
+  const seen = holeInView(1, before, skipped, '4');
+  assert.equal(seen.hole, 4);
+  assert.equal(roundProgress(1, 18, scored, skipped).currentHole, before);
+  assert.doesNotMatch(read('assets/hole-view.js'), /setDoc|saveScore|skipHole|deleteDoc/);
+});
+
+test('US08c AC6: the hole screen shows the hole in view, the marker, and passes ?hole=N to Recommend, Short game, Putting and Enter score', () => {
+  const page = read('round.html');
+  assert.match(page, /const view = viewedHole\(active\);/);
+  assert.match(page, /holeNumber\.textContent = view\.hole;/);
+  assert.match(page, /showEarlierMarker\(view\);/);
+  for (const id of ['recommend-link', 'short-game-link', 'putting-link', 'score-link']) assert.match(page, new RegExp(`'${id}'`));
+  assert.match(page, /document\.getElementById\(id\)\.href = holeUrl\(page, view\);/);
+  assert.match(page, /<script src="assets\/hole-view\.js"><\/script>/);
+});
+
+test('US08c AC6: Recommend a club, Short game and Read the green use the hole in view and send Back to the hole to that hole', () => {
+  const recommend = read('recommend.html');
+  assert.match(recommend, /const view = viewedHole\(active\);/);
+  assert.match(recommend, /holeYardage\(active\.course, view\.hole\)/);
+  assert.match(recommend, /`Hole \$\{view\.hole\}: /);
+  assert.doesNotMatch(recommend, /active\.currentHole/);
+  const shortGame = read('short-game.html');
+  assert.match(shortGame, /geometryFor\(active\.course, view\.hole\)/);
+  assert.doesNotMatch(shortGame, /active\.currentHole/);
+  const putting = read('putting.html');
+  assert.match(putting, /view \? view\.hole : 1/);
+  assert.doesNotMatch(putting, /active\.currentHole/);
+  for (const [name, page] of [['recommend', recommend], ['short-game', shortGame], ['putting', putting]]) {
+    assert.match(page, /showEarlierMarker\(view\);/, name);
+    assert.match(page, /getElementById\('back-to-hole'\)\.href = holeUrl\('round\.html', view\)/, name);
+    assert.match(page, /<script src="assets\/hole-view\.js"><\/script>/, name);
+  }
+});
+
+test('US08c AC6: the marker reads "Playing hole N · You were on hole M" with a "Back to hole M" link, only for an earlier hole', () => {
+  const script = read('assets/hole-view.js');
+  assert.match(script, /`Playing hole \$\{view\.hole\}`/);
+  assert.match(script, / · You were on hole \$\{view\.current\} /);
+  assert.match(script, /`Back to hole \$\{view\.current\}`/);
+  assert.match(script, /back\.href = 'round\.html';/); // the current hole's screen
+  assert.match(script, /if \(!view\.earlier\) return;/);
+  const { holeUrl } = require('../assets/hole-view.js');
+  assert.equal(holeUrl('recommend.html', { hole: 2, earlier: true, current: 3 }), 'recommend.html?hole=2');
+  assert.equal(holeUrl('recommend.html', { hole: 3, earlier: false, current: 3 }), 'recommend.html');
+  assert.match(read('assets/styles.css'), /\.earlier-marker \{/);
+});
+
+test('US08c AC6/AC7: the score page scores the hole in view, saves with the usual validation (a blank score changes nothing), and returns to the current hole screen', () => {
   const page = read('enter-score.html');
-  assert.match(page, /canOpenHole\(active\.startHole, active\.currentHole, active\.skippedHoles, asked\)/);
+  assert.match(page, /const view = active \? viewedHole\(active\) : null;/);
+  assert.match(page, /const target = view \? view\.hole : 1;/);
   assert.match(page, /const result = validateScore\(strokesInput\.value\);\s+if \(!result\.ok\) \{\s+showError\(result\.message\);\s+return;/);
   assert.match(page, /if \(revisit\) \{[^}]*window\.location\.href = 'round\.html';/);
   assert.match(page, /saveScore\(uid, active\.id, target, result\.strokes\)/);
-  assert.match(page, /Back to hole \$\{active\.currentHole\}/);
+  assert.match(page, /showEarlierMarker\(view\);/);
   // nothing on the page deletes a score or removes a skip
   assert.doesNotMatch(page, /deleteDoc|deleteScore|arrayRemove|unskip/i);
   assert.doesNotMatch(read('assets/scores.js'), /deleteDoc|delete/i);
 });
 
-test('US08c AC8: the score page of an earlier hole has its own Previous hole link, back to the start hole', () => {
+test('US08c AC8: Previous hole chains: each earlier hole screen has its own Previous hole, down to the start hole', () => {
+  // the same page serves every hole in view, so the link is computed from the hole in view, not the current hole
+  assert.match(read('round.html'), /previousHole\(active\.startHole, view\.hole\)/);
+  let hole = 9; const seen = [];
+  while (hole !== null) { seen.push(hole); hole = previousHole(4, hole); }
+  assert.deepEqual(seen, [9, 8, 7, 6, 5, 4]);
+});
+
+test('US08c AC10: scoring a hole from the skipped list returns to Round complete, updated, and the links are in the app\'s text-link style', () => {
   const page = read('enter-score.html');
-  assert.match(page, /id="prev-hole" hidden>← Previous hole<\/a>/);
-  assert.match(page, /const before = previousHole\(active\.startHole, target\);/);
-  assert.match(page, /link\.hidden = before === null;/);
+  assert.match(page, /link\.href = `enter-score\.html\?hole=\$\{hole\}&from=complete`;/);
+  assert.match(page, /link\.className = 'back-link';/);
+  assert.match(page, /const fromComplete = new URLSearchParams\(window\.location\.search\)\.get\('from'\) === 'complete';/);
+  const save = page.slice(page.indexOf('await saveScore(uid, active.id, target'));
+  assert.match(save.slice(0, 320), /if \(fromComplete\) \{[^}]*await showComplete\(\);\s+return;/);
+  // an explicit ?hole= always gets its form, so the skipped hole's page is not swallowed by Round complete
+  assert.match(page, /openedOnAHole/);
+  assert.match(page, /if \(active && !openedOnAHole && active\.complete/);
 });
 
 test('US08c AC10: with the last hole skipped, enter-score opens on Round complete, with the total through scored holes and the skipped list', () => {

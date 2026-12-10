@@ -280,6 +280,20 @@ button[type="submit"]:focus-visible { outline: 2px solid var(--brass-500); outli
   color: var(--turf-600);
 }
 
+/* The marker on every screen that shows an earlier hole of the round (assets/hole-view.js). */
+.earlier-marker {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: var(--paper-100);
+  border-left: 3px solid var(--brass-500);
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-900);
+}
+
+.earlier-marker .back-link { margin-left: 4px; }
+
 .back-link:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
 
 main > .back-link { margin-top: 22px; }

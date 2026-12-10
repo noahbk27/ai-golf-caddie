@@ -40,12 +40,13 @@
       </div>
     </div>
 
-    <a class="back-link" href="round.html">Back to the hole</a>
+    <a class="back-link" href="round.html" id="back-to-hole">Back to the hole</a>
   </main>
 
   <script src="assets/back.js"></script>
   <script src="assets/shortgame.js"></script>
   <script src="assets/round-logic.js"></script>
+  <script src="assets/hole-view.js"></script>
   <script src="assets/profile-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
@@ -125,12 +126,12 @@
     }
 
     // Says what the traced map is, and credits where the shapes come from (OpenStreetMap, ODbL).
-    function showTracedLegend(active) {
+    function showTracedLegend(active, view) {
       svg.setAttribute('aria-label', 'Map of the green and its surrounds, traced from OpenStreetMap and approximate. Tap to mark your ball.');
       mapLegend.textContent = '';
       // The course's short name ("Drumlins" for "Drumlins Country Club"), the hole, then the credit.
       const courseName = active.course.name.replace(/\s+(Country Club|Golf Club|Golf Course)$/i, '');
-      mapLegend.append(`${courseName}, hole ${active.currentHole} · Shapes approximate, from `);
+      mapLegend.append(`${courseName}, hole ${view.hole} · Shapes approximate, from `);
       const credit = document.createElement('a');
       credit.href = 'https://www.openstreetmap.org/copyright';
       credit.target = '_blank';
@@ -278,11 +279,16 @@
     // round, or a course or hole without shapes, leaves the generic placeholder map.
     try {
       const active = await getActiveRound(session.uid);
-      const traced = active ? geometryFor(active.course, active.currentHole) : null;
+      const view = active ? viewedHole(active) : null; // the current hole, or an earlier one opened from its hole screen
+      if (view) {
+        showEarlierMarker(view);
+        document.getElementById('back-to-hole').href = holeUrl('round.html', view);
+      }
+      const traced = active ? geometryFor(active.course, view.hole) : null;
       if (traced) {
         geo = traced;
         pin = { ...geo.hole };
-        showTracedLegend(active);
+        showTracedLegend(active, view);
       }
     } catch {
       geo = GEOMETRY;

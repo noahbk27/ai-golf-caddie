@@ -12,7 +12,8 @@
  *   AC3   Cancel changes nothing
  *   AC4   skipped holes add no strokes, par or "through N holes"; no score is written for them
  *   AC5   the hole page has no list of skipped holes
- *   AC6   Previous hole opens the hole before, to view, change or enter a score; the current hole stays put
+ *   AC6   Previous hole opens the full hole screen of the hole before (marker, every tool for that hole), to view, change
+ *         or enter a score; the current hole stays put
  *   AC7   a blank score changes nothing (never deletes); Previous hole is hidden on the first hole
  *   AC8   Previous hole chains back to the start hole
  *   AC9   once every hole is scored or skipped, Next hole is gone
@@ -177,6 +178,9 @@ async function main() {
     await setValue('#email', email); await setValue('#password', password);
     await click('#submit-button');
     await waitFor("!location.pathname.endsWith('index.html')", 'leave sign-in', 20000); await sleep(600);
+    await go('/club-setup.html'); await sleep(600);
+    await ev(`(async () => { const p = await import('/assets/profile.js'); for (const [n, y] of [['7 Iron',150],['Pitching Wedge',105],['Sand Wedge',85]]) await p.saveClub(${J(uid)}, n, y); })()`);
+    await sleep(800);
     // Starts a round (ending any open one) from a page that loads round-logic.js, which rounds.js needs.
     const startRound = async (courseId, startHole) => {
       await go('/history.html'); await sleep(600);
@@ -194,7 +198,7 @@ async function main() {
       if ((await hole()) !== 8) throw new Error(`after a score: hole ${await hole()}`);
       if (await isHidden('#prev-hole')) throw new Error('no Previous hole on hole 8');
       const href = await ev("document.querySelector('#prev-hole').getAttribute('href')");
-      if (href !== 'enter-score.html?hole=7') throw new Error(`Previous hole goes to ${href}`);
+      if (href !== 'round.html?hole=7') throw new Error(`Previous hole goes to ${href}`);
       return 'hole 7 (no Previous hole), then hole 8 (Previous hole -> hole 7)';
     });
 
@@ -259,43 +263,81 @@ async function main() {
       return `${s}; skipped [2], scores for hole 1 only`;
     });
 
-    // ---- AC6, AC7, AC8: Previous hole ----
-    await step('AC6 AC7 Previous hole opens hole 2 (no score yet), says where you are, and a blank score is refused and writes nothing', async () => {
-      await clickNav('#prev-hole'); await scorePageReady(); await sleep(400);
+    // ---- AC6, AC7, AC8: Previous hole opens the full hole screen ----
+    await step('AC6 AC16 Previous hole opens hole 2 as a full hole screen: marker, Back to hole 3, every tool linked to hole 2, no Next hole', async () => {
+      await clickNav('#prev-hole');
+      await waitFor("document.querySelector('#hole-number')?.textContent.trim() === '2' && !!document.querySelector('#earlier-marker')", 'the hole 2 screen', 20000); await sleep(1200);
+      const marker = squash(await text('#earlier-marker')); const back = squash(await text('#back-to-current'));
+      const hrefs = await ev("['#recommend-link', '#short-game-link', '#putting-link', '#score-link'].map((s) => document.querySelector(s).getAttribute('href'))");
+      const problems = [];
+      if (marker !== 'Playing hole 2 · You were on hole 3 Back to hole 3') problems.push(`marker "${marker}"`);
+      if (back !== 'Back to hole 3') problems.push(`back link "${back}"`);
+      if (J(hrefs) !== J(['recommend.html?hole=2', 'short-game.html?hole=2', 'putting.html?hole=2', 'enter-score.html?hole=2'])) problems.push(`links ${J(hrefs)}`);
+      if (!(await isHidden('#next-hole'))) problems.push('Next hole is offered on an earlier hole');
+      if (await isHidden('#prev-hole')) problems.push('Previous hole is hidden on hole 2');
+      await noSideways('an earlier hole screen'); await shot('earlier-hole-screen');
+      if (problems.length) throw new Error(problems.join('; '));
+      return marker;
+    });
+    await step('AC6 the tools use hole 2: Recommend a club says hole 2 and its 400 yards, Short game draws hole 2, Read the green and each tool carry the marker and go back to hole 2', async () => {
+      await go('/recommend.html?hole=2'); await waitFor("!document.querySelector('#distance-hint')?.hidden", 'the yardage hint', 20000); await sleep(300);
+      const hint = squash(await text('#distance-hint'));
+      if (!/^Hole 2: 400 yards/.test(hint)) throw new Error(`recommend hint "${hint}"`);
+      if (!/^Playing hole 2/.test(squash(await text('#earlier-marker')))) throw new Error('no marker on Recommend a club');
+      if ((await ev("document.querySelector('#back-to-hole').getAttribute('href')")) !== 'round.html?hole=2') throw new Error('Recommend a club goes back to the wrong hole');
+      await noSideways('Recommend a club');
+      await go('/short-game.html?hole=2'); await waitFor("document.querySelectorAll('#green-map *').length > 3 && document.querySelector('#map-legend').textContent.trim() !== ''", 'the map', 20000); await sleep(300);
+      const legend = squash(await text('#map-legend'));
+      if (!/^Drumlins, hole 2 · /.test(legend)) throw new Error(`short game legend "${legend}"`);
+      if (!/^Playing hole 2/.test(squash(await text('#earlier-marker')))) throw new Error('no marker on Short game');
+      if ((await ev("document.querySelector('#back-to-hole').getAttribute('href')")) !== 'round.html?hole=2') throw new Error('Short game goes back to the wrong hole');
+      await noSideways('Short game');
+      await go('/putting.html?hole=2'); await waitFor("!!document.querySelector('#earlier-marker')", 'the putting marker', 20000);
+      if ((await ev("document.querySelector('#back-to-hole').getAttribute('href')")) !== 'round.html?hole=2') throw new Error('Read the green goes back to the wrong hole');
+      await noSideways('Read the green');
+      await clickNav('#back-to-hole');
+      await waitFor("document.querySelector('#hole-number')?.textContent.trim() === '2'", 'hole 2 again', 20000);
+      // the current hole is still 3
+      await go('/round.html'); await waitFor("document.querySelector('#hole-number')?.textContent.trim() !== ''", 'the hole page'); await sleep(800);
+      if ((await hole()) !== 3 || !!(await ev("!!document.querySelector('#earlier-marker')"))) throw new Error(`current hole is ${await hole()}`);
+      return `${hint}; ${legend}`;
+    });
+    await step('AC6 AC7 Enter score for hole 2: marker on the score page, a blank score is refused and writes nothing, a score returns to hole 3 and counts', async () => {
+      await go('/round.html?hole=2'); await waitFor("document.querySelector('#hole-number')?.textContent.trim() === '2'", 'the hole 2 screen'); await sleep(800);
+      await clickNav('#score-link'); await scorePageReady(); await sleep(400);
       if ((await hole()) !== 2) throw new Error(`opened hole ${await hole()}`);
-      const hint = squash(await text('#revisit-hint')); const back = squash(await text('#back-to-hole'));
-      if (hint !== "You're on hole 3. This changes hole 2 only." || back !== 'Back to hole 3') throw new Error(`hint "${hint}", back "${back}"`);
+      if (!/^Playing hole 2 · You were on hole 3/.test(squash(await text('#earlier-marker')))) throw new Error('no marker on the score page');
       if ((await ev("document.querySelector('#strokes').value")) !== '') throw new Error('the box is not blank');
-      await noSideways('score page for an earlier hole'); await shot('previous-hole');
+      await noSideways('score page for an earlier hole'); await shot('previous-hole-score');
       await click('#save-score'); await sleep(600);
       const msg = squash(await text('#score-error'));
       if (msg !== 'Score must be 0 or greater') throw new Error(`message "${msg}"`);
-      const r = await serverRound(1);
+      let r = await serverRound(1);
       if (J(r.scored) !== '[1]' || J(r.skipped) !== '[2]') throw new Error(`scored ${J(r.scored)}, skipped ${J(r.skipped)}`);
-      return msg;
-    });
-    await step('AC8 the chain goes on to hole 1 (score shown, change possible) and stops at the start hole, where Previous hole is gone', async () => {
-      if (await isHidden('#prev-hole')) throw new Error('no Previous hole on hole 2');
-      await clickNav('#prev-hole'); await scorePageReady(); await sleep(400);
-      if ((await hole()) !== 1) throw new Error(`opened hole ${await hole()}`);
-      const shown = await ev("document.querySelector('#strokes').value");
-      if (shown !== '5') throw new Error(`hole 1 shows "${shown}"`);
-      if (!(await isHidden('#prev-hole'))) throw new Error('Previous hole is offered on the start hole');
-      return 'hole 1 shows 5; no Previous hole';
-    });
-    await step('AC6 Back to hole 3 returns to the current hole without saving; then scoring hole 2 from Previous hole keeps the current hole at 3 and counts it', async () => {
-      await clickNav('#back-to-hole'); await waitFor("document.querySelector('#hole-number')?.textContent.trim() !== ''", 'the hole page'); await sleep(800);
-      if ((await hole()) !== 3) throw new Error(`Back went to hole ${await hole()}`);
-      await clickNav('#prev-hole'); await scorePageReady(); await sleep(400);
       await setValue('#strokes', '6'); await clickNav('#save-score');
       await waitFor("document.querySelector('#hole-number')?.textContent.trim() !== ''", 'the hole page'); await sleep(1200);
       const s = await standingText();
-      if ((await hole()) !== 3) throw new Error(`current hole moved to ${await hole()}`);
+      if ((await hole()) !== 3 || (await ev("!!document.querySelector('#earlier-marker')"))) throw new Error(`landed on hole ${await hole()}`);
       if (!/^11 strokes, [+-]?\d+ through 2 holes\.$/.test(s)) throw new Error(`standing "${s}"`);
-      return s;
+      return `back on hole 3; ${s}`;
     });
-    await step('AC6 AC7 a scored hole can be changed from Previous hole, and a blank score keeps the old value (never deletes)', async () => {
-      await clickNav('#prev-hole'); await scorePageReady(); await sleep(400);
+    await step('AC8 the chain goes on: hole 2 screen, then hole 1 screen (score shown), where Previous hole is gone; Back to hole 3 returns', async () => {
+      await clickNav('#prev-hole'); await waitFor("document.querySelector('#hole-number')?.textContent.trim() === '2'", 'hole 2'); await sleep(900);
+      if (await isHidden('#prev-hole')) throw new Error('no Previous hole on hole 2');
+      await clickNav('#prev-hole'); await waitFor("document.querySelector('#hole-number')?.textContent.trim() === '1'", 'hole 1'); await sleep(900);
+      const marker = squash(await text('#earlier-marker'));
+      if (!/^Playing hole 1 · You were on hole 3/.test(marker)) throw new Error(`marker "${marker}"`);
+      if (!(await isHidden('#prev-hole'))) throw new Error('Previous hole is offered on the start hole');
+      await clickNav('#score-link'); await scorePageReady(); await sleep(400);
+      const shown = await ev("document.querySelector('#strokes').value");
+      if (shown !== '5') throw new Error(`hole 1 shows "${shown}"`);
+      await go('/round.html?hole=1'); await waitFor("document.querySelector('#hole-number')?.textContent.trim() === '1'", 'hole 1'); await sleep(600);
+      await clickNav('#back-to-current'); await waitFor("document.querySelector('#hole-number')?.textContent.trim() === '3'", 'hole 3', 20000);
+      return 'hole 1 shows 5; Previous hole gone; Back to hole 3 works';
+    });
+    await step('AC6 AC7 a scored hole can be changed from its screen, and a blank score keeps the old value (never deletes)', async () => {
+      await go('/round.html?hole=2'); await waitFor("document.querySelector('#hole-number')?.textContent.trim() === '2'", 'hole 2'); await sleep(800);
+      await clickNav('#score-link'); await scorePageReady(); await sleep(400);
       if ((await ev("document.querySelector('#strokes').value")) !== '6') throw new Error('hole 2 does not show 6');
       await setValue('#strokes', ''); await click('#save-score'); await sleep(600);
       if (squash(await text('#score-error')) !== 'Score must be 0 or greater') throw new Error('no message for a blank score');
@@ -385,6 +427,22 @@ async function main() {
       await noSideways('Round complete'); await shot('round-complete');
       return `${strokes}; ${standing}; ${list[0]}`;
     });
+    await step('AC10 scoring hole 18 from the Round complete list: the link is styled like the app\'s other links, and saving returns to Round complete with the total updated and hole 18 off the list', async () => {
+      await go('/enter-score.html'); await waitFor("!document.querySelector('#round-complete').hidden", 'Round complete'); await sleep(500);
+      const colours = await ev("(() => { const l = document.querySelector('#complete-skipped-list a'); const ref = document.querySelector('#back-to-hole'); const c = (e) => getComputedStyle(e); return { link: c(l).color, ref: c(ref).color, weight: c(l).fontWeight, refWeight: c(ref).fontWeight, underline: c(l).textDecorationLine }; })()");
+      if (colours.link !== colours.ref || colours.weight !== colours.refWeight || colours.link === 'rgb(0, 0, 238)') throw new Error(`link style ${J(colours)}`);
+      await clickNav('#complete-skipped-list a'); await scorePageReady(); await sleep(400);
+      if ((await hole()) !== 18) throw new Error(`opened hole ${await hole()}`);
+      if (!/from=complete/.test(await ev('location.search'))) throw new Error('the link does not say it came from Round complete');
+      await setValue('#strokes', '4'); await click('#save-score');
+      await waitFor("!document.querySelector('#round-complete').hidden", 'Round complete again', 20000); await sleep(500);
+      const strokes = squash(await text('#final-strokes')); const standing = squash(await text('#final-standing'));
+      const listHidden = await ev("document.querySelector('#complete-skipped').hidden");
+      const formHidden = await ev("document.querySelector('#score-form').hidden");
+      if (strokes !== '9 strokes' || !/through 2 holes\.$/.test(standing) || !listHidden || !formHidden) throw new Error(`${strokes} / ${standing}; list hidden ${listHidden}; form hidden ${formHidden}`);
+      await noSideways('Round complete'); await shot('round-complete-after');
+      return `${strokes}; ${standing}; list empty`;
+    });
     await step('AC9 on the hole page of a complete round Next hole is not offered, Previous hole is, and the skipped hole 18 can still be scored from the list', async () => {
       await holePage();
       if (!(await isHidden('#next-hole'))) throw new Error('Next hole is offered');
@@ -398,17 +456,17 @@ async function main() {
     });
 
     // ---- AC11, AC12, AC4: history ----
-    await step('AC11 AC4 the history list counts the scored hole only, and the detail lists all 18 holes, holes before the start hole included', async () => {
+    await step('AC11 AC4 the history list counts the scored holes only, and the detail lists all 18 holes, holes before the start hole included', async () => {
       await go('/history.html'); await waitFor("document.querySelectorAll('#rounds li').length > 0", 'the rounds list', 20000);
       const rows = await ev("[...document.querySelectorAll('#rounds li')].map((li) => li.textContent.replace(/\\s+/g, ' ').trim())");
-      if (!/ 1 hole/.test(rows[0])) throw new Error(`list row "${rows[0]}"`);
+      if (!/ 2 holes/.test(rows[0])) throw new Error(`list row "${rows[0]}"`);
       await click('#rounds li button'); await sleep(500);
       const n = await ev("document.querySelectorAll('#holes li').length");
       const boxes = await ev("document.querySelectorAll('#holes li input').length");
       const blank = await ev("[...document.querySelectorAll('#holes li input')].filter((i) => i.value === '').length");
       const summary = squash(await text('#detail-summary'));
-      if (n !== 18 || boxes !== 18 || blank !== 17) throw new Error(`${n} rows, ${boxes} boxes, ${blank} blank`);
-      if (!/5 strokes, [+-]?\d+ through 1 hole\.$/.test(summary)) throw new Error(`summary "${summary}"`);
+      if (n !== 18 || boxes !== 18 || blank !== 16) throw new Error(`${n} rows, ${boxes} boxes, ${blank} blank`);
+      if (!/9 strokes, [+-]?\d+ through 2 holes\.$/.test(summary)) throw new Error(`summary "${summary}"`);
       const hole1 = squash(await ev("document.querySelectorAll('#holes li')[0].textContent"));
       if (!/^Hole 1/.test(hole1) || !/No score/.test(hole1)) throw new Error(`hole 1 row "${hole1}"`);
       await noSideways('history detail'); await shot('history-detail');
@@ -422,15 +480,15 @@ async function main() {
       if (msg !== 'Score must be 0 or greater' || kept !== '5') throw new Error(`message "${msg}", hole 17 shows "${kept}"`);
       return `${msg}; hole 17 still 5`;
     });
-    await step('AC11 AC4 adding scores in history (hole 18 skipped, hole 3 before the start hole) counts them: through 3 holes, 14 strokes', async () => {
-      for (const [h, v] of [[18, '4'], [3, '5']]) {
+    await step('AC11 AC4 adding scores in history (holes 1 and 3, both before the start hole) counts them: through 4 holes, 18 strokes', async () => {
+      for (const [h, v] of [[1, '4'], [3, '5']]) {
         await ev(`(() => { const li = document.querySelectorAll('#holes li')[${h - 1}]; li.querySelector('input').value = ${J(v)}; li.querySelector('button').click(); })()`);
         await sleep(700);
       }
       const summary = squash(await text('#detail-summary'));
-      if (!/14 strokes, [+-]?\d+ through 3 holes\.$/.test(summary)) throw new Error(`summary "${summary}"`);
+      if (!/18 strokes, [+-]?\d+ through 4 holes\.$/.test(summary)) throw new Error(`summary "${summary}"`);
       const noScore = await ev("[...document.querySelectorAll('#holes li')].filter((li) => /No score/.test(li.textContent)).length");
-      if (noScore !== 15) throw new Error(`${noScore} holes still say No score`);
+      if (noScore !== 14) throw new Error(`${noScore} holes still say No score`);
       return summary;
     });
     await step('AC16 no sideways scroll on the history list', async () => {

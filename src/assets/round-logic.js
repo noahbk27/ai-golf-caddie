@@ -163,6 +163,21 @@ function canOpenHole(startHole, currentHole, skippedHoles, hole) {
 }
 
 /**
+ * Which hole a page shows (US08c): `rawParam` is the page address's ?hole=N. An
+ * earlier hole the golfer may open (see canOpenHole) is shown as an earlier
+ * hole; anything else, or no parameter, shows the current hole.
+ * Returns { hole, earlier, current }.
+ */
+function holeInView(startHole, currentHole, skippedHoles, rawParam) {
+  const text = rawParam === null || rawParam === undefined ? '' : String(rawParam).trim();
+  const asked = text === '' ? NaN : Number(text);
+  if (asked !== currentHole && canOpenHole(startHole, currentHole, skippedHoles, asked)) {
+    return { hole: asked, earlier: true, current: currentHole };
+  }
+  return { hole: currentHole, earlier: false, current: currentHole };
+}
+
+/**
  * Every hole on the course in order, for the history detail (US08c): { hole, strokes, par }.
  * `strokes` is null for a hole with no score (skipped, picked up or never reached,
  * holes before the start hole included). par is null when the course has no per-hole pars.
@@ -178,7 +193,7 @@ function allHoleRows(scores, course) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    filterCourses, currentHole, roundProgress, previousHole, canOpenHole, holeYardage, holePar, validateScore, standing,
+    filterCourses, currentHole, roundProgress, previousHole, canOpenHole, holeInView, holeYardage, holePar, validateScore, standing,
     relativeLabel, finishedRounds, summarizeRound, holeRows, allHoleRows,
   };
 }

@@ -60,6 +60,7 @@
 
   <script src="assets/back.js"></script>
   <script src="assets/round-logic.js"></script>
+  <script src="assets/hole-view.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
     import { getActiveRound, endRound, skipHole } from './assets/rounds.js';
@@ -90,14 +91,20 @@
       }
 
       shown = active;
+      // The hole in view: the current hole, or an earlier one (?hole=N from Previous hole). The tools below all follow it.
+      const view = viewedHole(active);
       courseName.textContent = active.course.name;
-      holeNumber.textContent = active.currentHole;
+      holeNumber.textContent = view.hole;
+      showEarlierMarker(view);
+      for (const [id, page] of [['recommend-link', 'recommend.html'], ['short-game-link', 'short-game.html'], ['putting-link', 'putting.html'], ['score-link', 'enter-score.html']]) {
+        document.getElementById(id).href = holeUrl(page, view);
+      }
       roundSummary.textContent = `${active.course.holes} holes, par ${active.course.par}, slope ${active.course.slope}.`;
 
-      // Previous hole opens the hole before this one on the score page; there is none on the hole the round started at.
-      const previous = previousHole(active.startHole, active.currentHole);
+      // Previous hole opens the full screen of the hole before the one in view; there is none on the hole the round started at.
+      const previous = previousHole(active.startHole, view.hole);
       prevHole.hidden = previous === null;
-      if (previous !== null) prevHole.href = `enter-score.html?hole=${previous}`;
+      if (previous !== null) prevHole.href = `round.html?hole=${previous}`;
 
       const scores = await getScoresForRound(uid, active.id);
       if (mine !== renderSeq) return;
@@ -110,8 +117,8 @@
         standingLine.hidden = true;
       }
 
-      // Next hole is offered only while the current hole is still open: not when the round is complete, and never on a skipped hole.
-      nextHole.hidden = active.complete || active.skippedHoles.includes(active.currentHole);
+      // Next hole belongs to the current hole, so it is not offered while an earlier hole is in view, nor when the round is complete, nor on a skipped hole.
+      nextHole.hidden = view.earlier || active.complete || active.skippedHoles.includes(active.currentHole);
       confirmSkip.hidden = true;
     }
 
