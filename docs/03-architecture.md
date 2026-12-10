@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.20, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.21, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -166,7 +166,7 @@ All three use placeholder values (lie factors, green geometry, slope seed). Outp
 
 | Decision | Choice | Alternative considered | Why | What it costs |
 |---|---|---|---|---|
-| Front end | Web prototype on Firebase Hosting now (the Nov 1 tripwire fired, see below); Flutter stays the later target | Plain web, React | One codebase for phone and web. A golfer uses this on a phone | The HTML pages cannot be reused. Dart and Flutter are a learning curve on a five-week clock. Android builds are not set up yet |
+| Front end | Plain web on Firebase Hosting, shipped (the Nov 1 tripwire fired, see below); Flutter is a deferred target, not cancelled | Flutter first (the original plan), React | A live, real-auth app was asked for by Dec 11, and plain HTML pages on Hosting delivered it without a Dart rewrite or an Android toolchain. A golfer uses it on a phone, and it works there as a web page | If the Flutter port ever happens the HTML pages cannot be reused and the screens are written twice. No native app or store listing; web only |
 | Back end | Firebase | Own server (FastAPI, Django) | No server to build or host. Auth, database, and hosting come together | Vendor lock-in. Firestore is a document store, so queries across rounds (US08 stats) are less flexible than SQL |
 | Where recommendation logic runs | On device | Cloud Function | Must work offline and return in under 10 s | The rules ship inside the app. Changing them means a new release, not a server edit |
 | Prototype storage | Firestore behind modules (it was localStorage in the first prototype) | localStorage, mock server | Real sign-in and saved data without changing the pages: the modules were the seam for the swap (`decisions/web-first-on-firebase.md`) | Every read is asynchronous, so pages await. A page's first load needs a network, and offline use depends on the browser's cache and Firestore persistence |
@@ -236,3 +236,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-12-10 | v0.18 (Course row and this line only): Farmington Woods gains `holeShapes` (#94): 18 holes of green, bunker and fairway ovals, each fairway list starting with a collar round the green as wide as the measured gap, and `water` ovals on holes 2, 5, 6, 13 and 15. A hole's shape may now carry an optional `water` list (at most 8 ovals); `courses-lib.js` validates it and `shortgame.js` reads it as obstacles of kind water: a new `water` lie (after the fringe, before the fairway), a "Penalty drop" result with no club and no power, and water in the way counts like a bunker. The recommendation path is still pure with no network call. Drumlins is unchanged (pinned by a hash test). See `decisions/short-game-own-rules.md`. |
 | 2026-12-10 | v0.19 (§6 "Today" column and this line only): the Today column describes the build as it is now: Firestore instead of localStorage, offline through the Firestore cache, the repo run through the emulators instead of opening `src/index.html`, and which browser checks cover 375 px and offline | rubric review, GitHub issue #110 |
 | 2026-12-10 | v0.20 (§1 and this line only): `emulators for now` is replaced by the true split: emulators when run from the repo, the real project on the live site | rubric review, GitHub issue #110 |
+| 2026-12-10 | v0.21 (§7 front-end row and this line only): the row gives the reasoning for the choice that was taken (web first, because a live real-auth app was due) instead of the reasoning for Flutter, and names Flutter first as the alternative | `decisions/web-first-on-firebase.md`, rubric review, GitHub issue #110 |
