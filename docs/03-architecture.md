@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.19, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.20, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -8,7 +8,7 @@ The PRD deliberately left language, framework, database, and host open (PRD §5)
 
 ## 1 · Where things stand
 
-The app in `src/` is a static HTML prototype: one page per screen, plain JavaScript, no build step, no server. Every "backend" concern is a small module in `src/assets/`. Sign-in (`auth.js`) uses Firebase Authentication, and handicap and clubs (`profile.js`), courses and rounds (`rounds.js`) and scores (`scores.js`) use Firestore, all against the local emulators for now. Pure logic (recommendation, validation, standing) sits in separate storage-free files.
+The app in `src/` is a static HTML prototype: one page per screen, plain JavaScript, no build step, no server. Every "backend" concern is a small module in `src/assets/`. Sign-in (`auth.js`) uses Firebase Authentication, and handicap and clubs (`profile.js`), courses and rounds (`rounds.js`) and scores (`scores.js`) use Firestore, against the local emulators when run from the repo and against the real Firebase project (`ai-golf-caddie-281e1`) on the live site. Pure logic (recommendation, validation, standing) sits in separate storage-free files.
 
 The web prototype on Firebase is what ships. The Nov 1 tripwire fired (early, on 2026-10-27): the Flutter port had not started, so I took the fallback named in `decisions/stack-flutter-firebase.md` and shipped the web app on Firebase Hosting first (`decisions/web-first-on-firebase.md`, see §7). Flutter on Firebase is still the later target. The port is deferred, not cancelled, and is not started.
 
@@ -235,3 +235,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-12-09 | v0.17 (Course row and this line only): Farmington Woods (`farmington-woods`, white tees, 18 holes, par 72) is the second real course, with `holeYards`, `holePars`, `holeTees` and `holeGreens` in `scripts/courses-data.json`. No schema change: its rating, stroke index and tee live in `src/assets/farmington-holes.js` only, as Drumlins' do. It has no `holeShapes` yet (a later issue), so short game keeps the generic map. Holes 15 and 18 are dogleg warnings from the distance check. `holeYards` is the scorecard, never derived from the coordinates. |
 | 2026-12-10 | v0.18 (Course row and this line only): Farmington Woods gains `holeShapes` (#94): 18 holes of green, bunker and fairway ovals, each fairway list starting with a collar round the green as wide as the measured gap, and `water` ovals on holes 2, 5, 6, 13 and 15. A hole's shape may now carry an optional `water` list (at most 8 ovals); `courses-lib.js` validates it and `shortgame.js` reads it as obstacles of kind water: a new `water` lie (after the fringe, before the fairway), a "Penalty drop" result with no club and no power, and water in the way counts like a bunker. The recommendation path is still pure with no network call. Drumlins is unchanged (pinned by a hash test). See `decisions/short-game-own-rules.md`. |
 | 2026-12-10 | v0.19 (§6 "Today" column and this line only): the Today column describes the build as it is now: Firestore instead of localStorage, offline through the Firestore cache, the repo run through the emulators instead of opening `src/index.html`, and which browser checks cover 375 px and offline | rubric review, GitHub issue #110 |
+| 2026-12-10 | v0.20 (§1 and this line only): `emulators for now` is replaced by the true split: emulators when run from the repo, the real project on the live site | rubric review, GitHub issue #110 |
