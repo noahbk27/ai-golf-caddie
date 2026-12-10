@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.22, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.23, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -197,20 +197,20 @@ Resolved by this document:
 | Course list or free text (PRD §8)? | Small seeded list plus free-text fallback |
 | Club or shot (PRD §8)? | Club only for MVP |
 | Putting in MVP or Should (PRD §8)? | **Superseded 2026-10-22:** moved to Must — see `decisions/putting-promoted-to-must.md`. The elevation-data gap is covered by the same kind of placeholder already used for lie factors. |
-| GPS and elevation? | Manual input for MVP. GPS is not in the slice |
+| GPS and elevation? | Manual input for MVP. GPS is not in the slice (US04c, post-MVP) |
+| How precise should lie selection be (PRD §8)? | Five lies for the club (tee, fairway, rough, deep rough, sand) and four for the short game (fringe, fairway, rough, sand), decided on the owner's own rules (`decisions/club-selection-own-rules.md`, `decisions/short-game-own-rules.md`), not on a test with a second golfer |
 
 Still open:
 
 | Question | Why it matters | Resolve by |
 |---|---|---|
 | Where does a real course database come from? | The seeded courses are not enough for US03 beyond a demo | After MVP |
-| How precise should lie selection be (PRD §8)? | Affects recommendation accuracy | Before Lab 5, test with one golfer |
 
-The PRD and backlog still say these, and each needs a change-log line or decision record to match this document:
+The PRD said these until v1.3 (2026-12-10), which now matches this document, with a change-log row for each:
 
-- Club distance is a min–max range (PRD §5, §6, §7; US04 negative AC). The build uses a single yardage.
-- Handicap is a whole number (PRD §6). The build stores a signed number with one decimal.
-- Distance to pin comes from GPS (PRD §6 step 4). The build uses manual entry.
+- Club distance was a min–max range (PRD §5, §6, §7). The build uses a single yardage (`decisions/club-distance-single-value.md`).
+- Handicap was a whole number (PRD §6). The build stores a signed number with one decimal (`decisions/handicap-signed-one-decimal.md`).
+- Distance to pin came from GPS (PRD §6 step 4). The build uses manual entry; GPS is US04c.
 
 ## Change log
 
@@ -238,3 +238,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-12-10 | v0.20 (§1 and this line only): `emulators for now` is replaced by the true split: emulators when run from the repo, the real project on the live site | rubric review, GitHub issue #110 |
 | 2026-12-10 | v0.21 (§7 front-end row and this line only): the row gives the reasoning for the choice that was taken (web first, because a live real-auth app was due) instead of the reasoning for Flutter, and names Flutter first as the alternative | `decisions/web-first-on-firebase.md`, rubric review, GitHub issue #110 |
 | 2026-12-10 | v0.22 (§8 and this line only): the setup-time and Android risks are marked moot for the web build; they return only if the Flutter port starts | `decisions/web-first-on-firebase.md`, rubric review, GitHub issue #110 |
+| 2026-12-10 | v0.23 (§9 and this line only): the lie-precision question moves to resolved, and the PRD mismatches are marked as fixed in PRD v1.3 | rubric review, GitHub issue #110 |
