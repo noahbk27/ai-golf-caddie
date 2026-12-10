@@ -123,12 +123,15 @@ Later stories add: Round.opponent_score (US07), Round.learning_history (US09). N
 
 | Question | Why it matters | Resolve by |
 | --- | --- | --- |
-| Should course selection be a searchable list or free text? | A list enables course-specific data (hazards, slope); free text keeps MVP light. Current lean: searchable list of top 1000 courses, optional. | CP-M3 — defer if time-constrained. Free text + "course not found" is the fallback. |
-| How precise does lie selection need to be (fairway/rough/sand) or should it be more fine-grained (deep rough, hardpan, etc.)? | Affects recommendation accuracy. Too many options paralyzes the golfer; too few misses the situation. Current lean: five categories (tee, fairway, rough, deep rough, sand), per `decisions/club-selection-own-rules.md`. Still to test with one golfer. | Before Lab 5. Test with one golfer. |
-| Should the app suggest a *club* or a *shot*? (E.g., "7 Iron" vs. "3/4 swing with a 6 Iron"?) | Current design suggests a club. Suggesting a shot (with swing length) is more precise but requires more input. | CP-M3. Lean: club only for MVP. |
-| When a golfer enters a club distance range, how do we know it's honest? | Garbage in, garbage out. If they say "7 Iron: 200–220 yards" when it's actually 150–165, recommendations will be wrong. | After MVP. Suggest a validation round where the golfer records actual distances, or offer a PGA table as a baseline. |
+| Where does a real course database come from? | The seeded courses (two real, Drumlins and Farmington Woods, plus a free-text "course not found") are enough for the demo, not for a golfer at any other course. | After MVP. |
+| When a golfer enters a club distance, how do we know it's honest? | Garbage in, garbage out. If they say "7 Iron: 200–220 yards" when it's actually 150–165, recommendations will be wrong. | After MVP. Suggest a validation round where the golfer records actual distances, or offer a PGA table as a baseline. |
 
-**Resolved:** should putting guidance (US06) be in MVP or Should? Moved to Must on 2026-10-22 — see `decisions/putting-promoted-to-must.md`. The elevation-data concern that kept it in Should is handled with a deterministic placeholder slope (per-hole, not real contour data), the same kind of stand-in already used for lie factors and short-game geometry.
+**Resolved:**
+
+- Searchable list or free text for course selection? Both: a searchable list of seeded courses (Drumlins and Farmington Woods are real, with par and yardage per hole) and a free-text "course not found" fallback. The list-of-1000 idea stays post-MVP (architecture doc §7).
+- How precise should lie selection be? Five categories — tee, fairway, rough, deep rough, sand — per `decisions/club-selection-own-rules.md`; the short game has its own four (fringe, fairway, rough, sand) per `decisions/short-game-own-rules.md`. The plan to test this with one golfer before Lab 5 left no record in the repo, so the five are decided on the owner's own rules, not on a test.
+- A club or a shot? A club with a swing percent for the full shot (US04b), and a shot type with a club and strength for the short game (US05). Neither suggests a swing length beyond that percent.
+- Should putting guidance (US06) be in MVP or Should? Moved to Must on 2026-10-22 — see `decisions/putting-promoted-to-must.md`. The elevation-data concern that kept it in Should is handled with a deterministic placeholder slope (per-hole, not real contour data), the same kind of stand-in already used for lie factors and short-game geometry.
 
 ## 9 · What "done" means
 
@@ -150,3 +153,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-12-10 | v1.3 — club distance is one carry yardage per club, not a min–max range (§5 constraint, §6 step 2, §7 Club), as built since 2026-10-01 | `decisions/club-distance-single-value.md`, architecture doc §9 |
 | 2026-12-10 | v1.3 — handicap is a signed number with one decimal, not a whole number (§6 step 2, §7), as built since 2026-10-01; §7 now says the recommendation does not use it yet | `decisions/handicap-signed-one-decimal.md`, architecture doc §3 and §9 |
 | 2026-12-10 | v1.3 — distance to the pin is typed in, not read from GPS (§6 step 4), which keeps recommendations offline; GPS is post-MVP as US04c | architecture doc §7 and §9, US04c in the backlog |
+| 2026-12-10 | v1.3 — §8: closed the course-list, lie-precision and club-or-shot questions with what was built; replaced the club-range honesty question's "range" wording; added the real-course-database question | architecture doc §9, `decisions/club-selection-own-rules.md`, `decisions/short-game-own-rules.md` |
