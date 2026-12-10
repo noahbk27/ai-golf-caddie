@@ -394,8 +394,8 @@ Farmington Woods (white tees, par 72) joins Drumlins in `scripts/courses-data.js
 | 4 | Drumlins is unchanged (negative) | `#91 AC4 (negative)`; the Drumlins tests (`drumlins.test.js`, `us78.test.js`) pass unchanged; live dry run shows `unchanged` | U, L |
 | 5 | Search "Farm" and "Drumlins" each find one course, and a Farmington Woods round has the real yardage and par | Throwaway emulators (no import, so `emulator-data/` was not touched): seeded 10 courses, a re-run said "left as is", the REST read had both real courses, `filterCourses` found one course for each search and `holeYardage` gave 335 and 476 for holes 1 and 18. Not driven in a browser | B |
 | 6 | Short game on Farmington Woods keeps the generic map (negative) | `#91 AC6 (negative)` (no `holeShapes`); `test:map` AC5 and AC6 pass for the other courses | U, B |
-| 7 | The live dry run says add `farmington-woods`, `drumlins` unchanged | live, see the change log | L |
-| 8 | Both courses are on the live site and Drumlins is unchanged | live, see the change log | L |
+| 7 | The live dry run says add `farmington-woods`, `drumlins` unchanged | Live dry run 2026-12-09: "unchanged courses/drumlins", "add courses/farmington-woods", "1 to add, 0 to update, 1 unchanged"; nothing written until the apply | L |
+| 8 | Both courses are on the live site and Drumlins is unchanged | Applied ("Wrote 1 course"), then read back from the live database: ids `drumlins` and `farmington-woods`, each equal to its entry in `courses-data.json`; Drumlins still has 18 `holeShapes`, Farmington Woods has 18 yards, par 72, 6119 yards in all. Not checked in a browser on the live site | L |
 
 **Results (2026-12-09).** 258 logic tests, 60 script tests, 16 rules tests and 30 of 30 map checks pass. The search placeholder is still "Drumlins" (owner's decision), checked by a test.
 

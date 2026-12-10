@@ -242,7 +242,7 @@ The real screenshots show a band of fairway colour about 2 yards wide all round 
 
 ### US05c · Farmington Woods is a second real course (#91)
 
-Version v1.4.0. Added 2026-12-09 (owner). Two issues, in this order: **#91** (data) then a shapes issue (after the owner sends the OSM screenshots). Goes before #66.
+Version v1.4.0. Added 2026-12-09 (owner). Two issues, in this order: **#91** (data) then a shapes issue (after the owner sends the OSM screenshots). Goes before #66. **Issue 1 (#91) shipped 2026-12-09** (PR #92; the live `courses/farmington-woods` was added and `courses/drumlins` read back unchanged, see `docs/changelog.md`). Issue 2 is not started.
 
 **Story.** As a golfer at Farmington Woods, I want to find the course in the picker and get its real par, yardage and short-game map, so that the app works at my course as it does at Drumlins.
 
