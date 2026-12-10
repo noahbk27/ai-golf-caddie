@@ -179,6 +179,16 @@ Version v1.6.0. Added 2026-12-10 (owner). Issue #40. **Shipped 2026-12-10** (PR 
 
 **Evidence.** I2-#1 "use a rangefinder"; concept brief: golfers already use GPS tools to see how far they are. Product owner's design, 2026-12-10.
 
+**Issue 2 (#113): layout polish, v1.6.1.** Added 2026-12-10 (owner). Layout only; every message and fill rule above is unchanged.
+
+1. Given a course with green coordinates, when I open the recommendation page at 375 px, then the distance field, "yards" and "Use my location" are on one row, and the button is aligned to the right edge of the row.
+2. Given a good fix has filled the field, when the accuracy note shows, then it is on the same row too, inside the card, and nothing scrolls sideways at 375 px.
+3. Given the button, when I measure it, then it is at least 44 px tall.
+4. Given the hint text under the distance row, when it shows, then there is clear space (at least 12 px) between the row and the hint.
+5. Given the page before and after, when I use it, then every message, fill rule and the recommendation are unchanged. (negative: no behavior change)
+
+Covered by `npm run test:gps` (the row, right-alignment, 44 px and spacing checks, with and without the accuracy note) and the unchanged US04c tests.
+
 ---
 
 ### US05 · Short game guidance
