@@ -136,11 +136,13 @@ test('#104 AC2: off Windows with both ports free, cleanUp finds nothing left and
 
 test('#104 AC1: the warning names the busy ports, says to stop the process by hand, and says it is not a failure', () => {
   const text = staleEmulatorWarning([8080, 9150]);
-  assert.match(text, /port 8080 and 9150 is still in use/);
+  assert.match(text, /ports 8080 and 9150 are still in use/);
   assert.match(text, /stop it by hand/);
   assert.match(text, /not a failure/);
   assert.doesNotMatch(text, /taskkill|Cleanup failed/);
   assert.match(staleEmulatorWarning([9150]), /port 9150 is still in use/);
+  assert.match(staleEmulatorWarning([8080]), /port 8080 is still in use/);
+  assert.doesNotMatch(staleEmulatorWarning([8080]), /ports|are still/);
 });
 
 test('#104 AC1/AC3: both runners print the warning, keep the Windows failure message, and still exit with the run\'s own code', () => {
