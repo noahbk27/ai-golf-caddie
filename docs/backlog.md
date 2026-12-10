@@ -336,7 +336,7 @@ Found while checking (owner asked for the list before any change): other fairway
 
 ### US07 · Competitive match mode
 
-**Status: not built, cut for the Dec 11 build because** it is a Should and the Must slice with its tests took the time; its invite and opponent-sync criteria also need real-time multiplayer, which the PRD lists as a Won't. Nothing in `src/` implements it.
+**Status: Not built:** only one of the two interviewed golfers plays matches, so it serves a narrower need than the Must stories. It also needs strategy rules (when to play aggressive or safe) that haven't been tested with golfers. Nothing in `src/` implements it.
 
 **Story.** As a golfer in a match against an opponent, I want to know if I should play safe or aggressive based on the score so that I can make better strategic decisions.
 
