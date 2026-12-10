@@ -134,7 +134,18 @@ Items here come before everything else in this file.
 - From sand within 50 yards of the pin, always recommend the Sand Wedge. If the golfer has none, recommend the owned club with the most loft.
 - Only ever recommend a club the golfer owns.
 
-**Acceptance criteria** (to be written as Given/When/Then when the issue is created)
+**Acceptance criteria.** Written from the rules above after the code was built; each is covered by the test of the same number in `src/test/recommend.test.js` ("US04b ACn").
+
+1. Given the target falls between two clubs I own, when I request a recommendation, then I get the longer club with a lighter swing, shown as a percent of full power to the nearest 5%.
+2. Given the target is within 25% of the gap above the shorter club, when I request a recommendation, then I get the shorter club at a full swing; at exactly 25% it is the longer club.
+3. Given a lie, when I request a recommendation, then the distance to the pin is divided by that lie's factor (tee 1.0, fairway 1.0, rough 0.92, deep rough 0.85, sand 0.87), so a different lie can change the club.
+4. Given I am not on the tee, when I request a recommendation, then it never recommends the Driver. (negative)
+5. Given I am in deep rough, or in sand more than 50 yards from the pin, when I request a recommendation, then it never recommends a club longer than a 7 iron; 8 and 9 iron and the wedges are allowed. (negative)
+6. Given I am in sand within 50 yards of the pin, when I request a recommendation, then it is the Sand Wedge, or the owned club with the most loft if I have none.
+7. Given any bag, lie and distance, when I request a recommendation, then it only ever recommends a club I own. (negative)
+8. Given no club in my bag fits the lie, when I request a recommendation, then I get no club and a reason ("Pick one from your bag"). (negative)
+
+Also tested, unnumbered: below the shortest club it is that club with a lighter swing, and above the longest club it is that club at a full swing; slope and stance never change the recommendation.
 
 **Evidence.** Product owner's own rules, 2026-11-02.
 
