@@ -151,9 +151,33 @@ Also tested, unnumbered: below the shortest club it is that club with a lighter 
 
 ---
 
-### US04c · Distance to the pin from GPS (post-MVP, not built)
+### US04c · Distance to the middle of the green from GPS (#40)
 
-Post-MVP: fill in the distance to the pin from the phone's GPS and the stored tee and green coordinates (#75, #91) instead of typing the rangefinder yardage; manual entry stays the offline path (`docs/03-architecture.md` §7).
+Version v1.6.0. Added 2026-12-10 (owner). Issue #40. **Shipped 2026-12-10** (PR #112; deployed to Hosting, see `docs/changelog.md`). Replaces the dropped Mapbox design (`decisions/mapbox-dropped.md`): no map, no saved pins, no outside service or token.
+
+**Story.** As a golfer on the course, I want a "Use my location" button next to the distance field that fills in my distance to the middle of the green from my phone's GPS, so that I don't have to type a rangefinder yardage.
+
+**Decisions (owner, 2026-12-10).**
+- Manual entry stays the default and unchanged. GPS only fills the field when tapped, and the golfer can still edit it. Manual entry is still the offline-proof path (`docs/03-architecture.md` §7).
+- The distance is measured from the phone's location to the green center of the hole in view (`holeGreens`, #75 and #91), including an earlier hole opened with Previous hole. The value is to the middle of the green, not to the pin, and the hint says so. It is a placeholder for a rangefinder, not a replacement.
+- The location comes from the browser's own geolocation (`navigator.geolocation`), with a 5-second wait. No network request is made, so it works offline wherever the phone can get a fix.
+- Courses without coordinates (the eight placeholder courses) show no button.
+- A fix worse than ±30 yards does not fill the field. Over 600 yards means the golfer is not on this hole.
+- On iPhone and Android the browser needs Precise Location turned on for it; otherwise the fix is too weak and the app asks for the distance by hand.
+
+**Acceptance criteria** (each is covered by the test of the same number in `src/test/us40.test.js` ("US04c ACn"), and the browser check `npm run test:gps`)
+
+1. Given the course has green coordinates for the hole in view, when I open the recommendation page, then a "Use my location" button sits next to the distance field, and nothing fills until I tap it.
+2. Given I tap it and get a fix of ±30 yards or better, when the distance to the green center is 600 yards or less, then the field fills with whole yards, "±N yds" shows next to it, and the field stays editable. Typing in the field clears the accuracy note.
+3. Given I opened an earlier hole with Previous hole, when I tap it, then the distance is measured to that hole's green.
+4. Given the course has no green coordinates, or there is no active round, when the page loads, then the button is not shown. (negative)
+5. Given permission is denied, location is off, the browser has no geolocation, or there is no fix within about 5 seconds, when I tap, then I see a short message for that case and the field is unchanged. (negative)
+6. Given the distance is over 600 yards, when I tap, then I see "You don't seem to be on this hole" and the field is unchanged. (negative)
+7. Given the fix is worse than ±30 yards, when I tap, then the field is not filled and I see "GPS signal too weak (±N yds). Enter the distance by hand, or make sure Precise Location is on for your browser in your phone's location settings." (negative)
+8. Given I am offline, when I tap, then it works as in 2, because there is no network request. The recommendation itself is unchanged and makes no network call.
+9. Given a typed or prefilled distance, when a GPS read fails, is too weak or too far, then my value stays. A tap never clears anything. (negative)
+
+**Evidence.** I2-#1 "use a rangefinder"; concept brief: golfers already use GPS tools to see how far they are. Product owner's design, 2026-12-10.
 
 ---
 

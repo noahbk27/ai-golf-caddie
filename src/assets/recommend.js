@@ -1,10 +1,13 @@
 /**
  * Caddie — club recommendation (US04, US04b)
  *
- * Matches the golfer's own saved clubs against the shot at hand. No
- * GPS or course database is wired up yet, so distance and lie come
- * from the golfer's own input — which is also why the page asks for
- * them as clarifying questions instead of failing silently.
+ * Matches the golfer's own saved clubs against the shot at hand. This
+ * function takes the distance and lie it is given and uses no GPS, course
+ * data, network or storage. The page fills the distance by typing (the
+ * default), the scorecard yardage on the tee, or the optional "Use my
+ * location" button (US04c, geo.js); the golfer can edit it either way. That
+ * is also why the page asks for them as clarifying questions instead of
+ * failing silently.
  *
  * The selection rules are the product owner's own, recorded in
  * docs/decisions/club-selection-own-rules.md. Every factor below is a
