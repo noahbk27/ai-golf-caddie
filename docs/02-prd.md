@@ -1,6 +1,6 @@
 # Product Requirements Document — CP-M2
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.1, 2026-10-22 · **Status.** Living — revised as the build teaches us things.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.3, 2026-12-10 · **Status.** Living — revised as the build teaches us things.
 
 **Inputs.** 01-concept-brief.md · research/interview-01.md, research/interview-02.md · backlog.md (stories US01–US10, MoSCoW, MVP slice).
 
@@ -167,3 +167,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-12-10 | v1.3 — distance to the pin is typed in, not read from GPS (§6 step 4), which keeps recommendations offline; GPS is post-MVP as US04c | architecture doc §7 and §9, US04c in the backlog |
 | 2026-12-10 | v1.3 — §8: closed the course-list, lie-precision and club-or-shot questions with what was built; replaced the club-range honesty question's "range" wording; added the real-course-database question | architecture doc §9, `decisions/club-selection-own-rules.md`, `decisions/short-game-own-rules.md` |
 | 2026-12-10 | v1.3 — §4: added the seven stories built since October (US01b, US01c, US04b, US05b, US05c, US08b, US08c) with why each exists; the Should and Could lines say US07, US09 and US10 are not built; the Won't line is the full list from §3 | backlog.md MoSCoW table, GitHub issues #42, #45, #61, #75, #78, #88, #91, #94 |
+| 2026-12-10 | v1.3 — version line brought to 1.3 (it still read 1.1, 2026-10-22, although v1.2 was in this log since 2026-11-02) | rubric review, #110 |
