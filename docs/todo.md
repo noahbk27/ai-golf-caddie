@@ -4,4 +4,4 @@ Items move here from `docs/backlog.md` when work starts, and from here into `doc
 
 Nothing in progress.
 
-Next after this: #66 rejected saves are shown to the golfer, v1.1.2, not started.
+Nothing is queued. #66 (rejected saves shown to the golfer) is not planned and is now a low-priority note in `docs/backlog.md`; pick the next item from the backlog.
