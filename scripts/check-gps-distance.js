@@ -17,6 +17,7 @@
  *   AC7  a fix of ±66 yards: the weak-signal message, the field unchanged; ±27 m still fills
  *   AC8  no signal: the tap still fills and no request leaves the page; recommending still works
  *   AC9  a typed distance survives every failed read
+ *   #119 (layout) a three-digit distance (100, 475, 600 and the widest-digit 888) is not clipped in the field, with and without the accuracy note, and the arrows desktop Chrome draws in a number field are hidden
  *   #113 (layout) the field, "yards", the accuracy note and the button share one row, the button is right-aligned and at least 44 px tall
  * Also: no horizontal scroll at 375 px in each state, and no uncaught error.
  * Set GPS_SHOTS=<existing folder> to save 375 px screenshots of three states (scorecard, filled, weak signal) there.
@@ -162,6 +163,20 @@ async function main() {
       fs.writeFileSync(path.join(process.env.GPS_SHOTS, `${name}.png`), Buffer.from(r.result.data, 'base64'));
     };
     // The distance row (#113): the field, "yards", the accuracy note (when shown) and the button on one line, the button at the right and 44 px tall, with space before the hint.
+    // #119: does a distance fit in the field? Measures the text in the field's own font against the room inside it, and leaves the golfer's value as it was.
+    const clipInfo = (v) => ev(`(() => { const i = document.querySelector('#distance'); const keep = i.value; i.value = ${J(v)};
+      const cs = getComputedStyle(i); const span = document.createElement('span');
+      span.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font:' + cs.font; span.textContent = ${J(v)}; document.body.appendChild(span);
+      const text = span.getBoundingClientRect().width; span.remove();
+      const inner = i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const out = { value: ${J(v)}, text: Math.round(text), room: Math.round(inner), spare: Math.round(inner - text), clipped: i.scrollWidth > i.clientWidth, arrows: cs.appearance }; // 'textfield' (or 'none') draws no up and down arrows; the default 'auto' does
+      i.value = keep; return out; })()`);
+    const noClip = async () => {
+      const bad = []; const seen = [];
+      for (const v of ['100', '475', '600', '888']) { const c = await clipInfo(v); seen.push(`${v}: ${c.text}px in ${c.room}px`); if (c.clipped || c.spare < 6 || !['textfield', 'none'].includes(c.arrows)) bad.push(J(c)); }
+      if (bad.length) throw new Error('clipped or arrows showing: ' + bad.join('; '));
+      return seen.join(', ');
+    };
     const rowLayout = () => ev(`(() => {
       const box = (s) => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, h: r.height, shown: !e.hidden && r.width > 0 }; };
       const row = box('#distance-section .handicap-row'), input = box('#distance'), btn = box('#use-location'), acc = box('#gps-accuracy');
@@ -243,15 +258,18 @@ async function main() {
       if (!(await noSideScroll())) throw new Error('horizontal scroll at 375 px');
       const lay = await rowLayout();
       if (!lay.oneRow || !lay.rightAligned || !lay.tall || !lay.inside || lay.gap < 12) throw new Error('layout with the accuracy note: ' + J(lay));
+      const fit = await noClip();
       await shot('2-filled');
-      return `field ${r.value}, ${r.accuracy}; layout ${J(lay)}`;
+      return `field ${r.value}, ${r.accuracy}; layout ${J(lay)}; fit with the note: ${fit}`;
     });
     await step('AC2 the golfer can still edit the filled field: typing 130 keeps 130 and clears the accuracy note', async () => {
       await setValue('#distance', '130');
       const accuracy = await visible('#gps-accuracy');
       const value = await field();
       if (value !== '130' || accuracy) throw new Error(`field="${value}" accuracy visible=${accuracy}`);
-      return 'field 130, note gone';
+      const fit = await noClip();
+      await shot('2b-typed');
+      return `field 130, note gone; fit without the note: ${fit}`;
     });
 
     // ---- AC5, AC6, AC7, AC9: the field holds the golfer's 130 through every failed read ----
@@ -310,7 +328,11 @@ async function main() {
       await locate(NORTH_100, 27);
       const r = await tap();
       if (!/^(99|100|101)$/.test(r.value) || r.accuracy !== '±30 yds' || r.error) throw new Error(`field="${r.value}" accuracy="${r.accuracy}" error="${r.error}"`);
-      return `field ${r.value}, ${r.accuracy}`;
+      const lay = await rowLayout();
+      if (!lay.oneRow || !lay.rightAligned || !lay.tall || !lay.inside || !(await noSideScroll())) throw new Error('layout with the widest note (±30 yds): ' + J(lay));
+      const fit = await noClip();
+      await shot('2c-widest-note');
+      return `field ${r.value}, ${r.accuracy}; layout ${J(lay)}; fit with the widest note: ${fit}`;
     });
     await step('AC9 a good fix after a failure clears the old message', async () => {
       const error = await visible('#gps-error');
