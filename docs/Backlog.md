@@ -221,7 +221,7 @@ Hole 10 had two stray fairway ovals (a thin line across the hole and a ring just
 4. Given short game on Drumlins holes 10 and 16, when it opens, then the map draws the new shapes, with no horizontal scrolling at 375 px and no uncaught error.
 5. Given the live site after the owner's yes, when I read `courses/drumlins`, then hole 10 has one fairway oval, hole 16's green is 25 by 25, and `holeYards` still equals the scorecard.
 
-**Issue 4 (#85): fairway collar round the green on holes 10 and 16, hole 10 strip on the line of play** (v1.2.1, a follow-up to #82 after the owner's recheck)
+**Issue 4 (#85): fairway collar round the green on holes 10 and 16, hole 10 strip on the line of play, shipped 2026-12-09** (v1.2.1, a follow-up to #82 after the owner's recheck)
 
 The real screenshots show a band of fairway colour about 2 yards wide all round each green, so holes 10 and 16 get a collar: an oval with the green's own rotation, centered on it, 4 yards larger each way (hole 10: 29.2 by 31.5; hole 16: 29 by 29). On hole 16 it joins the two fairway pieces behind the green. Hole 10's approach strip was tilted 20 degrees off the line of play (rotation 174.5 against a tee-to-green bearing of 14.3), so on the play-up map it leaned left; it is refit with rotation 14.3 and its axis through the green center (24 by 50 yards). Against the screenshot this costs about 3 points of lie agreement on hole 10 (97% to 94%) compared with the best unconstrained fit; the owner asked for the line of play. Hole 16's agreement goes from 94.7% to 93.1% with the collar and the circular green. No other hole changes.
 
