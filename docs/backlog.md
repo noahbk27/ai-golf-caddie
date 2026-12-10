@@ -151,6 +151,12 @@ Also tested, unnumbered: below the shortest club it is that club with a lighter 
 
 ---
 
+### US04c · Distance to the pin from GPS (post-MVP, not built)
+
+Post-MVP: fill in the distance to the pin from the phone's GPS and the stored tee and green coordinates (#75, #91) instead of typing the rangefinder yardage; manual entry stays the offline path (`docs/03-architecture.md` §7).
+
+---
+
 ### US05 · Short game guidance
 
 **Story.** As a golfer around the green, I want to know what shot approach is best based on my lie and distance so that I make better short game decisions.
