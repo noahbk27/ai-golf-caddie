@@ -87,9 +87,10 @@ test('#11 AC3: offline persistence is on, so a golfer who signed in once keeps c
   assert.match(db, /export function writeWithoutBlocking/);
 });
 
-test('#11 AC4: the course data file publishes Drumlins only', () => {
+test('#11 AC4: the course data file publishes Drumlins and Farmington Woods (the second since #91)', () => {
   const data = JSON.parse(read('scripts', 'courses-data.json'));
-  assert.deepEqual(data.map((c) => c.id), ['drumlins']);
+  assert.deepEqual(data.map((c) => c.id), ['drumlins', 'farmington-woods']);
+  assert.equal(data[1].name, 'Farmington Woods');
   assert.equal(data[0].name, 'Drumlins Country Club');
 });
 

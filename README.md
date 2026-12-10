@@ -123,7 +123,7 @@ golf-decision-system/
 │   ├── smoke.js              end-to-end check against the emulators
 │   ├── upsert-courses.js     add or update courses in Firestore from courses-data.json (dry run by default)
 │   ├── courses-lib.js        the script's checks and comparison (pure, tested)
-│   ├── courses-data.json     the courses published live (Drumlins)
+│   ├── courses-data.json     the courses published live (Drumlins, Farmington Woods)
 │   ├── courses.test.js       tests for the course script
 │   ├── run-rules-tests.js    runs the rules tests and cleans up the emulator after them
 │   ├── rules-runner-lib.js   the runner's helpers (pure, tested)

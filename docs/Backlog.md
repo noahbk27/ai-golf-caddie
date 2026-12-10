@@ -240,6 +240,38 @@ The real screenshots show a band of fairway colour about 2 yards wide all round 
 
 ---
 
+### US05c · Farmington Woods is a second real course (#91)
+
+Version v1.4.0. Added 2026-12-09 (owner). Two issues, in this order: **#91** (data) then a shapes issue (after the owner sends the OSM screenshots). Goes before #66.
+
+**Story.** As a golfer at Farmington Woods, I want to find the course in the picker and get its real par, yardage and short-game map, so that the app works at my course as it does at Drumlins.
+
+**Decisions (owner, 2026-12-09).**
+- Same approach as Drumlins: scorecard from the owner, tee and green-center coordinates from OpenStreetMap, shapes traced from screenshots into `holeShapes` on the course document, slope and grade stay placeholders.
+- Course id `farmington-woods`. One tee set supplies `holeYards`, `holePars`, `par` and `slope`; other tees are not entered.
+- Rating, stroke index and the tee name live in `src/assets/farmington-holes.js` only (as `drumlins-holes.js`), not in Firestore. No schema change.
+- The picker needs no code change (it filters the `courses/` documents by name). The search placeholder stays "Drumlins", unchanged.
+- The tee-to-green check is a warning, never a test failure. The live apply is a dry run first; Drumlins must show as unchanged.
+
+**Issue 1 (#91): the course is in the picker with real par and yardage**
+
+1. Given `courses-data.json`, when I read it, then it holds `drumlins` and `farmington-woods` and `validateFile` finds no problems.
+2. Given the Farmington Woods entry, when the tests run, then its par, slope, `holeYards` and `holePars` equal the scorecard in `farmington-holes.js`, and the stroke indexes are 1 to 18 once each.
+3. Given 18 tee and 18 green-center coordinates, when the tests run, then each is a valid `{lat, lng}`; a hole whose tee-to-green line is more than 10% off the scorecard is warned about and no test fails because of it.
+4. Given the Drumlins entry, when I compare it before and after, then it is identical. (negative)
+5. Given the emulators, when I search "Farm" and then "Drumlins", then each shows one row, and a Farmington Woods round shows the real yardage and par per hole.
+6. Given a Farmington Woods round, when I open short game, then the generic placeholder map shows with no error. (negative)
+7. Given the live dry run, when I read the plan, then it says add `farmington-woods` and `drumlins` unchanged, and nothing is written before the owner's yes.
+8. Given the live site after the owner's yes, when I read `courses/`, then both courses are there and `courses/drumlins` is unchanged.
+
+**Issue 2 (shapes, number to come): the Farmington Woods map draws the real green, bunkers and fairway.** Follows #78. Its acceptance criteria are written when the owner sends the screenshots.
+
+**Definition of Done.** Per issue: tests pass, the emulators and the app run without error, and the backlog, test plan, architecture doc, README, change log and todo are updated. The live database is not touched until the owner says yes.
+
+**Evidence.** Product owner's request, 2026-12-09: add Farmington Woods as a second real course.
+
+---
+
 ### US06 · Putting guidance with slope and line
 
 **Story.** As a golfer standing over a putt, I want to see the line and speed guidance for my putt so that I can make better read decisions instead of guessing on the green.
@@ -431,7 +463,7 @@ Accounts, bag, rounds and scores are saved when the emulators stop and loaded wh
 1. Given the live URL on a phone, when I create an account or sign in, then I reach my dashboard.
 2. Given the deployed files and the sign-in page source, when I search them, then no password value, demo login or mock auth appears. (negative)
 3. Given I signed in once online, when I lose signal, then the recommendation screen and score saving still work.
-4. Given I start a round on the live app, when I search for a course, then the courses I chose to publish appear (Drumlins).
+4. Given I start a round on the live app, when I search for a course, then the courses I chose to publish appear (Drumlins; and Farmington Woods since #91).
 5. Given two accounts on the live app, when one signs in, then it sees none of the other's handicap, clubs or rounds. (negative)
 
 **Evidence.** Product owner's request, 2026-12-05: an instructor can make an account, sign in later and see past rounds.
@@ -476,10 +508,10 @@ Accounts, bag, rounds and scores are saved when the emulators stop and loaded wh
 **Acceptance criteria**
 
 1. Given the repo, when I look for `scripts/seed-demo-user.js`, then it is gone and `scripts/seed-courses.js` exists; running it creates no Auth account, no user document and no clubs.
-2. Given fresh emulators, when I run `node scripts/seed-courses.js`, then it seeds Drumlins from `scripts/courses-data.json` and the placeholder courses from `scripts/local-courses.json` (9 in all), Auth has 0 accounts and no `users/` document exists.
+2. Given fresh emulators, when I run `node scripts/seed-courses.js`, then it seeds Drumlins from `scripts/courses-data.json` and the placeholder courses from `scripts/local-courses.json` (9 in all; 10 since #91 added Farmington Woods to the live file), Auth has 0 accounts and no `users/` document exists.
 3. Given courses already exist, when I run the seed again, then nothing changes ("left as is") and saved accounts, clubs and rounds are untouched. (negative)
 4. Given `scripts/courses-data.json`, when the Drumlins tests run, then its Drumlins entry matches the scorecard in `src/assets/drumlins-holes.js` (par, slope, yardage and par per hole), and the seed script contains no copy of the Drumlins data.
-5. Given `scripts/courses-data.json` and `scripts/local-courses.json`, when I read them, then the live file still holds Drumlins only, the local file is labelled placeholders, and `upsert-courses.js` does not read the local file by default. (negative)
+5. Given `scripts/courses-data.json` and `scripts/local-courses.json`, when I read them, then the live file still holds the real courses only (Drumlins only until #91, which added Farmington Woods), the local file is labelled placeholders, and `upsert-courses.js` does not read the local file by default. (negative)
 6. Given the scripts, README, CLAUDE.md and every file Hosting serves, when I search them, then none contains `birdie18` or `demo@caddie.app`, and the #11 tests still pass. (negative)
 7. Given the README, when a new golfer follows it, then it says to tap "Create account" and add three or four clubs to get a first recommendation, and no longer says to sign in as a demo account.
 8. Given the emulators are not running, when I run the seed, then it says to start them with `npm run emulators` and, as before, can only reach the emulators (#11 AC2). (negative)
