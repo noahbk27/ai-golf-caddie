@@ -449,7 +449,7 @@ Version v1.3.0. Added 2026-12-10 (owner). Issue #88. **Shipped 2026-12-10** (PR 
 
 ### US10 · Public read-only summary page (without sign-in)
 
-**Status: not built, cut for the Dec 11 build because** it is a Could, and it needs a signed-out read of a golfer's round, which `firestore.rules` denies by design (deny by default, one golfer reaches only their own data); opening that up is its own security change. Nothing in `src/` implements it.
+**Status: Not built:** it would mean making some golfer data readable without signing in, which goes against the app's deny-by-default privacy rules. It also doesn't help a golfer decide on the course, which is the app's core purpose. Nothing in `src/` implements it.
 
 **Story.** As a player, I want a link I can open and see the current round and standings without signing in so that I don't need to download the app.
 
