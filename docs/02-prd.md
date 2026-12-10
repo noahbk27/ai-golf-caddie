@@ -41,7 +41,7 @@ What they do today. They ask a friend (I1-#1), they drop down a club without a r
 | Real-time multiplayer or group play. | Both golfers play solo or vs. one opponent at the same location. Live scoring or spectator features are not MVP needs. Protects from real-time infrastructure. |
 | Fitness tracking or step counting. | Not asked for and outside the decision-making mission. Protects scope. |
 | Integration with other golf apps. | MVP is standalone. Other integrations can come later. |
-| Voice-only interface or hands-free recommendations. | Phone screen works; voice adds complexity. Apple Watch provides quick access without requiring voice. |
+| Voice-only interface or hands-free recommendations. | Phone screen works; voice adds complexity. |
 | Coaching or comparison to pro/tour data. | Out of scope. The app is about the golfer's own decisions, not PGA benchmarks. |
 
 These are refusals for this semester, not features on a waiting list. Anything moved back into scope gets a decision record in docs/decisions/ and a line in the change log.
@@ -169,3 +169,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-12-10 | v1.3 — §4: added the seven stories built since October (US01b, US01c, US04b, US05b, US05c, US08b, US08c) with why each exists; the Should and Could lines say US07, US09 and US10 are not built; the Won't line is the full list from §3 | backlog.md MoSCoW table, GitHub issues #42, #45, #61, #75, #78, #88, #91, #94 |
 | 2026-12-10 | v1.3 — version line brought to 1.3 (it still read 1.1, 2026-10-22, although v1.2 was in this log since 2026-11-02) | rubric review, #110 |
 | 2026-12-10 | v1.3 — §6 step 5: "pitch-and-run" is "Bump & run", the name the app and `decisions/short-game-own-rules.md` use; a putt from the fringe is listed too | `src/assets/shortgame.js`, `decisions/short-game-own-rules.md` |
+| 2026-12-10 | v1.3 — §3: removed the Apple Watch sentence from the voice non-goal; nothing in the product or the backlog uses a watch | rubric review, #110 |
