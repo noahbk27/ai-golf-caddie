@@ -7,11 +7,7 @@
   <link rel="stylesheet" href="assets/styles.css" />
   <style>
     [hidden] { display: none !important; }
-    .hole-nav { justify-content: space-between; }
-    .link-btn { background: none; border: 0; padding: 10px 0; margin: -10px 0; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--turf-600); cursor: pointer; }
-    .link-btn:disabled { color: var(--ink-500); cursor: default; }
-    .hole-nav .link-btn { margin-left: auto; }
-    .link-btn:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
+    #approach-shot-link { margin-top: 12px; }
     .confirm-row { margin: 12px 0 6px; }
     .confirm-row p { margin: 0 0 8px; }
     .confirm-buttons { display: flex; flex-wrap: nowrap; gap: 8px; }
@@ -35,7 +31,8 @@
     <p class="section-hint round-summary" id="round-summary"></p>
     <p class="section-hint round-summary" id="standing-line" hidden></p>
 
-    <a class="continue-btn" href="recommend.html" id="recommend-link">Recommend a club</a>
+    <a class="continue-btn" href="recommend.html" id="tee-shot-link">Tee shot</a>
+    <a class="continue-btn" href="recommend.html?shot=approach" id="approach-shot-link">Approach shot</a>
     <a class="secondary-btn" href="short-game.html" id="short-game-link">Short game, within 30 yards</a>
     <a class="secondary-btn" href="putting.html" id="putting-link">Read the green</a>
 
@@ -96,9 +93,12 @@
       courseName.textContent = active.course.name;
       holeNumber.textContent = view.hole;
       showEarlierMarker(view);
-      for (const [id, page] of [['recommend-link', 'recommend.html'], ['short-game-link', 'short-game.html'], ['putting-link', 'putting.html'], ['score-link', 'enter-score.html']]) {
+      for (const [id, page] of [['short-game-link', 'short-game.html'], ['putting-link', 'putting.html'], ['score-link', 'enter-score.html']]) {
         document.getElementById(id).href = holeUrl(page, view);
       }
+      // Two ways into the recommendation page for the hole in view (US04d): the tee shot as it always was, and the approach shot.
+      document.getElementById('tee-shot-link').href = shotUrl(view, 'tee');
+      document.getElementById('approach-shot-link').href = shotUrl(view, 'approach');
       roundSummary.textContent = `${active.course.holes} holes, par ${active.course.par}, slope ${active.course.slope}.`;
 
       // Previous hole opens the full screen of the hole before the one in view; there is none on the hole the round started at.

@@ -81,7 +81,11 @@
         <p class="using-club" id="using-club"></p>
       </section>
 
-      <a class="back-link" href="round.html" id="back-to-hole">Back to the hole</a>
+      <div class="editor-actions hole-nav">
+        <a class="back-link" href="round.html" id="back-to-hole">Back to the hole</a>
+        <!-- Tee shot results only (US04d): opens the approach version for the same hole. -->
+        <a class="link-btn" href="recommend.html?shot=approach" id="next-shot" hidden>Next shot →</a>
+      </div>
     </div>
   </main>
 
@@ -274,6 +278,18 @@
       showRecommendation(recommendation.club, recommendation.reason);
     });
 
+    // Two versions of this page (US04d). The tee shot is the page as it always was: the hole's yardage and the
+    // Tee lie. The approach shot (?shot=approach) starts with a blank distance and the Fairway lie, has no Tee
+    // option and no yardage hint (teeYards stays null). The calculation below is the same for both.
+    const isApproach = shotType() === 'approach';
+    const nextShot = document.getElementById('next-shot');
+    if (isApproach) {
+      document.querySelector('#lie-pills [data-lie="tee"]').hidden = true;
+      selectLie('fairway');
+    } else {
+      nextShot.hidden = false; // after a tee shot, the next shot is the approach; after an approach the golfer goes back to the hole
+    }
+
     // Any failure while loading still ends in a usable form with defaults, never a blank page (#65).
     try {
       clubs = (await getProfile(session.uid)).clubs;
@@ -298,7 +314,8 @@
         const view = viewedHole(active); // the current hole, or an earlier one opened from its hole screen
         showEarlierMarker(view);
         document.getElementById('back-to-hole').href = holeUrl('round.html', view);
-        teeYards = holeYardage(active.course, view.hole);
+        nextShot.href = shotUrl(view, 'approach');
+        teeYards = isApproach ? null : holeYardage(active.course, view.hole);
         greenPoint = holeGreen(active.course, view.hole);
         if (greenPoint) {
           gpsButton.hidden = false;

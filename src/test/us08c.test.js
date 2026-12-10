@@ -216,8 +216,11 @@ test('US08c AC1: on the hole page the nav row (Previous hole left, Next hole rig
   assert.ok(next < page.indexOf('</div>', nav), 'both links are inside the nav row');
   assert.match(page, /← Previous hole<\/a>/);
   assert.match(page, /<button type="button" class="link-btn" id="next-hole" hidden>Next hole →<\/button>/);
-  assert.match(page, /\.hole-nav \{ justify-content: space-between; \}/);
-  assert.match(page, /\.hole-nav \.link-btn \{ margin-left: auto; \}/); // Next hole stays on the right when Previous hole is hidden
+  // The nav-row rules moved to the shared stylesheet (#115), so the recommendation page's Next shot looks the same.
+  const css = read('assets/styles.css');
+  assert.match(css, /\.hole-nav \{ justify-content: space-between; \}/);
+  assert.match(css, /\.hole-nav \.link-btn \{ margin-left: auto; \}/); // Next hole stays on the right when Previous hole is hidden
+  assert.doesNotMatch(page, /\.link-btn \{/, 'round.html no longer has its own copy');
 });
 
 test('US08c AC2/AC3: Next hole asks first ("Skip hole N with no score?"), skips only on yes, and Cancel does nothing', () => {
@@ -280,17 +283,20 @@ test('US08c AC6: viewing an earlier hole never changes the current hole (it come
   assert.doesNotMatch(read('assets/hole-view.js'), /setDoc|saveScore|skipHole|deleteDoc/);
 });
 
-test('US08c AC6: the hole screen shows the hole in view, the marker, and passes ?hole=N to Recommend, Short game, Putting and Enter score', () => {
+test('US08c AC6: the hole screen shows the hole in view, the marker, and passes ?hole=N to Tee shot, Approach shot, Short game, Putting and Enter score', () => {
   const page = read('round.html');
   assert.match(page, /const view = viewedHole\(active\);/);
   assert.match(page, /holeNumber\.textContent = view\.hole;/);
   assert.match(page, /showEarlierMarker\(view\);/);
-  for (const id of ['recommend-link', 'short-game-link', 'putting-link', 'score-link']) assert.match(page, new RegExp(`'${id}'`));
+  for (const id of ['short-game-link', 'putting-link', 'score-link']) assert.match(page, new RegExp(`'${id}'`));
   assert.match(page, /document\.getElementById\(id\)\.href = holeUrl\(page, view\);/);
+  // Tee shot and Approach shot replaced Recommend a club (US04d, #115); both follow the hole in view.
+  assert.match(page, /getElementById\('tee-shot-link'\)\.href = shotUrl\(view, 'tee'\)/);
+  assert.match(page, /getElementById\('approach-shot-link'\)\.href = shotUrl\(view, 'approach'\)/);
   assert.match(page, /<script src="assets\/hole-view\.js"><\/script>/);
 });
 
-test('US08c AC6: Recommend a club, Short game and Read the green use the hole in view and send Back to the hole to that hole', () => {
+test('US08c AC6: the recommendation page, Short game and Read the green use the hole in view and send Back to the hole to that hole', () => {
   const recommend = read('recommend.html');
   assert.match(recommend, /const view = viewedHole\(active\);/);
   assert.match(recommend, /holeYardage\(active\.course, view\.hole\)/);
