@@ -18,7 +18,7 @@ Items here come before everything else in this file.
 
 - Given I am on the sign-in page, when I enter a registered email and the correct password, then I land on my dashboard.
 - Given I enter a registered email and the wrong password, when I submit, then I stay on the sign-in page, see "Email or password is incorrect", and no dashboard is shown. (negative)
-- Given I am not signed in, when I open any page that saves data (start round, enter score, edit clubs), then I am redirected to sign in.
+- Given I am not signed in, when I open any page that saves data (start round, enter score), then I am redirected to sign in.
 
 **Evidence.** CB — account needed to persist personalized data (handicap, clubs, history).
 
