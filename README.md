@@ -2,39 +2,6 @@
 
 A mobile-first golf app that helps recreational golfers make better club and shot decisions on the course by suggesting appropriate shots based on distance, lie, and match conditions.
 
-## Who it's for
-
-The recreational golfer who:
-- Asks their friend what club to hit
-- Regrets club and short-game decisions after the round
-- Doesn't have a systematic decision-making process
-- Plays matches where aggressive vs. conservative strategy matters
-- Wants to improve their score through better decision-making, not just swing mechanics
-
-They are not a pro. They play once or twice a week, use a rangefinder, and want something they can pull out between shots without a steep learning curve.
-
-## What it does
-
-**Built (live at https://ai-golf-caddie-281e1.web.app, and on the Firebase emulators for development)**
-- **Club recommendation** (US04) — suggests a club from the distance to the pin, the lie (tee, fairway, rough, deep rough, sand) and the golfer's own saved club distances. It never suggests a club the golfer doesn't own. The lie factors are placeholders, not measured.
-- **Short game guidance** (US05) — tap where the ball is on a bird's-eye map of the green's surroundings (fringe, fairway, rough, sand) to get a putt, bump & run, chip or pitch with a club and swing strength. The numbers are placeholders. On Drumlins and Farmington Woods the map is traced from OpenStreetMap screenshots, hole by hole (greens, bunkers, fairway, a collar round each green; shapes are approximate, © OpenStreetMap contributors); on Farmington Woods holes 2, 5, 6, 13 and 15 it also draws water, and a ball in the water gets "In the water: take a penalty drop." and water in the way counts as an obstacle. Any other course keeps a generic placeholder map.
-- **Putting guidance** (US06) — ball position, slope arrows, putting line and soft/medium/firm speed. The slope is synthetic (derived from the course and hole number), not real green data.
-- **Sign-in** (US01) — email and password through Firebase Authentication.
-- **Create account** (US01b) — on the sign-in page, choose "Create account", enter an email and a password of at least 6 characters, and you land on club setup. Each account's handicap, clubs and rounds are saved to that account and are there the next time it signs in. On the live site (https://ai-golf-caddie-281e1.web.app) accounts are real and anyone can make one; on the emulators they live on this machine only.
-- **Handicap and clubs** (US02) — a signed handicap with one decimal (negative is a plus handicap) and one carry yardage per club.
-- **Start a round** (US03) — pick a course by name: the live list is Drumlins Country Club and Farmington Woods (white tees, par 72), each with its real par and yardage per hole, or type a free-text course ("course not found"). The eight made-up placeholder courses (Pine Hollow and others) exist only in the emulators.
-- **Record score** (US08) — enter a score per hole and see the running score.
-- **Next hole and Previous hole** (US08c) — **Next hole →** asks "Skip hole N with no score?" and moves on without recording a score; skipped holes add no strokes or par. **← Previous hole** opens the full hole screen of the earlier hole (club, short game, putting and score for that hole) without changing which hole is current. Nothing deletes a score or un-skips a hole.
-- **Round complete** — when every hole is scored or skipped, the Round complete page lists the skipped holes, and you can score one from there.
-- **Round history** (US08b) — rounds save when you tap End round. See your finished rounds, newest first, tap one for every hole on the course with its score (or a box to enter one, including skipped holes and holes before the start hole), fix a hole's score, or delete the round.
-
-Distance to the pin and the hole are entered by hand, which keeps recommendations working offline. There is no GPS yet: the course data stores each hole's tee and green-center coordinates (from OpenStreetMap) for a future GPS feature and for a warning check only; the yardage shown is always the scorecard's.
-
-**Planned, not built**
-- **Competitive match mode** (US07) — adjusts shot recommendations based on whether the golfer is up or down in the match
-- **Shot learning** (US09) — learns from actual results to improve recommendations over time
-- **Public summary page** (US10)
-
 ## How to run it
 
 **What it is.** A phone-first web app that tells a recreational golfer which club to hit and what short-game shot to play, from their own club distances, the distance to the pin and the lie. It is decision support, not swing coaching.
@@ -93,6 +60,39 @@ If the app shows old data after a restart, clear the site data for 127.0.0.1:500
 - Deploy the rules first, then the site: `firebase deploy --only firestore:rules --project live`, then `firebase deploy --only hosting --project live`. The `live` alias is in `.firebaserc`; the default project is the demo one, so tests and emulators never touch the real project.
 - Add or update courses in the live database from `scripts/courses-data.json`: `node scripts/upsert-courses.js --key "<path to key>" --project ai-golf-caddie-281e1`. That is a dry run that writes nothing. Add `--apply` to write. `<path to key>` is a service-account key file kept outside the repo; it is never committed (`*admin*.json` is git-ignored) and the script never prints it. The script only touches `courses/`, never deletes, and adds or updates by course id, so running it twice changes nothing.
 
+
+## Who it's for
+
+The recreational golfer who:
+- Asks their friend what club to hit
+- Regrets club and short-game decisions after the round
+- Doesn't have a systematic decision-making process
+- Plays matches where aggressive vs. conservative strategy matters
+- Wants to improve their score through better decision-making, not just swing mechanics
+
+They are not a pro. They play once or twice a week, use a rangefinder, and want something they can pull out between shots without a steep learning curve.
+
+## What it does
+
+**Built (live at https://ai-golf-caddie-281e1.web.app, and on the Firebase emulators for development)**
+- **Club recommendation** (US04) — suggests a club from the distance to the pin, the lie (tee, fairway, rough, deep rough, sand) and the golfer's own saved club distances. It never suggests a club the golfer doesn't own. The lie factors are placeholders, not measured.
+- **Short game guidance** (US05) — tap where the ball is on a bird's-eye map of the green's surroundings (fringe, fairway, rough, sand) to get a putt, bump & run, chip or pitch with a club and swing strength. The numbers are placeholders. On Drumlins and Farmington Woods the map is traced from OpenStreetMap screenshots, hole by hole (greens, bunkers, fairway, a collar round each green; shapes are approximate, © OpenStreetMap contributors); on Farmington Woods holes 2, 5, 6, 13 and 15 it also draws water, and a ball in the water gets "In the water: take a penalty drop." and water in the way counts as an obstacle. Any other course keeps a generic placeholder map.
+- **Putting guidance** (US06) — ball position, slope arrows, putting line and soft/medium/firm speed. The slope is synthetic (derived from the course and hole number), not real green data.
+- **Sign-in** (US01) — email and password through Firebase Authentication.
+- **Create account** (US01b) — on the sign-in page, choose "Create account", enter an email and a password of at least 6 characters, and you land on club setup. Each account's handicap, clubs and rounds are saved to that account and are there the next time it signs in. On the live site (https://ai-golf-caddie-281e1.web.app) accounts are real and anyone can make one; on the emulators they live on this machine only.
+- **Handicap and clubs** (US02) — a signed handicap with one decimal (negative is a plus handicap) and one carry yardage per club.
+- **Start a round** (US03) — pick a course by name: the live list is Drumlins Country Club and Farmington Woods (white tees, par 72), each with its real par and yardage per hole, or type a free-text course ("course not found"). The eight made-up placeholder courses (Pine Hollow and others) exist only in the emulators.
+- **Record score** (US08) — enter a score per hole and see the running score.
+- **Next hole and Previous hole** (US08c) — **Next hole →** asks "Skip hole N with no score?" and moves on without recording a score; skipped holes add no strokes or par. **← Previous hole** opens the full hole screen of the earlier hole (club, short game, putting and score for that hole) without changing which hole is current. Nothing deletes a score or un-skips a hole.
+- **Round complete** — when every hole is scored or skipped, the Round complete page lists the skipped holes, and you can score one from there.
+- **Round history** (US08b) — rounds save when you tap End round. See your finished rounds, newest first, tap one for every hole on the course with its score (or a box to enter one, including skipped holes and holes before the start hole), fix a hole's score, or delete the round.
+
+Distance to the pin and the hole are entered by hand, which keeps recommendations working offline. There is no GPS yet: the course data stores each hole's tee and green-center coordinates (from OpenStreetMap) for a future GPS feature and for a warning check only; the yardage shown is always the scorecard's.
+
+**Planned, not built**
+- **Competitive match mode** (US07) — adjusts shot recommendations based on whether the golfer is up or down in the match
+- **Shot learning** (US09) — learns from actual results to improve recommendations over time
+- **Public summary page** (US10)
 
 ## Secrets
 
