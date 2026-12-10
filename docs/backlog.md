@@ -830,11 +830,11 @@ With today's rules a signed-in golfer writing their own data should not be rejec
 | US03 start round | US05c Farmington Woods as a second course (built) | | Fitness tracking or step counting. Outside the decision-making mission. |
 | US04 club recommendation | US08b round history (built) | | Integrations with other golf apps. The MVP is standalone. |
 | US04b club selection rules (built) | US08c skip a hole (built) | | Voice or hands-free interface. The phone screen works; voice adds complexity. |
-| US05 short game guidance | | | Pro-tour comparison or coaching from tour data. The app is about the golfer's own decisions. |
-| US08 score entry | | | |
+| US05 short game guidance | US04c GPS distance (built) | | Pro-tour comparison or coaching from tour data. The app is about the golfer's own decisions. |
+| US08 score entry | US04d tee shot and approach shot (built) | | |
 | US06 putting guidance | | | |
 
-Rows marked (built) were added after October and are shipped; the owner placed none of them in the MoSCoW table at the time, so the column each sits in here is the doc's reading (the sub-stories of a Must are Must; features that improve a built Must are Should) and is for the owner to confirm.
+Rows marked (built) were added after October and are shipped. Placed by the owner, 2026-12-10: the sub-stories of a Must are Must (US01b, US04b), and features that improve a built Must are Should (US01c, US04c, US04d, US05b, US05c, US08b, US08c).
 
 ### Why Should isn't Must
 
