@@ -752,13 +752,17 @@ With today's rules a signed-in golfer writing their own data should not be rejec
 
 | Must | Should | Could | Won't (and why) |
 | --- | --- | --- | --- |
-| US01 sign in | US07 competitive mode | US09 shot learning | In-app payment processing. Neither organizer wanted it (out of scope for MVP). |
-| US02 club setup | | US10 public link | Live scoring broadcast. No evidence of demand; group chat already handles this. |
-| US03 start round | | | Notifications (email/SMS). Group chat does it; not a blocker. |
-| US04 club recommendation | | | Voice commands or hands-free interaction. Feasible but not essential for MVP. |
-| US05 short game guidance | | | Wearable integration. Nice-to-have; not required for core experience. |
+| US01 sign in | US07 competitive mode (not built) | US09 shot learning (not built) | In-app payment processing. Neither organizer wanted it (out of scope for MVP). |
+| US01b create account (built) | US01c reset a forgotten password (built) | US10 public link (not built) | Live scoring broadcast. No evidence of demand; group chat already handles this. |
+| US02 club setup | US05b Drumlins short-game maps (built) | | Notifications (email/SMS). Group chat does it; not a blocker. |
+| US03 start round | US05c Farmington Woods as a second course (built) | | Voice commands or hands-free interaction. Feasible but not essential for MVP. |
+| US04 club recommendation | US08b round history (built) | | Wearable integration. Nice-to-have; not required for core experience. |
+| US04b club selection rules (built) | US08c skip a hole (built) | | |
+| US05 short game guidance | | | |
 | US08 score entry | | | |
 | US06 putting guidance | | | |
+
+Rows marked (built) were added after October and are shipped; the owner placed none of them in the MoSCoW table at the time, so the column each sits in here is the doc's reading (the sub-stories of a Must are Must; features that improve a built Must are Should) and is for the owner to confirm.
 
 ### Why Should isn't Must
 
