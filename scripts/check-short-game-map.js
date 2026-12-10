@@ -223,7 +223,7 @@ async function main() {
         if (seen.scroll > seen.width) problems.push(`scrolls sideways: ${seen.scroll} > ${seen.width}`);
         if (!seen.greenOnScreen) problems.push('green is not inside the map');
         if (!seen.pin || seen.pin[0] !== 150 || seen.pin[1] !== 130) problems.push(`pin starts at ${J(seen.pin)}`);
-        if ([1, 2, 4, 5, 6, 7, 10, 13, 15, 17].includes(hole)) await shot(`farmington-hole${String(hole).padStart(2, '0')}`);
+        if ([1, 2, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 17].includes(hole)) await shot(`farmington-hole${String(hole).padStart(2, '0')}`);
         if (problems.length) throw new Error(problems.join('; '));
         return `${seen.green} green, ${seen.sand} bunker(s), ${seen.fairwayOvals} fairway oval(s), ${seen.water} water oval(s)`;
       });
@@ -371,7 +371,7 @@ async function main() {
       } finally { await setOffline(false); }
     });
     check('no uncaught error anywhere in the steps above', appErrors().length === 0, appErrors().length ? J(appErrors()) : 'none');
-    check('screenshots of Drumlins holes 2, 4, 14, 15 and 18 and of Farmington Woods holes 1, 2, 4, 5, 6, 7, 10, 13, 15 and 17, plus a tap in the pond, were written outside the repo', fs.readdirSync(shots).length >= 16, shots);
+    check('screenshots of Drumlins holes 2, 4, 14, 15 and 18 and of Farmington Woods holes 1, 2, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16 and 17, plus a tap in the pond, were written outside the repo', fs.readdirSync(shots).length >= 20, shots);
     ws.close();
   } catch (e) {
     check(`the check ran to the end (${e.message.split('\n')[0]})`, false);

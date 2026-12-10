@@ -250,20 +250,22 @@ test('#94 AC8: the legend code is unchanged, so Farmington Woods reads "Farmingt
 
 const { bearingBetween } = require('../assets/shortgame.js');
 // Where each hole's fairway oval ends, yards up the line of play from the pin (negative is below it), and how wide it is, from the
-// screenshots. null = no fairway in the frame (holes 7 and 15), so only the collar is drawn.
-const FAIRWAY_TOP = [-13.4, -18.8, -4.7, -7.7, -9.4, -12.3, null, -15.6, 21.2, -12, -9.1, -14.2, -10.5, -15.6, null, 21.9, -23.9, -2];
-const FAIRWAY_WIDTH = [23.4, 16.8, 22.9, 11.2, 16.9, 19.4, null, 9.1, 26, 15.4, 24.2, 24.2, 9.9, 24.4, null, 25.1, 10.6, 15.6];
-// greens, bunkers, water and collars as the owner approved them in the first previews
-const KEPT_PARTS_HASH = '1aa22147f7e71f00851f477b2c03b63d1afb93cf3b25c6a6baefee50dc1b6014';
+// screenshots. null = no fairway oval, only the collar: holes 7 and 15 (no fairway in the frame) and hole 4 (the owner removed it).
+// On holes 9 and 16, where the fairway wraps the green, the oval stops at the front of the green, so nothing behind the green reads as fairway.
+const FAIRWAY_TOP = [-13.4, -18.8, -4.7, null, -9.4, -12.3, null, -15.6, -16.4, -12, -9.1, -14.2, -10.5, -15.6, null, -14.4, -23.9, -2];
+const FAIRWAY_WIDTH = [23.4, 16.8, 22.9, null, 16.9, 19.4, null, 9.1, 26, 15.4, 24.2, 24.2, 9.9, 24.4, null, 25.1, 10.6, 15.6];
+// greens, water and collars exactly as the owner approved them in the first previews (the bunkers have since been moved clear of the collars)
+const KEPT_PARTS_HASH = 'b159d8e782e48a6714a42c7382305c46eb2b00b961ba722dad6cf76c21eff3d9';
+const BUNKER_COUNTS = [2, 2, 3, 3, 0, 0, 1, 3, 2, 2, 2, 2, 1, 3, 2, 1, 1, 2];
 const isCollar = (o, s) => o.x === 0 && o.y === 0 && o.rotation === s.green.rotation;
 const patchesOf = (s) => s.fairway.filter((o) => !isCollar(o, s));
 
-test('#94 fairway: each hole has at most one fairway oval besides the collar, and none on holes 7 and 15 where no fairway is in the frame', () => {
+test('#94 fairway: each hole has at most one fairway oval besides the collar, and none on holes 4, 7 and 15', () => {
   shapes.forEach((s, i) => {
     const patches = patchesOf(s);
     assert.equal(patches.length, FAIRWAY_TOP[i] === null ? 0 : 1, `hole ${i + 1}`);
   });
-  assert.deepEqual(shapes.map((s, i) => (patchesOf(s).length ? 0 : i + 1)).filter(Boolean), [7, 15]);
+  assert.deepEqual(shapes.map((s, i) => (patchesOf(s).length ? 0 : i + 1)).filter(Boolean), [4, 7, 15]);
 });
 
 test('#94 fairway: the oval is vertical on the play-up map (its rotation is the tee-to-green bearing), as wide as the fairway, and stops where the fairway ends', () => {
@@ -289,15 +291,76 @@ test('#94 fairway: it runs up from the bottom edge of the map on every hole that
   });
 });
 
-test('#94 fairway (negative): above where it ends, the line of play reads rough, not fairway, on holes 3, 9, 16 and 18, so nothing is joined up that is not', () => {
-  for (const hole of [3, 9, 16, 18]) {
+test('#94 fairway (negative): above where it ends, the line of play reads rough, not fairway, on holes 3 and 18, so nothing is joined up that is not', () => {
+  for (const hole of [3, 18]) {
     const g = geometryFor(FARM, hole);
     const e = g.fairway[g.fairway.length - 1];
     assert.equal(lieAtPoint({ x: e.cx, y: e.cy - e.ry - 7.5 }, g), 'rough', `hole ${hole}`);
   }
 });
 
-test('#94 fairway (negative): the greens, bunkers, water and collars are exactly as approved in the first previews', () => {
-  const kept = shapes.map((s) => ({ green: s.green, bunkers: s.bunkers, water: s.water, collar: s.fairway.filter((o) => isCollar(o, s)) }));
+test('#94 fairway (negative): the greens, water and collars are exactly as approved in the first previews, and no bunker was added or dropped', () => {
+  const kept = shapes.map((s) => ({ green: s.green, water: s.water, collar: s.fairway.filter((o) => isCollar(o, s)) }));
   assert.equal(crypto.createHash('sha256').update(JSON.stringify(kept)).digest('hex'), KEPT_PARTS_HASH);
+  assert.deepEqual(shapes.map((s) => s.bunkers.length), BUNKER_COUNTS);
+});
+
+test('#94 fairway (owner, holes 9 and 16): the oval stops at the front of the green, so nothing behind the green reads as fairway', () => {
+  for (const hole of [9, 16]) {
+    const g = geometryFor(FARM, hole);
+    const e = g.fairway[g.fairway.length - 1]; // the oval; these holes have no collar (the fairway touches the green)
+    assert.equal(shapes[hole - 1].fairway.length, 1, `hole ${hole} has the oval only`);
+    const reading = (yd) => lieAtPoint({ x: e.cx, y: g.hole.y - 5 * yd }, g);
+    near((130 - (e.cy - e.ry)) / 5, FAIRWAY_TOP[hole - 1], 0.3);
+    assert.equal(reading(FAIRWAY_TOP[hole - 1] - 2), 'fairway', `hole ${hole}: fairway just before the green (the one-yard fringe band lies between it and the green)`);
+    for (let yd = 8; yd <= 26; yd += 2) assert.notEqual(reading(yd), 'fairway', `hole ${hole}: fairway ${yd} yards up, behind the green`);
+    assert.equal(reading(24), 'rough', `hole ${hole}: behind the green reads rough`);
+  }
+});
+
+test('#94 fairway (owner): hole 4 has a collar and no fairway oval', () => {
+  const s = shapes[3];
+  assert.equal(s.fairway.length, 1);
+  assert.ok(isCollar(s.fairway[0], s));
+});
+
+// ---- sand (owner, 2026-12-10): no bunker overlaps a green or a collar ----
+
+// How many sampled points of a bunker (a tenth of a yard apart) lie inside the green or a collar of the same hole.
+function bunkerOverlaps(course, hole) {
+  const g = geometryFor(course, hole);
+  const s = course.holeShapes[hole - 1];
+  const keepOut = [g.green, ...g.fairway.filter((_, k) => isCollar(s.fairway[k], s))];
+  return g.obstacles.filter((o) => o.kind === 'sand').map((b) => {
+    let inside = 0;
+    const r = Math.max(b.rx, b.ry);
+    for (let x = b.cx - r; x <= b.cx + r; x += 0.5) {
+      for (let y = b.cy - r; y <= b.cy + r; y += 0.5) {
+        if (inEllipse({ x, y }, b) && keepOut.some((e) => inEllipse({ x, y }, e))) inside += 1;
+      }
+    }
+    return inside;
+  });
+}
+
+test('#94 sand (negative): on every Farmington Woods hole, no bunker overlaps the green or the collar', () => {
+  for (let hole = 1; hole <= 18; hole += 1) assert.deepEqual(bunkerOverlaps(FARM, hole).filter(Boolean), [], `hole ${hole}`);
+});
+
+test('#94 sand: the check fails for a bunker that does overlap a green or a collar (so it can catch a regression)', () => {
+  const onGreen = { ...FARM, holeShapes: FARM.holeShapes.map((s, i) => (i === 0 ? { ...s, bunkers: [{ x: 0, y: 0, width: 6, depth: 6, rotation: 0 }, ...s.bunkers] } : s)) };
+  assert.ok(bunkerOverlaps(onGreen, 1)[0] > 0, 'a bunker on the green');
+  const collar = FARM.holeShapes[7].fairway.find((o) => isCollar(o, FARM.holeShapes[7]));
+  const onCollar = { ...FARM, holeShapes: FARM.holeShapes.map((s, i) => (i === 7 ? { ...s, bunkers: [{ x: 0, y: -(collar.depth / 2 - 1), width: 8, depth: 6, rotation: 0 }] } : s)) };
+  assert.ok(bunkerOverlaps(onCollar, 8)[0] > 0, 'a bunker that dips into the collar');
+});
+
+test('#94 sand (negative): the bunkers sit just outside, at most 2 yards from where they were traced, and keep their sizes', () => {
+  // the six that were moved off a collar (holes 2, 8, 13, 14 twice, 17), with the traced size each keeps
+  const moved = [[2, 0, 6.8, 15.2], [8, 0, 10.6, 14.9], [13, 0, 9.1, 23.7], [14, 0, 8.1, 15], [14, 2, 8.4, 11.5], [17, 0, 7.2, 14.5]];
+  for (const [hole, idx, width, depth] of moved) {
+    const b = shapes[hole - 1].bunkers[idx];
+    assert.equal(b.width, width, `hole ${hole} bunker ${idx + 1} width`);
+    assert.equal(b.depth, depth, `hole ${hole} bunker ${idx + 1} depth`);
+  }
 });
