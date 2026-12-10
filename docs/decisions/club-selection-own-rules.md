@@ -30,10 +30,10 @@ Direct instruction from the product owner, who plays the game and wants the advi
 - Every factor is a placeholder, not measured. Output is illustrative until tuned against real golfers.
 - Lie selection grows from three options to five, which touches the open question on how fine-grained lie selection should be.
 
-## Docs impact, not yet applied
+## Docs impact — applied in `8c0a36f` (2026-11-02)
 
 - `CLAUDE.md`: "Three lies only" and the placeholder lie factors.
 - `docs/03-architecture.md` §5 (how the club recommendation works) and its change log.
 - `src/assets/recommend.js` header comments and `src/test/recommend.test.js`.
 
-These change with the code, in the same commit as the issue that implements them.
+These changed with the code, in the same commit as the issue that implemented them: `8c0a36f` changed `CLAUDE.md`, `docs/03-architecture.md` §5 (v0.8), `docs/02-prd.md` (v1.2), the backlog's US04b, `src/assets/recommend.js`, `src/recommend.html` and `src/test/recommend.test.js`.
