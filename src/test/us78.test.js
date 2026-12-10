@@ -183,6 +183,29 @@ test('#78: hole 4 has no fairway in its frame; every other hole has one to three
   });
 });
 
+// #82: the owner checked every hole on a phone; holes 10 and 16 were redrawn and the other sixteen stay as they were.
+test('#82 AC1: hole 10 keeps one fairway oval, the strip along the line of play; the thin line and the ring round the green are gone', () => {
+  const f = DRUMLINS.holeShapes[9].fairway;
+  assert.equal(f.length, 1);
+  assert.deepEqual(f[0], { x: 2.9, y: 10.2, width: 22.8, depth: 50.7, rotation: 174.5 });
+  assert.ok(f.every((o) => o.width >= 10), 'no oval narrower than 10 yards');
+});
+
+test('#82 AC2: hole 16 green is within 10% of round, about 25 yards across (the traced surface is about 491 square yards)', () => {
+  const g = DRUMLINS.holeShapes[15].green;
+  assert.ok(Math.abs(g.width - g.depth) <= 0.1 * Math.max(g.width, g.depth));
+  const area = Math.PI * (g.width / 2) * (g.depth / 2);
+  assert.ok(Math.abs(area - 491) <= 0.1 * 491, `area ${area}`);
+  assert.ok(g.width >= 24 && g.width <= 26);
+});
+
+test('#82 AC3: the shapes of the other 16 holes are unchanged', () => {
+  const others = DRUMLINS.holeShapes.filter((_, i) => i !== 9 && i !== 15);
+  assert.equal(others.length, 16);
+  const hash = require('node:crypto').createHash('sha256').update(JSON.stringify(others)).digest('hex');
+  assert.equal(hash, 'bcb3ec7ca83948eb06403755dc389a87ac5448b63294a687686d5a3bfe03aab5');
+});
+
 test('#78 AC3: on every Drumlins hole the pin starts on the green, and a tap at the green centre reads green', () => {
   for (let hole = 1; hole <= 18; hole += 1) {
     const g = geometryFor(DRUMLINS, hole);

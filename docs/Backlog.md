@@ -211,6 +211,16 @@ Starts after #75 is merged and the owner has sent the screenshots. Per hole it a
 10. Given `src/`, the repo and the deployed site, when I search them, then no OSM screenshot, key path or tracing tool is among them. (negative)
 11. Given the live site after the owner's yes, when I read `courses/drumlins`, then `holeShapes` has 18 entries and `holeYards` still equals the scorecard.
 
+**Issue 3 (#82): redraw Drumlins hole 10's fairway and hole 16's green** (v1.2.1, a data fix after the owner checked every hole on a phone)
+
+Hole 10 had two stray fairway ovals (a thin line across the hole and a ring just larger than the green); hole 16's green was drawn about 21 by 29 yards when the real surface is close to round. `hole16.png` has one green region of about 491 square yards (23 by 28 yards), so nothing else had been merged into it: the moment fit stretched an egg shape into a long oval. The other 16 holes stay as they are.
+
+1. Given the Drumlins data, when I read hole 10, then it has exactly one fairway oval, the strip along the line of play (50.7 yards long, 22.8 wide), and no oval narrower than 10 yards. (negative)
+2. Given the Drumlins data, when I read hole 16, then the green is within 10% of round and about 25 yards across, the area of the traced surface (within 10%).
+3. Given the other 16 holes, when the tests run, then their `holeShapes` are what they were. (negative)
+4. Given short game on Drumlins holes 10 and 16, when it opens, then the map draws the new shapes, with no horizontal scrolling at 375 px and no uncaught error.
+5. Given the live site after the owner's yes, when I read `courses/drumlins`, then hole 10 has one fairway oval, hole 16's green is 25 by 25, and `holeYards` still equals the scorecard.
+
 **Known limits (recorded, not bugs).** The hole 2 bunker's center is about 30 yards from the green's center and it is 26 yards long, so the edge of the 60-yard-wide map cuts it off. The screenshots cover 80 to 100% of the 30-yard area, and where a frame ends the map reads rough. Slope stays the placeholder.
 
 **Definition of Done.** Per issue: tests pass and the app runs; issue 1 also shows the owner the distance warnings and does not touch the live database until the owner says yes. Backlog, test plan, architecture doc and its change log, todo and changelog updated.
