@@ -3,7 +3,8 @@
  *
  * No live GPS exists yet, so the "bird's-eye view" is a schematic: a generic
  * green surround, or, for a hole whose course has traced shapes (Drumlins,
- * issue #78, geometryFor), ovals traced from OpenStreetMap. Distance, lie,
+ * issue #78; Farmington Woods, issue #94; see geometryFor), ovals traced from
+ * OpenStreetMap, with water where the hole has it. Distance, lie,
  * slope and obstacles are read from where the golfer taps the ball and the
  * pin on it rather than from a live position fix.
  *
@@ -30,7 +31,8 @@ const GEOMETRY = {
   scale: 5, // viewBox units per yard
   hole: { x: 150, y: 130 }, // where the pin starts; the golfer can move it
   green: { cx: 135, cy: 140, rx: 55, ry: 40 },
-  // Sand or water between the ball and the pin. Only sand is drawn today.
+  // Sand or water between the ball and the pin. The placeholder map has sand only; a traced hole may
+  // also list water ovals (kind 'water', issue #94).
   obstacles: [{ kind: 'sand', cx: 80, cy: 190, rx: 30, ry: 18 }],
   rough: { x1: 220, y1: 0, x2: 300, y2: 260 },
   fringeYards: 1, // a ball this close to the green counts as on the fringe
@@ -108,10 +110,12 @@ function distanceInYards(from, to, scale = GEOMETRY.scale) {
 }
 
 /**
- * Returns 'sand', 'green', 'fringe', 'rough', or 'fairway' for a tapped point.
+ * Returns 'sand', 'green', 'fringe', 'water', 'rough', or 'fairway' for a tapped point.
  * `geometry` defaults to the generic placeholder map. A traced hole (see geometryFor) lists its
- * fairway ovals: a point in none of them, and not on the green, fringe or sand, is rough. The
- * placeholder map has a rough rectangle instead and reads everything else as fairway.
+ * fairway ovals: a point in none of them, and not on the green, fringe, sand or water, is rough. The
+ * placeholder map has a rough rectangle instead and reads everything else as fairway. Water comes
+ * after the fringe, so an approximate water oval that clips a green's edge never makes a putt read
+ * water, and before the fairway, so water wins over the collar (issue #94).
  */
 function lieAtPoint(point, geometry = GEOMETRY) {
   const { green, fringeYards, scale } = geometry;
@@ -119,6 +123,7 @@ function lieAtPoint(point, geometry = GEOMETRY) {
   if (inEllipse(point, green)) return 'green';
   const band = fringeYards * scale;
   if (inEllipse(point, { ...green, rx: green.rx + band, ry: green.ry + band })) return 'fringe';
+  if (geometry.obstacles.some((o) => o.kind === 'water' && inEllipse(point, o))) return 'water';
   if (geometry.fairway) return geometry.fairway.some((o) => inEllipse(point, o)) ? 'fairway' : 'rough';
   if (inRect(point, geometry.rough)) return 'rough';
   return 'fairway';
@@ -165,7 +170,10 @@ function geometryFor(course, hole) {
     scale,
     hole: { ...centre },
     green: toEllipse(shape.green, 0, 0),
-    obstacles: (shape.bunkers || []).map((o) => ({ kind: 'sand', ...toEllipse(o, o.x, o.y) })),
+    obstacles: [
+      ...(shape.bunkers || []).map((o) => ({ kind: 'sand', ...toEllipse(o, o.x, o.y) })),
+      ...(shape.water || []).map((o) => ({ kind: 'water', ...toEllipse(o, o.x, o.y) })),
+    ],
     fairway: (shape.fairway || []).map((o) => toEllipse(o, o.x, o.y)),
     fringeYards,
     areaYards,
@@ -178,7 +186,7 @@ function geometryFor(course, hole) {
  * Reads the map for a ball and a pin. Returns
  * { distance, lie, grade, greenYards, obstacle }:
  *   distance    yards from ball to pin
- *   lie         'sand' | 'green' | 'fringe' | 'rough' | 'fairway'
+ *   lie         'sand' | 'green' | 'fringe' | 'water' | 'rough' | 'fairway'
  *   grade       percent along the line from ball to pin; positive is uphill
  *   greenYards  yards of green between the ball and the pin
  *   obstacle    true when sand or water lies between them
@@ -195,7 +203,8 @@ function readSituation(ball, pin, geometry = GEOMETRY) {
   for (let i = 0; i <= SAMPLES; i += 1) {
     const point = { x: ball.x + (dx * i) / SAMPLES, y: ball.y + (dy * i) / SAMPLES };
     if (inEllipse(point, geometry.green)) greenSamples += 1;
-    if (inWay.some((o) => inEllipse(point, o))) obstacle = true;
+    // A water oval that clips the green does not count where the point is on the green (green wins, as in lieAtPoint).
+    if (inWay.some((o) => inEllipse(point, o) && !(o.kind === 'water' && inEllipse(point, geometry.green)))) obstacle = true;
   }
 
   // Going the way the water runs is downhill, so the uphill grade is negated.
@@ -249,6 +258,7 @@ function powerFor(target, club) {
 
 function pickShot(situation) {
   const { distance, lie, greenYards, obstacle } = situation;
+  if (lie === 'water') return { shot: 'Penalty drop', why: 'In the water: take a penalty drop.' };
   if (lie === 'sand') return { shot: 'Pitch', why: 'You are in the sand, so it is a Pitch with the Sand Wedge.' };
   if (lie === 'fringe' || lie === 'green') return { shot: 'Putt', why: 'You are on the fringe, so putt it.' };
   if (obstacle) return { shot: 'Pitch', why: `${distance} yards with sand or water in the way, so it needs height.` };
@@ -266,12 +276,15 @@ function pickShot(situation) {
  * clubs: the golfer's own saved clubs, [{ name, distance }].
  * situation: { distance, lie, grade, greenYards, obstacle } from readSituation.
  * Returns { shot, club, power, reason }: shot is 'Putt', 'Bump & run',
- * 'Chip' or 'Pitch'; power is the percent of a full swing (null for a putt);
+ * 'Chip', 'Pitch' or, for a ball in the water, 'Penalty drop' (no club, no power); power is the percent of a full swing (null for a putt);
  * club is null when the bag has nothing to use. The putter is never checked
  * against the bag.
  */
 function shortGameApproach(clubs, situation) {
   const { shot, why } = pickShot(situation);
+
+  // A ball in the water is not a shot: no club, no power, just the penalty (issue #94).
+  if (shot === 'Penalty drop') return { shot, club: null, power: null, reason: why };
 
   if (shot === 'Putt') {
     return {

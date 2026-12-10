@@ -84,8 +84,8 @@ test('#91 AC4 (negative): the Drumlins entry is unchanged', () => {
   assert.equal(DRUMLINS.holeShapes.length, 18);
 });
 
-test('#91 AC6 (negative): the new course has no holeShapes, so short game keeps the placeholder map', () => {
-  assert.equal(FARM.holeShapes, undefined);
+test('#91 AC6 (superseded by #94): at #91 the course had no holeShapes; since #94 it has 18, tested in us94.test.js', () => {
+  assert.equal(FARM.holeShapes.length, 18);
 });
 
 test('#91: the search box placeholder stays "Drumlins" (owner\'s decision)', () => {

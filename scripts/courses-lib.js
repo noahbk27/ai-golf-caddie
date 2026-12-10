@@ -15,11 +15,12 @@
 //
 // holeShapes (issue #78) are the ovals the short-game map draws for one hole: the green, its
 // bunkers and the fairway near it, traced by hand-checked colour tracing of OpenStreetMap
-// screenshots and approximate (see docs/test-plan.md). All sizes and offsets are yards.
+// screenshots and approximate (see docs/test-plan.md). All sizes and offsets are yards. A hole may
+// also list water ovals (issue #94), the ponds and streams the short-game map draws in blue.
 const COURSE_FIELDS = ['name', 'holes', 'par', 'slope', 'holeYards', 'holePars', 'holeTees', 'holeGreens', 'holeShapes'];
 
 // Limits for holeShapes, wide enough for a real green and a fairway strip, tight enough to catch a typo.
-const SHAPE_LIMITS = { greenMin: 5, greenMax: 60, ovalMax: 80, offsetMax: 100, bunkersMax: 8, fairwayMax: 3 };
+const SHAPE_LIMITS = { greenMin: 5, greenMax: 60, ovalMax: 80, offsetMax: 100, bunkersMax: 8, fairwayMax: 3, waterMax: 8 };
 
 // How far the straight tee-to-green line may differ from the scorecard yards before a hole is listed.
 const WARN_FRACTION = 0.10;
@@ -90,16 +91,19 @@ function ovalProblems(where, oval, { isGreen }) {
   return problems;
 }
 
-/** Problems with holeShapes: one { green, bunkers, fairway } per hole. */
+/** Problems with holeShapes: one { green, bunkers, fairway } per hole, and optionally water (issue #94). */
 function shapeProblems(list, holes) {
   if (!Array.isArray(list) || list.length !== holes) return ['holeShapes must list one { green, bunkers, fairway } per hole'];
   const problems = [];
   list.forEach((shape, i) => {
     const where = `holeShapes hole ${i + 1}`;
     if (shape === null || typeof shape !== 'object' || Array.isArray(shape)) { problems.push(`${where} must be { green, bunkers, fairway }`); return; }
-    for (const extra of Object.keys(shape).filter((k) => !['green', 'bunkers', 'fairway'].includes(k))) problems.push(`${where} has unknown key "${extra}"`);
+    for (const extra of Object.keys(shape).filter((k) => !['green', 'bunkers', 'fairway', 'water'].includes(k))) problems.push(`${where} has unknown key "${extra}"`);
     problems.push(...ovalProblems(`${where} green`, shape.green, { isGreen: true }));
-    for (const [key, max] of [['bunkers', SHAPE_LIMITS.bunkersMax], ['fairway', SHAPE_LIMITS.fairwayMax]]) {
+    // water is optional (most holes have none); the others are required lists, as before
+    const lists = [['bunkers', SHAPE_LIMITS.bunkersMax], ['fairway', SHAPE_LIMITS.fairwayMax]];
+    if (shape.water !== undefined) lists.push(['water', SHAPE_LIMITS.waterMax]);
+    for (const [key, max] of lists) {
       if (!Array.isArray(shape[key]) || shape[key].length > max) {
         problems.push(`${where}: ${key} must be a list of at most ${max} ovals`);
       } else {

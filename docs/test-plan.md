@@ -399,6 +399,44 @@ Farmington Woods (white tees, par 72) joins Drumlins in `scripts/courses-data.js
 
 **Results (2026-12-09).** 258 logic tests, 60 script tests, 16 rules tests and 30 of 30 map checks pass. The search placeholder is still "Drumlins" (owner's decision), checked by a test.
 
+### DEV · US05c issue 2: Farmington Woods short-game shapes, with water and a collar (#94, added 2026-12-10)
+
+On a Farmington Woods hole the short-game map draws the traced green, bunkers, fairway (starting with a collar round the green) and, on holes 2, 5, 6, 13 and 15, water. A ball in water gets "In the water: take a penalty drop." Tags: U = unit (`us94.test.js`, `courses.test.js`), B = real emulators and headless Chrome at 375 px (`npm run test:map`), L = live database (filled in when it ships).
+
+| AC | What it says | Test | Tag |
+| --- | --- | --- | --- |
+| 1 | 18 `holeShapes`, valid; `holeYards` still the scorecard; a `water` list is optional and validated (at most 8 ovals, ranges, extra keys, not a list) | `#94 AC1` (three tests) | U |
+| 2 | Each green is within 10% of its traced area; bunker centres lie outside it; the long greens on holes 4, 10 and 11 are kept | `#94 AC2` (two tests) | U |
+| 3a | Besides the collar, each hole's fairway is one vertical oval (rotation is the tee-to-green bearing) up from the bottom edge, as wide as the fairway and ending where it ends; none on holes 4, 7 and 15; on holes 9 and 16 it stops at the front of the green; greens, water and collars unchanged (negative) | `#94 fairway` (seven tests: one oval and none on 4, 7 and 15; vertical, top end and width pinned; runs past the bottom edge; rough above where it ends on holes 3 and 18; nothing behind the green reads fairway on 9 and 16; hole 4 collar only; hash of the unchanged parts) | U |
+| 2a | No bunker overlaps a green or a collar on any hole (negative) | `#94 sand` (three tests: a sampled check over all 18 holes; the check itself fails for a bunker on a green or in a collar; the moved bunkers keep their sizes). Run before the change: no bunker overlapped a green, six overlapped a collar (holes 2, 8, 13, 14 twice, 17); Drumlins: none overlaps a green or a collar | U |
+| 3 | Each hole has a collar of the measured gap, turned like the green; holes 9 and 16 (fairway touches the green) have none; holes 7 and 15 use the median gap; the collar never reads rough and the one-yard fringe is unchanged; water beats the collar (negative) | `#94 AC3` (three tests) | U |
+| 4 | Water on holes 2, 5, 6, 13 and 15 only; the pin is never in water and under 5% of a green is under water ovals (negative) | `#94 AC4` (two tests) | U |
+| 5 | A tap in water reads water and gives "Penalty drop" with no club and no power, with or without clubs in the bag; water never wins over green, fringe or sand (negative) | `#94 AC5` (three tests); browser: a tap in hole 15's pond reads "in the water" and the page shows "Penalty drop / In the water: take a penalty drop." | U, B |
+| 6 | Water in the way is an obstacle, the shot is a Pitch; water that only clips the green and a ball already in water do not count (negative) | `#94 AC6` (two tests); browser step looks on all five water holes for a ball position with water between it and the pin and finds none (see limits) | U, B |
+| 7 | Nothing grey is traced; a tap with no oval under it reads rough (negative) | `#94 AC7` (two tests) | U |
+| 8 | The legend reads "Farmington Woods, hole N · Shapes approximate, from © OpenStreetMap contributors · Dashed ring: 30 yards" with the credit link; Drumlins and generic legends unchanged (negative) | `#94 AC8`; `test:map` for all 18 holes, and its Drumlins and Pine Hollow steps | U, B |
+| 9 | Drumlins `holeShapes` unchanged (hash), no water; no network in `shortgame.js` (negative) | `#94 AC9`; `#94 AC5` (page and pure-code test); `#78 AC7` | U |
+| 10 | No sideways scroll at 375 px and the green is inside the map, on all 18 holes | `test:map`: 18 Farmington Woods steps (the green's exact oval extent, not its turned bounding box, which overstated hole 4's 46-yard green) | B |
+| 11 | No screenshot, tracing tool or key in the repo or the served files (negative) | `#78 AC10 (negative)` (unchanged, passes); the tracing scripts and the screenshots live outside the repo | U |
+| 12 | Live: both documents read back, Drumlins unchanged | live, see the change log | L |
+
+**How the shapes were made, and how good they are.** By colour tracing of the owner's 18 OSM screenshots (not in the repo, nor the tracing script): every pixel put in one of teal green, darker green (fairway), tan (sand), blue (water), the lightest green (rough) or other (roads, parking, land off the course) by its exact flat colour, with lines, labels and the flag given the class of the nearest known pixel, then hairline gaps closed. Scale 134 px per 20 m, corrected for latitude (6.13 pixels per yard on every hole). Each shape is an oval fitted by moments to its region and scaled to keep its traced area; ponds use one to eight ovals by k-means, and an extra oval is added only when it raises the overlap by 2 points. The fairway (owner's change after the first previews, 2026-12-10) is one vertical oval per hole: its width is the median lateral width of the largest fairway region over one-yard slices, its top end is where that region ends, and it runs up from the bottom edge. Only what lies inside the 60 by 52 yard map was traced. Greens are 433 to 937 square yards (average about 680), 17 to 29 yards across and 26 to 47 long; the owner confirmed hole 4's 46-yard green on the course.
+
+| What | Result |
+| --- | --- |
+| Collar gap per hole (yards) | 1: 2.8, 2: 2.7, 3: 1.3, 4: 2.0, 5: 1.1, 6: 1.0, 7: 2.0 (median), 8: 2.9, 9: none (touching), 10: 2.1, 11: 1.0, 12: 2.5, 13: 1.5, 14: 2.9, 15: 2.0 (median), 16: none (touching), 17: 5.3, 18: 1.0 |
+| Fairway oval: top end (yards up from the pin) and width | 1: -13.4, 23.4 wide; 2: -18.8, 16.8; 3: -4.7, 22.9; 4: none (owner); 5: -9.4, 16.9; 6: -12.3, 19.4; 7: none; 8: -15.6, 9.1; 9: -16.4 (front of the green), 26.0; 10: -12.0, 15.4; 11: -9.1, 24.2; 12: -14.2, 24.2; 13: -10.5, 9.9; 14: -15.6, 24.4; 15: none; 16: -14.4 (front of the green), 25.1; 17: -23.9, 10.6; 18: -2.0, 15.6 |
+| Water ovals against the screenshot (overlap) | 0.78 to 0.82 |
+
+**Known limits (recorded, not bugs).**
+- **The water lies on the map's edge.** On every water hole the blue runs off the 60 by 52 yard window, so there is no ball position on a real map with water between it and the pin. The rule works (`#94 AC6`, on a constructed hole) but golfers will meet it only when a later course has water inside the map.
+- **Water beyond the map is not traced.** The ponds on holes 4 and 18 are 40 or more yards from the green.
+- **Hole 17's collar is 5.3 yards**, the widest: its fairway strip ends well short of the green, so a 5.3-yard ring all round counts as fairway. Holes 7 and 15 use the median gap, not a measured one.
+- **The fairway is one oval.** A wedge or a patch that sits beside the green is one vertical oval of the median width, so it is blunter than the screenshot. On holes 9 and 16 the fairway wraps the green; its oval stops at the front of the green, so the part of the fairway beside and behind the green is not drawn. On hole 17 only the top 4 yards of the strip lie inside the map, so only a cap shows at the bottom, and its end overlaps the 5.3-yard collar (no rough gap is left there). Ponds, and a kidney-shaped green, are still approximate; fairway beyond the window is cut off. Slope and grade stay placeholders.
+- **Not checked:** a real phone, and the live site (see the change log).
+
+**Results (2026-12-10).** 287 logic tests (29 new), 60 script tests, 16 rules tests and `npm run test:map` 50 of 50 pass (18 Farmington Woods holes, the pond tap, the 18 Drumlins holes and the rest).
+
 ### BUG · US02 Club setup: a club saved right after another is kept, and saves never wait on the signal (#57, added 2026-12-06)
 
 `saveClub`, `saveHandicap` and `removeClub` now write through `writeWithoutBlocking` (the helper rounds and scores use). The page saves the club and yardage that were on screen at the tap, closes the editor only if it still shows that club, disables Save only for the club being saved, and shows the new value at once (the re-read afterwards is quiet and never replaces a newer write). `saveClub` and `removeClub` refuse a blank name before any write (`checkClubName` in `profile-logic.js`).
