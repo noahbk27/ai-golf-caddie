@@ -98,7 +98,7 @@ Items here come before everything else in this file.
 - Given I am signed in, when I tap "Start Round", then I can search for a course by name and select it.
 - Given I've selected a course, when I view the starting hole screen, then it defaults to hole 1, but I can change it if needed.
 - Given I start a round at hole 7, when I proceed to hole 8, then the app auto-advances without asking for confirmation.
-- Given the course does not exist in the system, when I search for it, then I see "Course not found" with an option to contact support. (negative)
+- Given the course does not exist in the system, when I search for it, then I see "Course not found" with an option to contact support. (negative) The support address in the prototype, `support@caddie.app`, is a placeholder, not a monitored inbox.
 
 **Evidence.** CB — course data includes yardage, par, hazards, and slope (for putting).
 
