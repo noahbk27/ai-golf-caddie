@@ -245,3 +245,59 @@ test('#94 AC8: the legend code is unchanged, so Farmington Woods reads "Farmingt
   assert.equal(FARM.name.replace(/\s+(Country Club|Golf Club|Golf Course)$/i, ''), 'Farmington Woods');
   assert.equal(DRUMLINS.name.replace(/\s+(Country Club|Golf Club|Golf Course)$/i, ''), 'Drumlins');
 });
+
+// ---- the fairway: one vertical oval per hole (the owner's change after the first previews, 2026-12-10) ----
+
+const { bearingBetween } = require('../assets/shortgame.js');
+// Where each hole's fairway oval ends, yards up the line of play from the pin (negative is below it), and how wide it is, from the
+// screenshots. null = no fairway in the frame (holes 7 and 15), so only the collar is drawn.
+const FAIRWAY_TOP = [-13.4, -18.8, -4.7, -7.7, -9.4, -12.3, null, -15.6, 21.2, -12, -9.1, -14.2, -10.5, -15.6, null, 21.9, -23.9, -2];
+const FAIRWAY_WIDTH = [23.4, 16.8, 22.9, 11.2, 16.9, 19.4, null, 9.1, 26, 15.4, 24.2, 24.2, 9.9, 24.4, null, 25.1, 10.6, 15.6];
+// greens, bunkers, water and collars as the owner approved them in the first previews
+const KEPT_PARTS_HASH = '1aa22147f7e71f00851f477b2c03b63d1afb93cf3b25c6a6baefee50dc1b6014';
+const isCollar = (o, s) => o.x === 0 && o.y === 0 && o.rotation === s.green.rotation;
+const patchesOf = (s) => s.fairway.filter((o) => !isCollar(o, s));
+
+test('#94 fairway: each hole has at most one fairway oval besides the collar, and none on holes 7 and 15 where no fairway is in the frame', () => {
+  shapes.forEach((s, i) => {
+    const patches = patchesOf(s);
+    assert.equal(patches.length, FAIRWAY_TOP[i] === null ? 0 : 1, `hole ${i + 1}`);
+  });
+  assert.deepEqual(shapes.map((s, i) => (patchesOf(s).length ? 0 : i + 1)).filter(Boolean), [7, 15]);
+});
+
+test('#94 fairway: the oval is vertical on the play-up map (its rotation is the tee-to-green bearing), as wide as the fairway, and stops where the fairway ends', () => {
+  shapes.forEach((s, i) => {
+    if (FAIRWAY_TOP[i] === null) return;
+    const play = bearingBetween(FARM.holeTees[i], FARM.holeGreens[i]);
+    const [oval] = patchesOf(s);
+    const turn = (((oval.rotation - play) % 180) + 180) % 180;
+    assert.ok(turn < 0.2 || turn > 179.8, `hole ${i + 1}: ${turn} degrees off the line of play`);
+    const g = geometryFor(FARM, i + 1);
+    const e = g.fairway[g.fairway.length - 1];
+    near((130 - (e.cy - e.ry)) / 5, FAIRWAY_TOP[i], 0.3); // the top end, in yards up from the pin
+    near((2 * e.rx) / 5, FAIRWAY_WIDTH[i], 0.2);
+  });
+});
+
+test('#94 fairway: it runs up from the bottom edge of the map on every hole that has one (the lower end is carried past the edge)', () => {
+  shapes.forEach((s, i) => {
+    if (FAIRWAY_TOP[i] === null) return;
+    const g = geometryFor(FARM, i + 1);
+    const e = g.fairway[g.fairway.length - 1];
+    assert.ok(e.cy + e.ry >= g.viewBox.height, `hole ${i + 1}: the oval ends above the bottom edge`);
+  });
+});
+
+test('#94 fairway (negative): above where it ends, the line of play reads rough, not fairway, on holes 3, 9, 16 and 18, so nothing is joined up that is not', () => {
+  for (const hole of [3, 9, 16, 18]) {
+    const g = geometryFor(FARM, hole);
+    const e = g.fairway[g.fairway.length - 1];
+    assert.equal(lieAtPoint({ x: e.cx, y: e.cy - e.ry - 7.5 }, g), 'rough', `hole ${hole}`);
+  }
+});
+
+test('#94 fairway (negative): the greens, bunkers, water and collars are exactly as approved in the first previews', () => {
+  const kept = shapes.map((s) => ({ green: s.green, bunkers: s.bunkers, water: s.water, collar: s.fairway.filter((o) => isCollar(o, s)) }));
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify(kept)).digest('hex'), KEPT_PARTS_HASH);
+});
