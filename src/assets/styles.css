@@ -640,15 +640,18 @@ a.link-btn { text-decoration: none; }
 
 /* "Use my location" on the recommendation page (US04c): on the same row as the distance and "yards",
    aligned right, with the field narrowed and the button compact so it fits at 375 px (#113). */
-#distance-section .handicap-row { align-items: center; gap: 8px; margin-bottom: 14px; }
-#distance-section .handicap-row input { width: 60px; }
+#distance-section .handicap-row { align-items: center; gap: 6px; margin-bottom: 14px; }
+/* Wide enough for 600 in the widest digits with room to spare, and no up/down arrows eating the digits (#119). */
+#distance-section .handicap-row input { width: 66px; -moz-appearance: textfield; appearance: textfield; }
+#distance-section .handicap-row input::-webkit-inner-spin-button,
+#distance-section .handicap-row input::-webkit-outer-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
 .handicap-row .gps-accuracy { font-size: 12px; font-weight: 600; color: var(--turf-700); white-space: nowrap; }
 .gps-btn {
   flex: none;
   margin-left: auto;
   white-space: nowrap;
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 9px;
   border: 1.5px solid var(--turf-600);
   background: transparent;
   border-radius: 999px;
