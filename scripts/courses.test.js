@@ -19,9 +19,9 @@ const SCRIPT = fs.readFileSync(path.join(__dirname, 'upsert-courses.js'), 'utf8'
 const LIB = fs.readFileSync(path.join(__dirname, 'courses-lib.js'), 'utf8');
 const GOOD = { id: 'test-course', name: 'Test Course', holes: 9, par: 36, slope: 120 };
 
-test('the data file passes the checks and publishes Drumlins only', () => {
+test('the data file passes the checks and publishes Drumlins and Farmington Woods (#91)', () => {
   assert.deepEqual(validateFile(DATA), []);
-  assert.deepEqual(DATA.map((c) => c.id), ['drumlins']);
+  assert.deepEqual(DATA.map((c) => c.id), ['drumlins', 'farmington-woods']);
 });
 
 test('the Drumlins entry matches the app\'s own Drumlins table (pars, yards, slope)', () => {
@@ -145,7 +145,7 @@ test('#55 AC5: the local file is placeholder data in an object, passes the check
   assert.equal(r.courses.length, 8);
   assert.match(LOCAL.note, /LOCAL ONLY, PLACEHOLDER DATA/);
   assert.deepEqual(seedList(DATA, r.courses).problems, []);
-  assert.equal(seedList(DATA, r.courses).courses.length, 9);
+  assert.equal(seedList(DATA, r.courses).courses.length, 10); // 2 real (Drumlins, Farmington Woods since #91) + 8 placeholders
   assert.ok(r.courses.every((c) => c.holeYards === undefined && c.holePars === undefined), 'placeholders have no per-hole data');
 });
 

@@ -44,7 +44,7 @@ test('#55 AC2: the seed loads the live file and the local file and writes every 
   assert.match(SEED, /toRestFields\(toData\(course\)\)/);
   const live = JSON.parse(read('scripts', 'courses-data.json'));
   const local = JSON.parse(read('scripts', 'local-courses.json')).courses;
-  assert.equal(live.length + local.length, 9);
+  assert.equal(live.length + local.length, 10); // 2 real (Drumlins, and Farmington Woods since #91) + 8 placeholders
 });
 
 test('#55 AC3 (negative): the seed writes only when courses/ is empty and says so otherwise', () => {
@@ -55,14 +55,14 @@ test('#55 AC3 (negative): the seed writes only when courses/ is empty and says s
 });
 
 test('#55 AC4: the seed has no copy of the Drumlins data', () => {
-  assert.doesNotMatch(CODE, /drumlins|holeYards\s*[:=]\s*\[|holePars\s*[:=]\s*\[|\[\s*475\s*,/i);
+  assert.doesNotMatch(CODE, /drumlins|farmington|holeYards\s*[:=]\s*\[|holePars\s*[:=]\s*\[|\[\s*475\s*,/i);
 });
 
 test('#55 AC5 (negative): the live upsert still defaults to the live file and never names the local file', () => {
   const upsert = read('scripts', 'upsert-courses.js');
   assert.match(upsert, /courses-data\.json/);
   assert.doesNotMatch(upsert, /local-courses/);
-  assert.deepEqual(JSON.parse(read('scripts', 'courses-data.json')).map((c) => c.id), ['drumlins']);
+  assert.deepEqual(JSON.parse(read('scripts', 'courses-data.json')).map((c) => c.id), ['drumlins', 'farmington-woods']);
 });
 
 test('#55 AC6 (negative): no script, README, CLAUDE.md or served file contains the demo login', () => {
