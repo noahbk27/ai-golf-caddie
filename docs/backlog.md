@@ -1,4 +1,4 @@
-# Backlog — Golf Decision System
+# Backlog — AI Golf Caddie
 
 ## Do first
 
