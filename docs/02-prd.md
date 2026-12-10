@@ -81,7 +81,7 @@ Acceptance criteria are the ones in the backlog, verbatim. The agent builds from
 | Phone-first | Every screen in the MVP slice is usable at 375 px wide with no horizontal scrolling. Desktop is a wider phone, not a different layout. | I2-#4, I2-#10 |
 | Recommendations under 10 seconds | From "I need a club recommendation" to seeing the suggestion takes under 10 seconds. No loading spinners that make the golfer doubt it. | G5, I1-#1 |
 | No internet required for core recommendations | The app can suggest a club while out of cell service. (Course data and learning can be online.) | Golfers play in remote areas. |
-| Club distance ranges are the source of truth | The app never suggests a club outside the golfer's input range. Carry distance ≠ rangefinder distance — the app must respect the golfer's own data. | I2-#1, I2-#2 |
+| Club distances are the source of truth | The app never suggests a club the golfer doesn't own, and it sizes the shot to the golfer's own carry distance for that club. Carry distance ≠ rangefinder distance — the app must respect the golfer's own data. | I2-#1, I2-#2 |
 | Lie affects the recommendation | Short game and approach recommendations change based on fairway vs. rough vs. sand. Not the same suggestion every time. | I1-#2, I2-#1 |
 | Empty and error states everywhere | Every screen has a defined empty state ("Start a round first") and every form has a defined error message. Listed per story in the backlog. | Course convention; CLAUDE.md |
 | Runs from the repo | Someone else can clone the repo and run it from the README in under ten minutes. | CP-M4 definition of "working" |
@@ -94,7 +94,7 @@ Acceptance criteria are the ones in the backlog, verbatim. The agent builds from
 *Decides: what does the person actually do, in what order, and what do they see?*
 
 1. **Sign in.** Email + password. Wrong password → same page, one message, nothing leaked. (US01)
-2. **Club setup.** Add handicap (whole number). Add clubs by name, input carry distance range (min–max yards). Validation errors inline. (US02)
+2. **Club setup.** Add handicap (whole number). Add clubs by name, each with one carry distance in yards. Validation errors inline. (US02)
 3. **Start round.** Select course by name (search). App defaults to hole 1, but golfer can change it. (US03)
 4. **Request club recommendation.** On hole 1, golfer taps "Recommend club". App uses GPS to detect distance to pin and lie and shows it on screen. App suggests a club from their bag with reasoning (e.g., "6 Iron — 155 yds mid-range for fairway"). Golfer can override and choose a different club. (US04)
 5. **Short game guidance.** Within 30 yards, golfer taps "Short game", sees bird's-eye map, marks ball position, sees recommended approach (chip, pitch, pitch-and-run) based on lie and distance. (US05)
@@ -110,7 +110,7 @@ Wireframes for steps 4, 5, 6, and 7 land in docs/design/wireframes/ by Lab 6.
 
 - **Golfer** — email, password (hashed, never stored plain). Owns rounds.
 - **Handicap** — one value per golfer; used to calibrate recommendations.
-- **Club** — belongs to one golfer; has name (e.g., "7 Iron") and carry distance range (min, max). Golfer may own 14 clubs or 6.
+- **Club** — belongs to one golfer; has name (e.g., "7 Iron") and one carry distance in whole yards. Golfer may own 14 clubs or 6.
 - **Round** — golfer, course, starting hole, date. A round is 9 or 18 holes.
 - **Score** — round, hole number, number of strokes. Empty until played.
 - **Recommendation** — not stored. Computed from (golfer's clubs, distance, lie, handicap, current hole).
@@ -147,3 +147,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-09-27 | v1.0 — first complete draft after Workshop 2 peer review | CP-M2 |
 | 2026-10-22 | v1.1 — moved US06 (putting) from Should into the MVP slice; added it to §4 and §6; resolved the §8 open question on putting; MVP story count is now seven | `decisions/putting-promoted-to-must.md` |
 | 2026-11-02 | v1.2 (change log and §8 only) — lie selection grows from three categories to five (tee, fairway, rough, deep rough, sand) and the club recommendation now includes a swing percent. §8 lie question updated | `decisions/club-selection-own-rules.md`, US04b in the backlog |
+| 2026-12-10 | v1.3 — club distance is one carry yardage per club, not a min–max range (§5 constraint, §6 step 2, §7 Club), as built since 2026-10-01 | `decisions/club-distance-single-value.md`, architecture doc §9 |
