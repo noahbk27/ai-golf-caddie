@@ -1,6 +1,6 @@
 # Product Requirements Document — CP-M2
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.1, 2026-10-22 · **Status.** Living — revised as the build teaches us things.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.3, 2026-12-10 · **Status.** Living — revised as the build teaches us things.
 
 **Inputs.** 01-concept-brief.md · research/interview-01.md, research/interview-02.md · backlog.md (stories US01–US10, MoSCoW, MVP slice).
 
@@ -41,7 +41,7 @@ What they do today. They ask a friend (I1-#1), they drop down a club without a r
 | Real-time multiplayer or group play. | Both golfers play solo or vs. one opponent at the same location. Live scoring or spectator features are not MVP needs. Protects from real-time infrastructure. |
 | Fitness tracking or step counting. | Not asked for and outside the decision-making mission. Protects scope. |
 | Integration with other golf apps. | MVP is standalone. Other integrations can come later. |
-| Voice-only interface or hands-free recommendations. | Phone screen works; voice adds complexity. Apple Watch provides quick access without requiring voice. |
+| Voice-only interface or hands-free recommendations. | Phone screen works; voice adds complexity. |
 | Coaching or comparison to pro/tour data. | Out of scope. The app is about the golfer's own decisions, not PGA benchmarks. |
 
 These are refusals for this semester, not features on a waiting list. Anything moved back into scope gets a decision record in docs/decisions/ and a line in the change log.
@@ -64,11 +64,23 @@ The MVP slice — build these, in this order, and nothing else until they all wo
 | US08 | Record score and track statistics | Closes the loop. Data for future learning (US09). |
 | US06 | Putting guidance with slope and line | Moved from Should to Must — see `decisions/putting-promoted-to-must.md`. |
 
-Should — after the slice is demonstrable end to end: US07 (competitive match mode).
+Stories added since October, all built (backlog.md has their acceptance criteria):
 
-Could: US09 (shot learning), US10 (public read-only summary). Built only if the Shoulds are done and tested.
+| Story | Requirement | Why it was added |
+| --- | --- | --- |
+| US01b | A golfer creates an account with an email and a password | Sign-in needs accounts; each golfer's data is theirs (#45) |
+| US01c | A golfer resets a forgotten password | The live site has real accounts and no way back in (#61) |
+| US04b | Club selection follows the golfer's own rules (five lies, lighter swing, driver only off the tee) | The owner's rules replaced "closest club" (`decisions/club-selection-own-rules.md`) |
+| US05b | Short-game maps of the real Drumlins holes, traced from OpenStreetMap | A believable map for the demo course (#75, #78) |
+| US05c | Farmington Woods as a second real course, with its own traced maps, water and a penalty drop | A second course shows the approach is not one hard-coded hole (#91, #94) |
+| US08b | Past rounds: list, view and fix a score, delete | Rounds were saved but could not be seen again (#42) |
+| US08c | Skip a hole without a score, go back to a previous hole | A golfer does not always score every hole (#88) |
 
-Won't: swing coaching, hole-by-hole strategy guides, real-time multiplayer.
+Should — after the slice is demonstrable end to end: US07 (competitive match mode), not built.
+
+Could: US09 (shot learning), US10 (public read-only summary), both not built. Built only if the Shoulds are done and tested.
+
+Won't: swing coaching, hole-by-hole strategy guides, real-time multiplayer, fitness tracking, integrations, voice, pro-tour comparison (§3).
 
 Acceptance criteria are the ones in the backlog, verbatim. The agent builds from those; the test plan (CP-M4) maps to them by story and AC number.
 
@@ -81,7 +93,7 @@ Acceptance criteria are the ones in the backlog, verbatim. The agent builds from
 | Phone-first | Every screen in the MVP slice is usable at 375 px wide with no horizontal scrolling. Desktop is a wider phone, not a different layout. | I2-#4, I2-#10 |
 | Recommendations under 10 seconds | From "I need a club recommendation" to seeing the suggestion takes under 10 seconds. No loading spinners that make the golfer doubt it. | G5, I1-#1 |
 | No internet required for core recommendations | The app can suggest a club while out of cell service. (Course data and learning can be online.) | Golfers play in remote areas. |
-| Club distance ranges are the source of truth | The app never suggests a club outside the golfer's input range. Carry distance ≠ rangefinder distance — the app must respect the golfer's own data. | I2-#1, I2-#2 |
+| Club distances are the source of truth | The app never suggests a club the golfer doesn't own, and it sizes the shot to the golfer's own carry distance for that club. Carry distance ≠ rangefinder distance — the app must respect the golfer's own data. | I2-#1, I2-#2 |
 | Lie affects the recommendation | Short game and approach recommendations change based on fairway vs. rough vs. sand. Not the same suggestion every time. | I1-#2, I2-#1 |
 | Empty and error states everywhere | Every screen has a defined empty state ("Start a round first") and every form has a defined error message. Listed per story in the backlog. | Course convention; CLAUDE.md |
 | Runs from the repo | Someone else can clone the repo and run it from the README in under ten minutes. | CP-M4 definition of "working" |
@@ -94,10 +106,10 @@ Acceptance criteria are the ones in the backlog, verbatim. The agent builds from
 *Decides: what does the person actually do, in what order, and what do they see?*
 
 1. **Sign in.** Email + password. Wrong password → same page, one message, nothing leaked. (US01)
-2. **Club setup.** Add handicap (whole number). Add clubs by name, input carry distance range (min–max yards). Validation errors inline. (US02)
+2. **Club setup.** Add a handicap (a signed number with one decimal; a plus handicap is negative, shown as "+2.3"). Add clubs by name, each with one carry distance in yards. Validation errors inline. (US02)
 3. **Start round.** Select course by name (search). App defaults to hole 1, but golfer can change it. (US03)
-4. **Request club recommendation.** On hole 1, golfer taps "Recommend club". App uses GPS to detect distance to pin and lie and shows it on screen. App suggests a club from their bag with reasoning (e.g., "6 Iron — 155 yds mid-range for fairway"). Golfer can override and choose a different club. (US04)
-5. **Short game guidance.** Within 30 yards, golfer taps "Short game", sees bird's-eye map, marks ball position, sees recommended approach (chip, pitch, pitch-and-run) based on lie and distance. (US05)
+4. **Request club recommendation.** On hole 1, golfer taps "Recommend club". Golfer types the distance to the pin from their rangefinder and picks the lie (tee, fairway, rough, deep rough or sand). GPS distance is post-MVP (US04c). App suggests a club from their bag with reasoning (e.g., "6 Iron — 155 yds mid-range for fairway"). Golfer can override and choose a different club. (US04)
+5. **Short game guidance.** Within 30 yards, golfer taps "Short game", sees bird's-eye map, marks ball position, sees recommended approach (putt, chip, pitch or bump & run) based on lie and distance. (US05)
 6. **Putting guidance.** On the green, golfer taps "Read the green", sees a bird's-eye view with slope arrows, marks ball position, sees the putting line and a soft/medium/firm speed call. (US06)
 7. **Record score.** After finishing hole, golfer enters strokes and taps Save. App advances to next hole. (US08)
 8. **Repeat steps 4–7** for every hole in the round.
@@ -109,8 +121,8 @@ Wireframes for steps 4, 5, 6, and 7 land in docs/design/wireframes/ by Lab 6.
 *Decides: what are the things, and how do they relate? (Shape only — the storage technology is a CP-M3 decision.)*
 
 - **Golfer** — email, password (hashed, never stored plain). Owns rounds.
-- **Handicap** — one value per golfer; used to calibrate recommendations.
-- **Club** — belongs to one golfer; has name (e.g., "7 Iron") and carry distance range (min, max). Golfer may own 14 clubs or 6.
+- **Handicap** — one value per golfer, a signed number with one decimal (negative means a plus handicap). Stored for the golfer; the recommendation does not yet use it (`recommendClub(clubs, distance, lie)` takes no handicap).
+- **Club** — belongs to one golfer; has name (e.g., "7 Iron") and one carry distance in whole yards. Golfer may own 14 clubs or 6.
 - **Round** — golfer, course, starting hole, date. A round is 9 or 18 holes.
 - **Score** — round, hole number, number of strokes. Empty until played.
 - **Recommendation** — not stored. Computed from (golfer's clubs, distance, lie, handicap, current hole).
@@ -123,12 +135,15 @@ Later stories add: Round.opponent_score (US07), Round.learning_history (US09). N
 
 | Question | Why it matters | Resolve by |
 | --- | --- | --- |
-| Should course selection be a searchable list or free text? | A list enables course-specific data (hazards, slope); free text keeps MVP light. Current lean: searchable list of top 1000 courses, optional. | CP-M3 — defer if time-constrained. Free text + "course not found" is the fallback. |
-| How precise does lie selection need to be (fairway/rough/sand) or should it be more fine-grained (deep rough, hardpan, etc.)? | Affects recommendation accuracy. Too many options paralyzes the golfer; too few misses the situation. Current lean: five categories (tee, fairway, rough, deep rough, sand), per `decisions/club-selection-own-rules.md`. Still to test with one golfer. | Before Lab 5. Test with one golfer. |
-| Should the app suggest a *club* or a *shot*? (E.g., "7 Iron" vs. "3/4 swing with a 6 Iron"?) | Current design suggests a club. Suggesting a shot (with swing length) is more precise but requires more input. | CP-M3. Lean: club only for MVP. |
-| When a golfer enters a club distance range, how do we know it's honest? | Garbage in, garbage out. If they say "7 Iron: 200–220 yards" when it's actually 150–165, recommendations will be wrong. | After MVP. Suggest a validation round where the golfer records actual distances, or offer a PGA table as a baseline. |
+| Where does a real course database come from? | The seeded courses (two real, Drumlins and Farmington Woods, plus a free-text "course not found") are enough for the demo, not for a golfer at any other course. | After MVP. |
+| When a golfer enters a club distance, how do we know it's honest? | Garbage in, garbage out. If they say "7 Iron: 200–220 yards" when it's actually 150–165, recommendations will be wrong. | After MVP. Suggest a validation round where the golfer records actual distances, or offer a PGA table as a baseline. |
 
-**Resolved:** should putting guidance (US06) be in MVP or Should? Moved to Must on 2026-10-22 — see `decisions/putting-promoted-to-must.md`. The elevation-data concern that kept it in Should is handled with a deterministic placeholder slope (per-hole, not real contour data), the same kind of stand-in already used for lie factors and short-game geometry.
+**Resolved:**
+
+- Searchable list or free text for course selection? Both: a searchable list of seeded courses (Drumlins and Farmington Woods are real, with par and yardage per hole) and a free-text "course not found" fallback. The list-of-1000 idea stays post-MVP (architecture doc §7).
+- How precise should lie selection be? Five categories — tee, fairway, rough, deep rough, sand — per `decisions/club-selection-own-rules.md`; the short game has its own four (fringe, fairway, rough, sand) per `decisions/short-game-own-rules.md`. The plan to test this with one golfer before Lab 5 left no record in the repo, so the five are decided on the owner's own rules, not on a test.
+- A club or a shot? A club with a swing percent for the full shot (US04b), and a shot type with a club and strength for the short game (US05). Neither suggests a swing length beyond that percent.
+- Should putting guidance (US06) be in MVP or Should? Moved to Must on 2026-10-22 — see `decisions/putting-promoted-to-must.md`. The elevation-data concern that kept it in Should is handled with a deterministic placeholder slope (per-hole, not real contour data), the same kind of stand-in already used for lie factors and short-game geometry.
 
 ## 9 · What "done" means
 
@@ -147,3 +162,11 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-09-27 | v1.0 — first complete draft after Workshop 2 peer review | CP-M2 |
 | 2026-10-22 | v1.1 — moved US06 (putting) from Should into the MVP slice; added it to §4 and §6; resolved the §8 open question on putting; MVP story count is now seven | `decisions/putting-promoted-to-must.md` |
 | 2026-11-02 | v1.2 (change log and §8 only) — lie selection grows from three categories to five (tee, fairway, rough, deep rough, sand) and the club recommendation now includes a swing percent. §8 lie question updated | `decisions/club-selection-own-rules.md`, US04b in the backlog |
+| 2026-12-10 | v1.3 — club distance is one carry yardage per club, not a min–max range (§5 constraint, §6 step 2, §7 Club), as built since 2026-10-01 | `decisions/club-distance-single-value.md`, architecture doc §9 |
+| 2026-12-10 | v1.3 — handicap is a signed number with one decimal, not a whole number (§6 step 2, §7), as built since 2026-10-01; §7 now says the recommendation does not use it yet | `decisions/handicap-signed-one-decimal.md`, architecture doc §3 and §9 |
+| 2026-12-10 | v1.3 — distance to the pin is typed in, not read from GPS (§6 step 4), which keeps recommendations offline; GPS is post-MVP as US04c | architecture doc §7 and §9, US04c in the backlog |
+| 2026-12-10 | v1.3 — §8: closed the course-list, lie-precision and club-or-shot questions with what was built; replaced the club-range honesty question's "range" wording; added the real-course-database question | architecture doc §9, `decisions/club-selection-own-rules.md`, `decisions/short-game-own-rules.md` |
+| 2026-12-10 | v1.3 — §4: added the seven stories built since October (US01b, US01c, US04b, US05b, US05c, US08b, US08c) with why each exists; the Should and Could lines say US07, US09 and US10 are not built; the Won't line is the full list from §3 | backlog.md MoSCoW table, GitHub issues #42, #45, #61, #75, #78, #88, #91, #94 |
+| 2026-12-10 | v1.3 — version line brought to 1.3 (it still read 1.1, 2026-10-22, although v1.2 was in this log since 2026-11-02) | rubric review, #110 |
+| 2026-12-10 | v1.3 — §6 step 5: "pitch-and-run" is "Bump & run", the name the app and `decisions/short-game-own-rules.md` use; a putt from the fringe is listed too | `src/assets/shortgame.js`, `decisions/short-game-own-rules.md` |
+| 2026-12-10 | v1.3 — §3: removed the Apple Watch sentence from the voice non-goal; nothing in the product or the backlog uses a watch | rubric review, #110 |

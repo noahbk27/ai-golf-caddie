@@ -35,8 +35,9 @@ A live, real-auth app was asked for directly. The documented gate is that mock a
 - **The Flutter port is deferred, not cancelled.** The HTML pages still cannot be reused in Flutter, so the screens get written twice if the port happens. The architecture doc's Nov 1 tripwire is effectively taken here.
 - **Two code paths to keep honest.** Until a port, the web modules are the only implementation. `recommendClub()` stays pure so the later Dart version remains a translation.
 
-## Docs updated to match
+## Docs updated to match — applied
 
-- `docs/03-architecture.md` — change-log row only (v0.5). The body (§1 "port is not started", §7 tripwire wording, and the version line) still describes Flutter as the next step and has not been revised.
+**Applied in:** the modules in #8 (PR #15, `be08d6f`), #9 (PR #16, `d7107fd`) and #10 (PR #17, `8ab67ef`) on 2026-10-28; the live deploy in #11 (`ae207a8`, 2026-12-05); the architecture doc's body in `e36bb9a` (v0.12, 2026-12-07); the README as the run steps changed (first in `713d0e8`).
 
-Not updated, pending a decision: `docs/02-prd.md`, `docs/backlog.md`, `README.md`.
+- `docs/03-architecture.md` — change-log row v0.5 first; the body (§1, §7 tripwire wording, the version line) was revised in v0.12 (2026-12-07) and the front-end row in v0.21 (2026-12-10).
+- `README.md` and the backlog's DEV entries (#11, #44, #50, #52, #55) describe the Firebase build. `docs/02-prd.md` needs no change for the host (§5 leaves language, framework, database and host to the architecture doc).

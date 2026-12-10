@@ -24,10 +24,10 @@ Keeping US06 in the MVP recording means the demo covers the single pain point bo
 - **Putting's placeholder slope is now load-bearing**, not a bonus feature's placeholder. If the synthetic slope data reads as obviously fake in the Dec 11 demo, it reflects on a Must story, not a Should.
 - **The Flutter port gains a fourth pure function** (`puttingGuidance()`, alongside `recommendClub()` and `shortGameApproach()`) that has to ship by Nov 22, not whenever time allows after the Shoulds.
 
-## Docs updated to match
+## Docs updated to match — applied in `d509e19` (2026-10-22)
 
 - `docs/02-prd.md` — §4 requirements table, §6 golfer's path (new step 6), §8 (open question resolved), §9 (six → seven stories), version bump to 1.1, change log.
 - `docs/backlog.md` — MoSCoW table (US06 moved to Must), "Why Should isn't Must" reworded, MVP slice chain and its demo description.
 - `docs/03-architecture.md` — MVP slice range in the intro, the prototype map's putting.html comment, added `puttingGuidance()` to the target Flutter/Firebase map and the box table, added a putting row to the data model, added US06's algorithm to §5, tripwire story count (six → seven), the risks section's synthetic-data bullet, §9's resolved-questions table, version bump to 0.3, change log.
 
-Not updated: `README.md` still describes putting as something that "can follow once GPS and elevation data are integrated" (under "Why club recommendation before putting?"). That line is now stale, but `README.md` isn't one of the truth-bearing docs listed in `CLAUDE.md`, so it was left alone pending a decision on whether to revise it too.
+The README line that called putting something that "can follow once GPS and elevation data are integrated" was revised in the same commit (`d509e19` touched `README.md`) and is no longer in the README, whose "Why club recommendation before putting?" paragraph now says putting is in the MVP slice.

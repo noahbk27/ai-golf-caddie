@@ -1,4 +1,4 @@
-# Backlog — Golf Decision System
+# Backlog — AI Golf Caddie
 
 ## Do first
 
@@ -18,7 +18,7 @@ Items here come before everything else in this file.
 
 - Given I am on the sign-in page, when I enter a registered email and the correct password, then I land on my dashboard.
 - Given I enter a registered email and the wrong password, when I submit, then I stay on the sign-in page, see "Email or password is incorrect", and no dashboard is shown. (negative)
-- Given I am not signed in, when I open any page that saves data (start round, enter score, edit clubs), then I am redirected to sign in.
+- Given I am not signed in, when I open any page that saves data (start round, enter score), then I am redirected to sign in.
 
 **Evidence.** CB — account needed to persist personalized data (handicap, clubs, history).
 
@@ -98,7 +98,7 @@ Items here come before everything else in this file.
 - Given I am signed in, when I tap "Start Round", then I can search for a course by name and select it.
 - Given I've selected a course, when I view the starting hole screen, then it defaults to hole 1, but I can change it if needed.
 - Given I start a round at hole 7, when I proceed to hole 8, then the app auto-advances without asking for confirmation.
-- Given the course does not exist in the system, when I search for it, then I see "Course not found" with an option to contact support. (negative)
+- Given the course does not exist in the system, when I search for it, then I see "Course not found" with an option to contact support. (negative) The support address in the prototype, `support@caddie.app`, is a placeholder, not a monitored inbox.
 
 **Evidence.** CB — course data includes yardage, par, hazards, and slope (for putting).
 
@@ -114,7 +114,7 @@ Items here come before everything else in this file.
 - Given I haven't provided enough information (e.g., no distance input), when I request a recommendation, then it asks clarifying questions like "Distance to pin?" or "Are you in the fairway?".
 - Given the system recommended a 7 Iron, when I believe a different club is better, then I can select a different club from my bag.
 - Given I only have certain clubs in my bag, when I request a recommendation, then it only recommends clubs I actually own. (negative)
-- Given I'm off the fairway, when I request a recommendation, then the suggestion accounts for my lie (fairway, rough, sand) in the club choice.
+- Given I'm off the fairway, when I request a recommendation, then the suggestion accounts for my lie (tee, fairway, rough, deep rough or sand) in the club choice.
 
 **Evidence.** I1-#1 "ask a friend… if I've been hitting a certain club well"; I2-#1 "use a rangefinder… usually drop down a club"; I1-#2 "chose the wrong club… [led to] bad position for the next shot."
 
@@ -134,9 +134,26 @@ Items here come before everything else in this file.
 - From sand within 50 yards of the pin, always recommend the Sand Wedge. If the golfer has none, recommend the owned club with the most loft.
 - Only ever recommend a club the golfer owns.
 
-**Acceptance criteria** (to be written as Given/When/Then when the issue is created)
+**Acceptance criteria.** Written from the rules above after the code was built; each is covered by the test of the same number in `src/test/recommend.test.js` ("US04b ACn").
+
+1. Given the target falls between two clubs I own, when I request a recommendation, then I get the longer club with a lighter swing, shown as a percent of full power to the nearest 5%.
+2. Given the target is within 25% of the gap above the shorter club, when I request a recommendation, then I get the shorter club at a full swing; at exactly 25% it is the longer club.
+3. Given a lie, when I request a recommendation, then the distance to the pin is divided by that lie's factor (tee 1.0, fairway 1.0, rough 0.92, deep rough 0.85, sand 0.87), so a different lie can change the club.
+4. Given I am not on the tee, when I request a recommendation, then it never recommends the Driver. (negative)
+5. Given I am in deep rough, or in sand more than 50 yards from the pin, when I request a recommendation, then it never recommends a club longer than a 7 iron; 8 and 9 iron and the wedges are allowed. (negative)
+6. Given I am in sand within 50 yards of the pin, when I request a recommendation, then it is the Sand Wedge, or the owned club with the most loft if I have none.
+7. Given any bag, lie and distance, when I request a recommendation, then it only ever recommends a club I own. (negative)
+8. Given no club in my bag fits the lie, when I request a recommendation, then I get no club and a reason ("Pick one from your bag"). (negative)
+
+Also tested, unnumbered: below the shortest club it is that club with a lighter swing, and above the longest club it is that club at a full swing; slope and stance never change the recommendation.
 
 **Evidence.** Product owner's own rules, 2026-11-02.
+
+---
+
+### US04c · Distance to the pin from GPS (post-MVP, not built)
+
+Post-MVP: fill in the distance to the pin from the phone's GPS and the stored tee and green coordinates (#75, #91) instead of typing the rangefinder yardage; manual entry stays the offline path (`docs/03-architecture.md` §7).
 
 ---
 
@@ -319,6 +336,8 @@ Found while checking (owner asked for the list before any change): other fairway
 
 ### US07 · Competitive match mode
 
+**Status: Not built:** only one of the two interviewed golfers plays matches, so it serves a narrower need than the Must stories. It also needs strategy rules (when to play aggressive or safe) that haven't been tested with golfers. Nothing in `src/` implements it.
+
 **Story.** As a golfer in a match against an opponent, I want to know if I should play safe or aggressive based on the score so that I can make better strategic decisions.
 
 **Acceptance criteria**
@@ -413,6 +432,8 @@ Version v1.3.0. Added 2026-12-10 (owner). Issue #88. **Shipped 2026-12-10** (PR 
 
 ### US09 · Shot learning and pattern detection
 
+**Status: Not built:** it needs many recorded shot results per golfer before it can learn anything, and the app doesn't record shot outcomes yet. Nothing in `src/` implements it.
+
 **Story.** As a golfer, I want the app to learn from my actual shot results so that recommendations improve over time based on my real performance.
 
 **Acceptance criteria**
@@ -427,6 +448,8 @@ Version v1.3.0. Added 2026-12-10 (owner). Issue #88. **Shipped 2026-12-10** (PR 
 ---
 
 ### US10 · Public read-only summary page (without sign-in)
+
+**Status: Not built:** it would mean making some golfer data readable without signing in, which goes against the app's deny-by-default privacy rules. It also doesn't help a golfer decide on the course, which is the app's core purpose. Nothing in `src/` implements it.
 
 **Story.** As a player, I want a link I can open and see the current round and standings without signing in so that I don't need to download the app.
 
@@ -654,11 +677,11 @@ Build a service worker or a visible "reload needs signal" message only if golfer
 
 ---
 
-### Rejected saves are shown to the golfer (#66, found in #57)
+### Low priority note · Rejected saves are shown to the golfer (#66, found in #57)
 
-Version v1.1.2. Added 2026-12-07. Comes after #65 (shipped 2026-12-09); the slow-tail entry above is now low priority and does not come first; not started.
+**Status: Not planned:** never seen in use. The rules allow golfers to write their own data, so a rejected save is rare. (Owner, 2026-12-10.) Version v1.1.2, added 2026-12-07; GitHub issue #66 is closed as not planned.
 
-**Story.** As a golfer, I want to be told when a save did not go through, so that I never see a club or score vanish with no explanation. Moved from the backlog's low-priority note "Rejected saves are not shown to the golfer" (found in #57). **Comes after the blank-page offline fix. Do not start before that issue is done.**
+**Story.** As a golfer, I want to be told when a save did not go through, so that I never see a club or score vanish with no explanation. Moved from the backlog's low-priority note "Rejected saves are not shown to the golfer" (found in #57).
 
 **What happens today** (measured 2026-12-06, recorded in the #57 section of `docs/test-plan.md`). `writeWithoutBlocking` in `src/assets/db.js` is used by rounds, scores, clubs and handicap.
 
@@ -735,13 +758,17 @@ With today's rules a signed-in golfer writing their own data should not be rejec
 
 | Must | Should | Could | Won't (and why) |
 | --- | --- | --- | --- |
-| US01 sign in | US07 competitive mode | US09 shot learning | In-app payment processing. Neither organizer wanted it (out of scope for MVP). |
-| US02 club setup | | US10 public link | Live scoring broadcast. No evidence of demand; group chat already handles this. |
-| US03 start round | | | Notifications (email/SMS). Group chat does it; not a blocker. |
-| US04 club recommendation | | | Voice commands or hands-free interaction. Feasible but not essential for MVP. |
-| US05 short game guidance | | | Wearable integration. Nice-to-have; not required for core experience. |
+| US01 sign in | US07 competitive mode (not built) | US09 shot learning (not built) | Swing coaching or instruction. Both interviews framed the problem as decisions, not mechanics. |
+| US01b create account (built) | US01c reset a forgotten password (built) | US10 public link (not built) | Hole-by-hole strategy guides or wind and conditions analysis. The app decides shots, it is not a planning tool. |
+| US02 club setup | US05b Drumlins short-game maps (built) | | Real-time multiplayer. Both golfers play solo or against one opponent at the same place. |
+| US03 start round | US05c Farmington Woods as a second course (built) | | Fitness tracking or step counting. Outside the decision-making mission. |
+| US04 club recommendation | US08b round history (built) | | Integrations with other golf apps. The MVP is standalone. |
+| US04b club selection rules (built) | US08c skip a hole (built) | | Voice or hands-free interface. The phone screen works; voice adds complexity. |
+| US05 short game guidance | | | Pro-tour comparison or coaching from tour data. The app is about the golfer's own decisions. |
 | US08 score entry | | | |
 | US06 putting guidance | | | |
+
+Rows marked (built) were added after October and are shipped; the owner placed none of them in the MoSCoW table at the time, so the column each sits in here is the doc's reading (the sub-stories of a Must are Must; features that improve a built Must are Should) and is for the owner to confirm.
 
 ### Why Should isn't Must
 

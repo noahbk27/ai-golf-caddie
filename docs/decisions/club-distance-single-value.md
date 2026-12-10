@@ -20,12 +20,12 @@ Fewer fields per club means faster setup — a golfer adding 15 clubs fills in o
 
 The original range captured real variance — a 7 iron might carry anywhere from 140 to 165 depending on the swing. A single number loses that spread. If recommendation quality (G1, G2 in the PRD) suffers from this simplification once US04 is built, revisit: the range model can come back as a Should/Could without changing the storage shape much (`distance` becomes `{min, max}` again).
 
-## Backlog impact — not yet applied
+## Backlog impact — applied
 
-`docs/backlog.md` US02's acceptance criteria still describe the range model verbatim. They should be edited to:
+**Applied in `03499b9` (2026-10-09, the US02 criteria) and in PRD v1.3 (`a49abba`, 2026-12-10, §5, §6 and §7).** `docs/backlog.md` US02's acceptance criteria described the range model verbatim. They were edited to:
 
 - "when I tap on it, then I can input a carry distance in yards (e.g., '7 Iron: 155 yards')."
 - "Given I leave the distance blank, when I submit, then the club is not saved and I see 'Distance is required'." (negative)
 - Drop the "minimum cannot exceed maximum" AC — there's no second number for it to conflict with.
 
-Leaving this unedited until confirmed, since the backlog is also the CP-M4 test-plan source of truth and shouldn't drift from a single conversation without a deliberate pass.
+US02 now reads this way ("7 Iron: 150 yards", "Distance is required"), and the tests in `src/test/profile.test.js` check the single distance.

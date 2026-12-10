@@ -1,5 +1,5 @@
 {
-  "name": "golf-decision-system-firebase",
+  "name": "ai-golf-caddie",
   "private": true,
   "description": "Firebase tooling for AI Golf Caddie (rules tests). The prototype in src/ has its own package.json.",
   "scripts": {

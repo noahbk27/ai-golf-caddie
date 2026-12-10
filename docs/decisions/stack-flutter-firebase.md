@@ -1,6 +1,6 @@
 # Stack: Flutter on the front end, Firebase on the back end
 
-**Date.** 2026-10-16 · **Status.** Decided — see `docs/03-architecture.md` §6.
+**Date.** 2026-10-16 · **Status.** Decided — see `docs/03-architecture.md` §7 (the Decisions table; §6 is the constraints table). **Partly superseded by `web-first-on-firebase.md` (2026-10-27):** the Firebase back end stands and is built; the Flutter front end is deferred, not cancelled, and the web prototype on Firebase Hosting is what ships.
 
 **Context.** The PRD left language, framework, database, and host open (PRD §5). The golfer uses the app on a phone, on the course, often with weak signal. Recommendations must return in under 10 seconds and work offline. I am a solo builder, and the MVP is due before the live URL on Dec 11.
 

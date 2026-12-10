@@ -1,5 +1,5 @@
 {
-  "name": "golf-decision-system",
+  "name": "ai-golf-caddie",
   "version": "0.1.0",
   "private": true,
   "description": "AI Golf Caddie prototype — plain HTML/JS, no build step. Tests cover the pure logic modules in src/assets/.",

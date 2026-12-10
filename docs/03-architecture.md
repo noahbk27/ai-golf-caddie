@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.18, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.24, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -8,7 +8,7 @@ The PRD deliberately left language, framework, database, and host open (PRD §5)
 
 ## 1 · Where things stand
 
-The app in `src/` is a static HTML prototype: one page per screen, plain JavaScript, no build step, no server. Every "backend" concern is a small module in `src/assets/`. Sign-in (`auth.js`) uses Firebase Authentication, and handicap and clubs (`profile.js`), courses and rounds (`rounds.js`) and scores (`scores.js`) use Firestore, all against the local emulators for now. Pure logic (recommendation, validation, standing) sits in separate storage-free files.
+The app in `src/` is a static HTML prototype: one page per screen, plain JavaScript, no build step, no server. Every "backend" concern is a small module in `src/assets/`. Sign-in (`auth.js`) uses Firebase Authentication, and handicap and clubs (`profile.js`), courses and rounds (`rounds.js`) and scores (`scores.js`) use Firestore, against the local emulators when run from the repo and against the real Firebase project (`ai-golf-caddie-281e1`) on the live site. Pure logic (recommendation, validation, standing) sits in separate storage-free files.
 
 The web prototype on Firebase is what ships. The Nov 1 tripwire fired (early, on 2026-10-27): the Flutter port had not started, so I took the fallback named in `decisions/stack-flutter-firebase.md` and shipped the web app on Firebase Hosting first (`decisions/web-first-on-firebase.md`, see §7). Flutter on Firebase is still the later target. The port is deferred, not cancelled, and is not started.
 
@@ -155,18 +155,18 @@ All three use placeholder values (lie factors, green geometry, slope seed). Outp
 
 | Constraint (PRD §5) | Today | Target |
 |---|---|---|
-| Phone-first, 375 px | Shared `styles.css`, mobile layout | Flutter responsive layout |
-| Recommendations under 10 s | Local computation, instant | Compute on device in Dart. No network call in the recommendation path |
-| Works without internet | Yes, everything is local | Firestore offline persistence (enabled explicitly for web, which does not turn it on by default). Recommendation logic runs on device. Needs one online session per device first to cache the clubs |
-| Data survives restarts | localStorage | Firestore |
-| Runs from the repo | Open `src/index.html` | `flutter run -d chrome` plus Firebase emulators. Needs the Flutter SDK and Firebase CLI installed, so the ten-minute README target is at risk (§8) |
-| Empty and error states | Present on each page | Port with each screen |
+| Phone-first, 375 px | Shared `styles.css`, mobile layout; the short-game, club, offline, skip and reset pages are driven in headless Chrome at 375 px (`npm run test:map` and the other browser checks) | Flutter responsive layout |
+| Recommendations under 10 s | Local computation on the device, instant; the recommendation path has no network call | Compute on device in Dart. No network call in the recommendation path |
+| Works without internet | The recommendation and short-game logic run on the device from the clubs in the Firestore offline cache, so they work with no signal after one online visit per device (`npm run test:offline`, `test:clubs`, `test:map`); sign-in and a first load need a network | Firestore offline persistence (enabled explicitly for web, which does not turn it on by default). Recommendation logic runs on device. Needs one online session per device first to cache the clubs |
+| Data survives restarts | Firestore (the emulators locally, the real project on the live site), with offline persistence on. Nothing is kept in localStorage | Firestore |
+| Runs from the repo | README steps: `npm install`, `npm run emulators`, `node scripts/seed-courses.js`, open http://127.0.0.1:5000 (Node, Java and the Firebase CLI needed; no login) | `flutter run -d chrome` plus Firebase emulators. Needs the Flutter SDK and Firebase CLI installed, so the ten-minute README target is at risk (§8) |
+| Empty and error states | Present on each page (listed per story in the backlog) | Port with each screen |
 
 ## 7 · Decisions
 
 | Decision | Choice | Alternative considered | Why | What it costs |
 |---|---|---|---|---|
-| Front end | Web prototype on Firebase Hosting now (the Nov 1 tripwire fired, see below); Flutter stays the later target | Plain web, React | One codebase for phone and web. A golfer uses this on a phone | The HTML pages cannot be reused. Dart and Flutter are a learning curve on a five-week clock. Android builds are not set up yet |
+| Front end | Plain web on Firebase Hosting, shipped (the Nov 1 tripwire fired, see below); Flutter is a deferred target, not cancelled | Flutter first (the original plan), React | A live, real-auth app was asked for by Dec 11, and plain HTML pages on Hosting delivered it without a Dart rewrite or an Android toolchain. A golfer uses it on a phone, and it works there as a web page | If the Flutter port ever happens the HTML pages cannot be reused and the screens are written twice. No native app or store listing; web only |
 | Back end | Firebase | Own server (FastAPI, Django) | No server to build or host. Auth, database, and hosting come together | Vendor lock-in. Firestore is a document store, so queries across rounds (US08 stats) are less flexible than SQL |
 | Where recommendation logic runs | On device | Cloud Function | Must work offline and return in under 10 s | The rules ship inside the app. Changing them means a new release, not a server edit |
 | Prototype storage | Firestore behind modules (it was localStorage in the first prototype) | localStorage, mock server | Real sign-in and saved data without changing the pages: the modules were the seam for the swap (`decisions/web-first-on-firebase.md`) | Every read is asynchronous, so pages await. A page's first load needs a network, and offline use depends on the browser's cache and Firestore persistence |
@@ -182,8 +182,8 @@ All three use placeholder values (lie factors, green geometry, slope seed). Outp
 - **Time.** CP-M4 is Nov 22 and the live URL is due Dec 11. A port competes with finishing US08 and testing. Resolved: the Nov 1 tripwire fired and web-first was taken (§7, `decisions/web-first-on-firebase.md`), so the Dec 11 live URL no longer depends on a port.
 - **Mock auth stored plain passwords.** Resolved: Firebase Authentication replaced it (#8) and the live site uses it (#11). What remains: the emulators keep their made-up accounts, with plain-text passwords, in `emulator-data/`, which is git-ignored and never deployed (#44). The demo account was removed in #55, so no login is written into the repo.
 - **Offline is not free.** Sign-in needs a network the first time, and a new device has no cached clubs until it has been online once. Firestore web persistence has to be switched on. Mitigation: test US04 and US08 with the network off before CP-M4.
-- **Setup time.** The Flutter SDK and Firebase CLI may break the PRD's ten-minute "runs from the repo" target. Mitigation: the README lists exact versions and commands, and I time a clean setup.
-- **Android toolchain not installed.** Only web builds work today. Without a phone target, Flutter's main advantage over plain web shrinks.
+- **Setup time.** Moot for the web build, which needs Node, Java and the Firebase CLI, not the Flutter SDK. A fresh clone on 2026-12-10 followed the README to a running app (`npm install` about 2 minutes, the emulators about a minute). Returns only if the Flutter port starts.
+- **Android toolchain not installed.** Moot: only web builds are targeted. It returns only if the Flutter port starts.
 - **Synthetic data.** Short-game geometry, lie factors, and putting slope data are placeholders, so output is illustrative, not accurate. This matters more now that putting is Must, not an extra.
 
 ## 9 · Open questions and PRD changes needed
@@ -197,20 +197,20 @@ Resolved by this document:
 | Course list or free text (PRD §8)? | Small seeded list plus free-text fallback |
 | Club or shot (PRD §8)? | Club only for MVP |
 | Putting in MVP or Should (PRD §8)? | **Superseded 2026-10-22:** moved to Must — see `decisions/putting-promoted-to-must.md`. The elevation-data gap is covered by the same kind of placeholder already used for lie factors. |
-| GPS and elevation? | Manual input for MVP. GPS is not in the slice |
+| GPS and elevation? | Manual input for MVP. GPS is not in the slice (US04c, post-MVP) |
+| How precise should lie selection be (PRD §8)? | Five lies for the club (tee, fairway, rough, deep rough, sand) and four for the short game (fringe, fairway, rough, sand), decided on the owner's own rules (`decisions/club-selection-own-rules.md`, `decisions/short-game-own-rules.md`), not on a test with a second golfer |
 
 Still open:
 
 | Question | Why it matters | Resolve by |
 |---|---|---|
 | Where does a real course database come from? | The seeded courses are not enough for US03 beyond a demo | After MVP |
-| How precise should lie selection be (PRD §8)? | Affects recommendation accuracy | Before Lab 5, test with one golfer |
 
-The PRD and backlog still say these, and each needs a change-log line or decision record to match this document:
+The PRD said these until v1.3 (2026-12-10), which now matches this document, with a change-log row for each:
 
-- Club distance is a min–max range (PRD §5, §6, §7; US04 negative AC). The build uses a single yardage.
-- Handicap is a whole number (PRD §6). The build stores a signed number with one decimal.
-- Distance to pin comes from GPS (PRD §6 step 4). The build uses manual entry.
+- Club distance was a min–max range (PRD §5, §6, §7). The build uses a single yardage (`decisions/club-distance-single-value.md`).
+- Handicap was a whole number (PRD §6). The build stores a signed number with one decimal (`decisions/handicap-signed-one-decimal.md`).
+- Distance to pin came from GPS (PRD §6 step 4). The build uses manual entry; GPS is US04c.
 
 ## Change log
 
@@ -231,6 +231,12 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-12-09 | v0.13 (diagram line only): `edit-clubs.html` is removed from the page list in §1; it was an early sign-in stub that nothing linked to except a dashboard note, and club editing is `club-setup.html` | GitHub issue #72 |
 | 2026-12-09 | v0.14 (Course row, target shape and this line only): Drumlins gains `holeTees` and `holeGreens`, 18 `{ lat, lng }` each, from OpenStreetMap (© OpenStreetMap contributors, ODbL), entered by the owner. They are kept for the later GPS feature and for a warning that lists holes whose straight tee-to-green line differs from the scorecard by more than 10%. The scorecard `holeYards` stay the distances the app shows and are never derived from the coordinates. Doglegs read short and hole 18 is steeply downhill, so six holes are listed; the owner reviewed them. No security-rule change | GitHub issue #75 |
 | 2026-12-09 | v0.15 (diagram line, Course row, target shape, the short-game paragraph of §5 and this line only): Drumlins gains `holeShapes`, one `{ green, bunkers, fairway }` per hole in yards, traced from OpenStreetMap screenshots (© OpenStreetMap contributors, ODbL) and approximate. `shortgame.js` gains a pure `geometryFor(course, hole)` that returns a map in the shape of `GEOMETRY` (or null, and the page then keeps the placeholder map), and `inEllipse` takes an optional rotation; `lieAtPoint` and `readSituation` take an optional geometry and default to the placeholder, so existing calls are unchanged. On a traced hole the lies are sand, green, the one-yard fringe, fairway (inside a fairway oval), else rough. The map is drawn play-up. `short-game.html` reads the active round through `rounds.js` and falls back to the placeholder map on any failure. `toRestFields` now writes maps and decimals; `validateCourse` decides what a course may hold. No security-rule change; the recommendation path is untouched and has no network call | GitHub issue #78 |
-| 2026-12-10 | v0.16 (the Round row, the data-model line and this line only): a round gains an optional `skipped` list (US08c, #88). The current hole is now the first hole from the start hole that is neither scored nor skipped (pure `roundProgress` in `round-logic.js`); for a round with no skips it is the hole the old rule gave, proved by a test over every start hole, course length and score count. A skipped hole writes no score, so every total that reads scores is unchanged. |
-| 2026-12-09 | v0.17 (Course row and this line only): Farmington Woods (`farmington-woods`, white tees, 18 holes, par 72) is the second real course, with `holeYards`, `holePars`, `holeTees` and `holeGreens` in `scripts/courses-data.json`. No schema change: its rating, stroke index and tee live in `src/assets/farmington-holes.js` only, as Drumlins' do. It has no `holeShapes` yet (a later issue), so short game keeps the generic map. Holes 15 and 18 are dogleg warnings from the distance check. `holeYards` is the scorecard, never derived from the coordinates. |
-| 2026-12-10 | v0.18 (Course row and this line only): Farmington Woods gains `holeShapes` (#94): 18 holes of green, bunker and fairway ovals, each fairway list starting with a collar round the green as wide as the measured gap, and `water` ovals on holes 2, 5, 6, 13 and 15. A hole's shape may now carry an optional `water` list (at most 8 ovals); `courses-lib.js` validates it and `shortgame.js` reads it as obstacles of kind water: a new `water` lie (after the fringe, before the fairway), a "Penalty drop" result with no club and no power, and water in the way counts like a bunker. The recommendation path is still pure with no network call. Drumlins is unchanged (pinned by a hash test). See `decisions/short-game-own-rules.md`. |
+| 2026-12-09 | v0.17 (Course row and this line only): Farmington Woods (`farmington-woods`, white tees, 18 holes, par 72) is the second real course, with `holeYards`, `holePars`, `holeTees` and `holeGreens` in `scripts/courses-data.json`. No schema change: its rating, stroke index and tee live in `src/assets/farmington-holes.js` only, as Drumlins' do. It has no `holeShapes` yet (a later issue), so short game keeps the generic map. Holes 15 and 18 are dogleg warnings from the distance check. `holeYards` is the scorecard, never derived from the coordinates. | GitHub issue #91 |
+| 2026-12-10 | v0.16 (the Round row, the data-model line and this line only): a round gains an optional `skipped` list (US08c, #88). The current hole is now the first hole from the start hole that is neither scored nor skipped (pure `roundProgress` in `round-logic.js`); for a round with no skips it is the hole the old rule gave, proved by a test over every start hole, course length and score count. A skipped hole writes no score, so every total that reads scores is unchanged. | GitHub issue #88 |
+| 2026-12-10 | v0.18 (Course row and this line only): Farmington Woods gains `holeShapes` (#94): 18 holes of green, bunker and fairway ovals, each fairway list starting with a collar round the green as wide as the measured gap, and `water` ovals on holes 2, 5, 6, 13 and 15. A hole's shape may now carry an optional `water` list (at most 8 ovals); `courses-lib.js` validates it and `shortgame.js` reads it as obstacles of kind water: a new `water` lie (after the fringe, before the fairway), a "Penalty drop" result with no club and no power, and water in the way counts like a bunker. The recommendation path is still pure with no network call. Drumlins is unchanged (pinned by a hash test). See `decisions/short-game-own-rules.md`. | GitHub issue #94 |
+| 2026-12-10 | v0.19 (§6 "Today" column and this line only): the Today column describes the build as it is now: Firestore instead of localStorage, offline through the Firestore cache, the repo run through the emulators instead of opening `src/index.html`, and which browser checks cover 375 px and offline | rubric review, GitHub issue #110 |
+| 2026-12-10 | v0.20 (§1 and this line only): `emulators for now` is replaced by the true split: emulators when run from the repo, the real project on the live site | rubric review, GitHub issue #110 |
+| 2026-12-10 | v0.21 (§7 front-end row and this line only): the row gives the reasoning for the choice that was taken (web first, because a live real-auth app was due) instead of the reasoning for Flutter, and names Flutter first as the alternative | `decisions/web-first-on-firebase.md`, rubric review, GitHub issue #110 |
+| 2026-12-10 | v0.22 (§8 and this line only): the setup-time and Android risks are marked moot for the web build; they return only if the Flutter port starts | `decisions/web-first-on-firebase.md`, rubric review, GitHub issue #110 |
+| 2026-12-10 | v0.23 (§9 and this line only): the lie-precision question moves to resolved, and the PRD mismatches are marked as fixed in PRD v1.3 | rubric review, GitHub issue #110 |
+| 2026-12-10 | v0.24 (change log only): added the missing Why cell to the v0.16, v0.17 and v0.18 rows (GitHub issues #88, #91 and #94) and put the rows in date order, which moves v0.17 (2026-12-09) above v0.16 (2026-12-10); the version numbers are unchanged | rubric review, GitHub issue #110 |

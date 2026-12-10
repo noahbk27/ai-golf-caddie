@@ -1,6 +1,65 @@
-# Golf Decision System
+# AI Golf Caddie
 
 A mobile-first golf app that helps recreational golfers make better club and shot decisions on the course by suggesting appropriate shots based on distance, lie, and match conditions.
+
+## How to run it
+
+**What it is.** A phone-first web app that tells a recreational golfer which club to hit and what short-game shot to play, from their own club distances, the distance to the pin and the lie. It is decision support, not swing coaching.
+
+**Live:** https://ai-golf-caddie-281e1.web.app runs on a real Firebase project (Authentication, Firestore, Hosting). Tap "Create account" to make your own account; your handicap, clubs and rounds are saved to it and are there whenever you sign in again. The live course list is Drumlins Country Club and Farmington Woods, and "course not found" lets you type any other. The steps below run a copy on your own machine against the Firebase emulators, which is what the tests use. Your data is stored in Firestore, not in the page; the browser keeps an offline copy of it so the app still works with no signal after one online visit. Only the web build works.
+
+**1. Install first**
+- Git
+- Node.js 22 or newer
+- Java 21 or newer (the Firestore emulator needs it)
+- Firebase CLI 15 or newer: `npm install -g firebase-tools` (no `firebase login` needed)
+
+**2. Get the code**
+
+```
+git clone https://github.com/noahbk27/ai-golf-caddie.git
+cd ai-golf-caddie
+npm install
+```
+
+`npm install` runs once at the repo root. It takes about 2 minutes, and npm may print warnings about skipped install scripts, which are harmless.
+
+**3. Start it**
+
+1. Start the emulators from the repo root: `npm run emulators` (Windows), or on macOS and Linux `firebase emulators:start --import=emulator-data --export-on-exit=emulator-data`. Both load and save the `emulator-data/` folder (see "Saved data" below). This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
+2. In a second terminal, from the repo root, add the courses: `node scripts/seed-courses.js`. It adds Drumlins and Farmington Woods (the real courses, the same file the live site uses) and eight made-up placeholder courses (emulator only), and nothing else: no account and no clubs. It prints a few 'Warning, … hole N: scorecard … yards, tee to green on the map … yards' lines. These are expected. Scorecard yardage is measured along the fairway, so on doglegs the straight line from tee to green is shorter. On a hole with a big elevation change, the card may list a 'plays like' distance instead. The check only flags the difference for review. The app always uses the scorecard yards. The last line, 'Seeded 10 courses', means it worked. Safe to re-run, but it writes courses only when `courses/` is empty, so it does not update courses already in `emulator-data/`: if you saved the emulators before Farmington Woods was added (or before its hole shapes), stop them, delete `emulator-data/` and seed again to get the current courses (this deletes your local accounts and rounds). You only need it the first time: the courses, accounts, rounds and scores are saved (see below).
+3. Open **http://127.0.0.1:5000** and tap "Create account" with any made-up email and a password of at least 6 characters. These accounts exist only on your machine's emulators. Then add three or four clubs on the club setup screen (for example a Driver, a 7 Iron and a Pitching Wedge, with the yardage you carry each) to get a first club recommendation, and pick Drumlins, Farmington Woods or a placeholder course to start a round.
+4. Stop the emulators with `Ctrl+C` once in the first terminal, and wait for the prompt to come back (a few seconds; press it only once). This saves everything to the `emulator-data/` folder, and `npm run emulators` loads it at the next start, so your account and rounds are still there. On Windows the Firestore emulator's Java process used to stay behind and block the next start; `npm run emulators` now stops that leftover after Firebase exits, and says so ("Cleanup: stopped the leftover Firestore emulator").
+
+If a port is already in use when you start, `npm run emulators` does not start. It lists each port with the process ID holding it. For a Firestore emulator left behind by an earlier crash it prints the command to stop it (`taskkill /pid <pid> /T /F`); run that yourself and start again. It never stops anything for you, and it leaves any other program on a port alone.
+
+**Windows, macOS and Linux.** The project is built and tested on Windows. The runners that start the emulators (`npm run emulators`, `npm run test:rules`, `node scripts/smoke.js`) use `netstat`, PowerShell and `taskkill` only to find and stop a Firestore emulator that Firebase leaves behind on Windows; their port checks and the emulators themselves are the same on every system. The runners have not been tested on macOS or Linux, so on those systems start the emulators with the plain `firebase emulators:start` command in step 3.1 (stop with `Ctrl+C` and wait for the prompt, as in step 3.4), then seed and open the app as above, and run the logic tests with `cd src/test && npm test`. The browser tests (`test:reset`, `test:clubs`, `test:skip`, `test:map`, `test:offline`) are Windows only.
+
+**Saved data.** The data lives in `emulator-data/` (ignored by git, local to your machine). It is written only when the emulators stop cleanly with `Ctrl+C`. If you close the window or kill the process, that run is not saved. To save while they are running, use `npm run emulators:save` in another terminal. To start again from nothing, stop the emulators, delete the `emulator-data/` folder and run `node scripts/seed-courses.js` again. `firebase emulators:start` on its own still starts empty and saves nothing. The folder holds the emulator's sign-in accounts with their passwords in plain text (made-up accounts). Don't share the folder, and don't force-add it to git (`git add -f`); the live site never uses it.
+
+If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.
+
+**4. Run the tests** (stop the emulators first: the smoke test needs those ports free, and the rules test refuses to start while they are up). Each command ends with its own pass or fail: the logic tests print their pass and fail counts, the rules test ends with "Script exited successfully (code 0)" and a "Cleanup" line, and the smoke test prints PASS lines ending with "emulators stopped, ports released". A non-zero exit code or a FAIL line means a failure.
+
+| What | Command |
+| --- | --- |
+| Logic tests (Node's built-in runner; no install needed in `src/test`) | `cd src/test && npm test` |
+| Firestore security rules | `npm run test:rules` from the repo root. It starts its own Firestore emulator, so it refuses to start (and stops nothing) while the emulators are running, and it cleans up after itself |
+| Password reset in a real browser (Windows, needs Chrome and Node 22+) | `npm run test:reset` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
+| Club setup in a real browser, online and offline (Windows, needs Chrome and Node 22+) | `npm run test:clubs` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
+| Skipping holes in a real browser: Next hole and its confirm, Previous hole as a full hole screen, the skipped holes on Round complete, scoring a skipped hole later, and history listing every hole (Windows, needs Chrome and Node 22+) | `npm run test:skip` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
+| The short-game map in a real browser at 375 px: the traced maps of all 18 Drumlins and all 18 Farmington Woods holes (greens, bunkers, fairway, collar, water, the penalty drop), the legend and credit, no sideways scroll, offline after one visit, and the placeholder map elsewhere (Windows, needs Chrome and Node 22+) | `npm run test:map` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
+| The pages with the network off: the recommendation page, club setup, dashboard and short game still load and answer for a golfer with no saved handicap (Windows, needs Chrome and Node 22+) | `npm run test:offline` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
+| That `npm run emulators` leaves nothing running after a stop (Windows, a few minutes) | `npm run test:emulators:cleanup` from the repo root |
+| That the rules test leaves nothing running (Windows, about two minutes) | `npm run test:rules:cleanup` from the repo root |
+| Course script: its checks and the promises it makes (no delete, courses only, no key printed) | `npm run test:scripts` from the repo root |
+| Smoke test: the emulators start and Hosting serves the sign-in page | `node scripts/smoke.js` from the repo root |
+
+**5. Publish to the live project** (owner only)
+
+- Deploy the rules first, then the site: `firebase deploy --only firestore:rules --project live`, then `firebase deploy --only hosting --project live`. The `live` alias is in `.firebaserc`; the default project is the demo one, so tests and emulators never touch the real project.
+- Add or update courses in the live database from `scripts/courses-data.json`: `node scripts/upsert-courses.js --key "<path to key>" --project ai-golf-caddie-281e1`. That is a dry run that writes nothing. Add `--apply` to write. `<path to key>` is a service-account key file kept outside the repo; it is never committed (`*admin*.json` is git-ignored) and the script never prints it. The script only touches `courses/`, never deletes, and adds or updates by course id, so running it twice changes nothing.
+
 
 ## Who it's for
 
@@ -34,61 +93,6 @@ Distance to the pin and the hole are entered by hand, which keeps recommendation
 - **Competitive match mode** (US07) — adjusts shot recommendations based on whether the golfer is up or down in the match
 - **Shot learning** (US09) — learns from actual results to improve recommendations over time
 - **Public summary page** (US10)
-
-## How to run it
-
-**Live:** https://ai-golf-caddie-281e1.web.app runs on a real Firebase project (Authentication, Firestore, Hosting). Tap "Create account" to make your own account; your handicap, clubs and rounds are saved to it and are there whenever you sign in again. The live course list is Drumlins Country Club and Farmington Woods, and "course not found" lets you type any other. The steps below run a copy on your own machine against the Firebase emulators, which is what the tests use. Your data is stored in Firestore, not in the page; the browser keeps an offline copy of it so the app still works with no signal after one online visit. Only the web build works.
-
-**1. Install first**
-- Git
-- Node.js 22 or newer
-- Java 21 or newer (the Firestore emulator needs it)
-- Firebase CLI 15 or newer: `npm install -g firebase-tools` (no `firebase login` needed)
-
-**2. Get the code**
-
-```
-git clone https://github.com/noahbk27/ai-golf-caddie.git
-cd ai-golf-caddie
-```
-
-**3. Start it**
-
-1. `npm install` at the repo root (once; it takes about 2 minutes, and npm may print warnings about skipped install scripts, which are harmless).
-2. Start the emulators from the repo root: `npm run emulators` (Windows), or on macOS and Linux `firebase emulators:start --import=emulator-data --export-on-exit=emulator-data`. Both load and save the `emulator-data/` folder (see "Saved data" below). This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
-3. In a second terminal, from the repo root, add the courses: `node scripts/seed-courses.js`. It adds Drumlins and Farmington Woods (the real courses, the same file the live site uses) and eight made-up placeholder courses (emulator only), and nothing else: no account and no clubs. It prints a few 'Warning, … hole N: scorecard … yards, tee to green on the map … yards' lines. These are expected. Scorecard yardage is measured along the fairway, so on doglegs the straight line from tee to green is shorter. On a hole with a big elevation change, the card may list a 'plays like' distance instead. The check only flags the difference for review. The app always uses the scorecard yards. The last line, 'Seeded 10 courses', means it worked. Safe to re-run, but it writes courses only when `courses/` is empty, so it does not update courses already in `emulator-data/`: if you saved the emulators before Farmington Woods was added (or before its hole shapes), stop them, delete `emulator-data/` and seed again to get the current courses (this deletes your local accounts and rounds). You only need it the first time: the courses, accounts, rounds and scores are saved (see below).
-4. Open **http://127.0.0.1:5000** and tap "Create account" with any made-up email and a password of at least 6 characters. These accounts exist only on your machine's emulators. Then add three or four clubs on the club setup screen (for example a Driver, a 7 Iron and a Pitching Wedge, with the yardage you carry each) to get a first club recommendation, and pick Drumlins, Farmington Woods or a placeholder course to start a round.
-5. Stop the emulators with `Ctrl+C` once in the first terminal, and wait for the prompt to come back (a few seconds; press it only once). This saves everything to the `emulator-data/` folder, and `npm run emulators` loads it at the next start, so your account and rounds are still there. On Windows the Firestore emulator's Java process used to stay behind and block the next start; `npm run emulators` now stops that leftover after Firebase exits, and says so ("Cleanup: stopped the leftover Firestore emulator").
-
-If a port is already in use when you start, `npm run emulators` does not start. It lists each port with the process ID holding it. For a Firestore emulator left behind by an earlier crash it prints the command to stop it (`taskkill /pid <pid> /T /F`); run that yourself and start again. It never stops anything for you, and it leaves any other program on a port alone.
-
-**Windows, macOS and Linux.** The project is built and tested on Windows. The runners that start the emulators (`npm run emulators`, `npm run test:rules`, `node scripts/smoke.js`) use `netstat`, PowerShell and `taskkill` only to find and stop a Firestore emulator that Firebase leaves behind on Windows; their port checks and the emulators themselves are the same on every system. The runners have not been tested on macOS or Linux, so on those systems start the emulators with the plain `firebase emulators:start` command in step 2 (stop with `Ctrl+C` and wait for the prompt, as in step 5), then seed and open the app as above, and run the logic tests with `cd src/test && npm test`. The browser tests (`test:reset`, `test:clubs`, `test:skip`, `test:map`, `test:offline`) are Windows only.
-
-**Saved data.** The data lives in `emulator-data/` (ignored by git, local to your machine). It is written only when the emulators stop cleanly with `Ctrl+C`. If you close the window or kill the process, that run is not saved. To save while they are running, use `npm run emulators:save` in another terminal. To start again from nothing, stop the emulators, delete the `emulator-data/` folder and run `node scripts/seed-courses.js` again. `firebase emulators:start` on its own still starts empty and saves nothing. The folder holds the emulator's sign-in accounts with their passwords in plain text (made-up accounts). Don't share the folder, and don't force-add it to git (`git add -f`); the live site never uses it.
-
-If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.
-
-**4. Run the tests** (stop the emulators first: the smoke test needs those ports free, and the rules test refuses to start while they are up). Each command ends with its own pass or fail: the logic tests print their pass and fail counts, the rules test ends with "Script exited successfully (code 0)" and a "Cleanup" line, and the smoke test prints PASS lines ending with "emulators stopped, ports released". A non-zero exit code or a FAIL line means a failure.
-
-| What | Command |
-| --- | --- |
-| Logic tests (Node's built-in runner; no install needed in `src/test`) | `cd src/test && npm test` |
-| Firestore security rules | `npm run test:rules` from the repo root. It starts its own Firestore emulator, so it refuses to start (and stops nothing) while the emulators are running, and it cleans up after itself |
-| Password reset in a real browser (Windows, needs Chrome and Node 22+) | `npm run test:reset` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
-| Club setup in a real browser, online and offline (Windows, needs Chrome and Node 22+) | `npm run test:clubs` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
-| Skipping holes in a real browser: Next hole and its confirm, Previous hole as a full hole screen, the skipped holes on Round complete, scoring a skipped hole later, and history listing every hole (Windows, needs Chrome and Node 22+) | `npm run test:skip` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
-| The short-game map in a real browser at 375 px: the traced maps of all 18 Drumlins and all 18 Farmington Woods holes (greens, bunkers, fairway, collar, water, the penalty drop), the legend and credit, no sideways scroll, offline after one visit, and the placeholder map elsewhere (Windows, needs Chrome and Node 22+) | `npm run test:map` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
-| The pages with the network off: the recommendation page, club setup, dashboard and short game still load and answer for a golfer with no saved handicap (Windows, needs Chrome and Node 22+) | `npm run test:offline` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
-| That `npm run emulators` leaves nothing running after a stop (Windows, a few minutes) | `npm run test:emulators:cleanup` from the repo root |
-| That the rules test leaves nothing running (Windows, about two minutes) | `npm run test:rules:cleanup` from the repo root |
-| Course script: its checks and the promises it makes (no delete, courses only, no key printed) | `npm run test:scripts` from the repo root |
-| Smoke test: the emulators start and Hosting serves the sign-in page | `node scripts/smoke.js` from the repo root |
-
-**5. Publish to the live project** (owner only)
-
-- Deploy the rules first, then the site: `firebase deploy --only firestore:rules --project live`, then `firebase deploy --only hosting --project live`. The `live` alias is in `.firebaserc`; the default project is the demo one, so tests and emulators never touch the real project.
-- Add or update courses in the live database from `scripts/courses-data.json`: `node scripts/upsert-courses.js --key "<path to key>" --project ai-golf-caddie-281e1`. That is a dry run that writes nothing. Add `--apply` to write. `<path to key>` is a service-account key file kept outside the repo; it is never committed (`*admin*.json` is git-ignored) and the script never prints it. The script only touches `courses/`, never deletes, and adds or updates by course id, so running it twice changes nothing.
-
 
 ## Secrets
 
