@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.21, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.22, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -182,8 +182,8 @@ All three use placeholder values (lie factors, green geometry, slope seed). Outp
 - **Time.** CP-M4 is Nov 22 and the live URL is due Dec 11. A port competes with finishing US08 and testing. Resolved: the Nov 1 tripwire fired and web-first was taken (§7, `decisions/web-first-on-firebase.md`), so the Dec 11 live URL no longer depends on a port.
 - **Mock auth stored plain passwords.** Resolved: Firebase Authentication replaced it (#8) and the live site uses it (#11). What remains: the emulators keep their made-up accounts, with plain-text passwords, in `emulator-data/`, which is git-ignored and never deployed (#44). The demo account was removed in #55, so no login is written into the repo.
 - **Offline is not free.** Sign-in needs a network the first time, and a new device has no cached clubs until it has been online once. Firestore web persistence has to be switched on. Mitigation: test US04 and US08 with the network off before CP-M4.
-- **Setup time.** The Flutter SDK and Firebase CLI may break the PRD's ten-minute "runs from the repo" target. Mitigation: the README lists exact versions and commands, and I time a clean setup.
-- **Android toolchain not installed.** Only web builds work today. Without a phone target, Flutter's main advantage over plain web shrinks.
+- **Setup time.** Moot for the web build, which needs Node, Java and the Firebase CLI, not the Flutter SDK. A fresh clone on 2026-12-10 followed the README to a running app (`npm install` about 2 minutes, the emulators about a minute). Returns only if the Flutter port starts.
+- **Android toolchain not installed.** Moot: only web builds are targeted. It returns only if the Flutter port starts.
 - **Synthetic data.** Short-game geometry, lie factors, and putting slope data are placeholders, so output is illustrative, not accurate. This matters more now that putting is Must, not an extra.
 
 ## 9 · Open questions and PRD changes needed
@@ -237,3 +237,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-12-10 | v0.19 (§6 "Today" column and this line only): the Today column describes the build as it is now: Firestore instead of localStorage, offline through the Firestore cache, the repo run through the emulators instead of opening `src/index.html`, and which browser checks cover 375 px and offline | rubric review, GitHub issue #110 |
 | 2026-12-10 | v0.20 (§1 and this line only): `emulators for now` is replaced by the true split: emulators when run from the repo, the real project on the live site | rubric review, GitHub issue #110 |
 | 2026-12-10 | v0.21 (§7 front-end row and this line only): the row gives the reasoning for the choice that was taken (web first, because a live real-auth app was due) instead of the reasoning for Flutter, and names Flutter first as the alternative | `decisions/web-first-on-firebase.md`, rubric review, GitHub issue #110 |
+| 2026-12-10 | v0.22 (§8 and this line only): the setup-time and Android risks are marked moot for the web build; they return only if the Flutter port starts | `decisions/web-first-on-firebase.md`, rubric review, GitHub issue #110 |
