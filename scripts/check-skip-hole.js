@@ -268,11 +268,11 @@ async function main() {
       await clickNav('#prev-hole');
       await waitFor("document.querySelector('#hole-number')?.textContent.trim() === '2' && !!document.querySelector('#earlier-marker')", 'the hole 2 screen', 20000); await sleep(1200);
       const marker = squash(await text('#earlier-marker')); const back = squash(await text('#back-to-current'));
-      const hrefs = await ev("['#recommend-link', '#short-game-link', '#putting-link', '#score-link'].map((s) => document.querySelector(s).getAttribute('href'))");
+      const hrefs = await ev("['#tee-shot-link', '#approach-shot-link', '#short-game-link', '#putting-link', '#score-link'].map((s) => document.querySelector(s).getAttribute('href'))");
       const problems = [];
       if (marker !== 'Playing hole 2 · You were on hole 3 Back to hole 3') problems.push(`marker "${marker}"`);
       if (back !== 'Back to hole 3') problems.push(`back link "${back}"`);
-      if (J(hrefs) !== J(['recommend.html?hole=2', 'short-game.html?hole=2', 'putting.html?hole=2', 'enter-score.html?hole=2'])) problems.push(`links ${J(hrefs)}`);
+      if (J(hrefs) !== J(['recommend.html?hole=2', 'recommend.html?shot=approach&hole=2', 'short-game.html?hole=2', 'putting.html?hole=2', 'enter-score.html?hole=2'])) problems.push(`links ${J(hrefs)}`);
       if (!(await isHidden('#next-hole'))) problems.push('Next hole is offered on an earlier hole');
       if (await isHidden('#prev-hole')) problems.push('Previous hole is hidden on hole 2');
       await noSideways('an earlier hole screen'); await shot('earlier-hole-screen');

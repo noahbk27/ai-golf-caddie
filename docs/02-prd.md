@@ -1,6 +1,6 @@
 # Product Requirements Document — CP-M2
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.4, 2026-12-10 · **Status.** Living — revised as the build teaches us things.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.5, 2026-12-10 · **Status.** Living — revised as the build teaches us things.
 
 **Inputs.** 01-concept-brief.md · research/interview-01.md, research/interview-02.md · backlog.md (stories US01–US10, MoSCoW, MVP slice).
 
@@ -108,7 +108,7 @@ Acceptance criteria are the ones in the backlog, verbatim. The agent builds from
 1. **Sign in.** Email + password. Wrong password → same page, one message, nothing leaked. (US01)
 2. **Club setup.** Add a handicap (a signed number with one decimal; a plus handicap is negative, shown as "+2.3"). Add clubs by name, each with one carry distance in yards. Validation errors inline. (US02)
 3. **Start round.** Select course by name (search). App defaults to hole 1, but golfer can change it. (US03)
-4. **Request club recommendation.** On hole 1, golfer taps "Recommend club". Golfer types the distance to the pin from their rangefinder and picks the lie (tee, fairway, rough, deep rough or sand). A "Use my location" button can fill in the distance to the middle of the green from the phone's GPS (US04c, post-MVP, v1.6.0); typing stays the default and the offline path. App suggests a club from their bag with reasoning (e.g., "6 Iron — 155 yds mid-range for fairway"). Golfer can override and choose a different club. (US04)
+4. **Request club recommendation.** On hole 1, golfer taps "Tee shot" (or "Approach shot" for the next shot; a tee shot result offers "Next shot →", US04d). Golfer types the distance to the pin from their rangefinder and picks the lie (tee, fairway, rough, deep rough or sand). A "Use my location" button can fill in the distance to the middle of the green from the phone's GPS (US04c, post-MVP, v1.6.0); typing stays the default and the offline path. App suggests a club from their bag with reasoning (e.g., "6 Iron — 155 yds mid-range for fairway"). Golfer can override and choose a different club. (US04)
 5. **Short game guidance.** Within 30 yards, golfer taps "Short game", sees bird's-eye map, marks ball position, sees recommended approach (putt, chip, pitch or bump & run) based on lie and distance. (US05)
 6. **Putting guidance.** On the green, golfer taps "Read the green", sees a bird's-eye view with slope arrows, marks ball position, sees the putting line and a soft/medium/firm speed call. (US06)
 7. **Record score.** After finishing hole, golfer enters strokes and taps Save. App advances to next hole. (US08)
@@ -171,3 +171,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-12-10 | v1.3 — §6 step 5: "pitch-and-run" is "Bump & run", the name the app and `decisions/short-game-own-rules.md` use; a putt from the fringe is listed too | `src/assets/shortgame.js`, `decisions/short-game-own-rules.md` |
 | 2026-12-10 | v1.3 — §3: removed the Apple Watch sentence from the voice non-goal; nothing in the product or the backlog uses a watch | rubric review, #110 |
 | 2026-12-10 | v1.4 (§6 step 4 and this line only) — the recommendation page gains a "Use my location" button that fills the distance to the middle of the green from the phone's GPS, as an assist: typing stays the default, nothing fills until tapped, and the recommendation stays offline with no network call | `decisions/mapbox-dropped.md`, US04c in the backlog, GitHub issue #40 |
+| 2026-12-10 | v1.5 (§6 step 4 and this line only) — the hole screen's "Recommend club" becomes two buttons, Tee shot and Approach shot: the tee shot starts from the hole's yardage and the Tee lie, the approach shot from a blank distance and the Fairway lie (no Tee option); a tee shot result offers Next shot →. The calculation is unchanged | US04d in the backlog, GitHub issue #115 |

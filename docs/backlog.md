@@ -191,6 +191,32 @@ Covered by `npm run test:gps` (the row, right-alignment, 44 px and spacing check
 
 ---
 
+### US04d · Separate tee shot and approach shot (#115)
+
+Version v1.7.0. Added 2026-12-10 (owner). Issue #115. **Shipped 2026-12-10** (PR #116; deployed to Hosting, see `docs/changelog.md`).
+
+**Story.** As a golfer, I want separate Tee shot and Approach shot buttons on the hole screen, so that the recommendation page starts from the right place for each: the hole yardage and the Tee lie off the tee, a blank distance and the Fairway lie for the next shot.
+
+**Decisions (owner, 2026-12-10).**
+- "Recommend a club" on the hole screen is replaced by **Tee shot** (top) and **Approach shot** (below it), then Short game and Read the green. The page title stays "Club recommendation".
+- The version is chosen by `?shot=approach` in the page address, next to the existing `?hole=N`. The tee shot is the page exactly as it was (same address as the old button).
+- **Next shot →** appears on tee shot results only, bottom-right, styled like Next hole →. After an approach the golfer goes back to the hole and uses Short game.
+- Recommendations are calculated exactly as before: `recommendClub` and `shortGameApproach` are untouched.
+
+**Acceptance criteria** (each is covered by the test of the same number in `src/test/us115.test.js` ("US04d ACn"), and the browser check `npm run test:shots`)
+
+1. Given I'm on a hole screen, when it shows, then "Recommend a club" is replaced by **Tee shot** (top) and **Approach shot** (below it), followed by Short game and Read the green. Both follow the hole in view, including an earlier hole opened with Previous hole.
+2. Given I tap Tee shot, when the page opens, then it works as it does today: the hole yardage is filled in with its hint and the lie is Tee.
+3. Given I tap Approach shot, when the page opens, then the distance is blank, the lie is Fairway, the Tee option is hidden, and no hole-yardage hint shows. The other four lies stay. Use my location works as before.
+4. Given I'm on the result screen of a tee shot, when it shows, then **Next shot →** sits in the bottom-right corner, styled like Next hole →, and opens the approach version for the same hole (including a hole opened with Previous hole). Given the result of an approach shot, then Next shot is not shown; the golfer goes back to the hole and uses Short game. (negative)
+5. Given the same distance and lie, when I get a recommendation from either version, then it is the same answer; `recommendClub` and `shortGameApproach` are unchanged. (negative)
+6. Given an old link or any other `?shot=` value, when the page opens, then it is the tee shot page. (negative)
+7. Every changed screen fits at 375 px with no horizontal scrolling.
+
+**Evidence.** Product owner's design, 2026-12-10.
+
+---
+
 ### US05 · Short game guidance
 
 **Story.** As a golfer around the green, I want to know what shot approach is best based on my lie and distance so that I make better short game decisions.
@@ -437,7 +463,7 @@ Version v1.3.0. Added 2026-12-10 (owner). Issue #88. **Shipped 2026-12-10** (PR 
 - A skipped, picked-up and never-played hole are all the same thing: no score, counted nowhere (strokes, par so far, "through N holes").
 - Skips are stored as a list of hole numbers on the round document (`skipped`), never as score documents, so every total that reads scores stays right. Rounds saved before this have no list and behave as before.
 - The current hole is the first hole from the start hole that is neither scored nor skipped (the old rule, start hole plus scored count, gives the same hole for every existing round; tests prove it). Unless the round is complete it is never a hole that is already skipped or scored.
-- The hole page has no list of skipped holes (removed after the owner's first test round). **← Previous hole** opens the *full hole screen* of the hole before (second test round): the marker "Playing hole 2 · You were on hole 3" with "Back to hole 3", and Recommend a club, Short game, Read the green and Enter score all work for that hole (a `?hole=N` in the page address, resolved by one pure function). Saving its score returns to the current hole's screen; the current hole never changes from viewing, and nothing deletes a score or un-skips a hole. The chain goes back to the start hole. Round complete keeps its list of skipped holes; scoring from it returns to Round complete.
+- The hole page has no list of skipped holes (removed after the owner's first test round). **← Previous hole** opens the *full hole screen* of the hole before (second test round): the marker "Playing hole 2 · You were on hole 3" with "Back to hole 3", and Tee shot, Approach shot, Short game, Read the green and Enter score all work for that hole (a `?hole=N` in the page address, resolved by one pure function). Saving its score returns to the current hole's screen; the current hole never changes from viewing, and nothing deletes a score or un-skips a hole. The chain goes back to the start hole. Round complete keeps its list of skipped holes; scoring from it returns to Round complete.
 - In Round history the detail lists every hole on the course (holes before the start hole and holes never reached included), each with its score or a box to enter one. This widens US08b's "each hole I played".
 - Picking up and recording a score such as double par is out of scope; a pick-up is a skip.
 
@@ -448,7 +474,7 @@ Version v1.3.0. Added 2026-12-10 (owner). Issue #88. **Shipped 2026-12-10** (PR 
 3. Given I tap Next hole, when I cancel, then nothing changes. (negative)
 4. Given a hole was skipped, picked up or never played, when I look at the round total, par so far, "through N holes", the history list and the history detail, then it counts for nothing: only scored holes add strokes, par and holes.
 5. Given I skipped holes, when I open the hole page, then it shows no list of skipped holes. (negative) Round history and Previous hole are the ways back.
-6. Given I'm past the start hole, when I tap Previous hole, then the full hole screen of the hole before the one I was on opens (hole number, Recommend a club, Short game, Read the green, Enter score), with "Playing hole 2 · You were on hole 3" and a "Back to hole 3" link; every tool on it works for that hole (its yardage, its green, its score); saving its score returns to the current hole's screen, and the current hole is unchanged.
+6. Given I'm past the start hole, when I tap Previous hole, then the full hole screen of the hole before the one I was on opens (hole number, Tee shot, Approach shot, Short game, Read the green, Enter score), with "Playing hole 2 · You were on hole 3" and a "Back to hole 3" link; every tool on it works for that hole (its yardage, its green, its score); saving its score returns to the current hole's screen, and the current hole is unchanged.
 7. Given I'm on an earlier hole, when I save a blank or negative score, then I see "Score must be 0 or greater" and nothing changes: a score is never deleted and a skipped hole is never un-skipped except by giving it a score. (negative) Previous hole is hidden on the hole the round started at. (negative)
 8. Given I'm on an earlier hole's screen that is not the start hole, when I look at it, then it has its own "← Previous hole", so I can step back to the start hole one hole at a time; there is none on the start hole, and Next hole is not offered on an earlier hole. Holes before the start hole are reachable from Round history only.
 9. Given every hole from the start hole through the course's last hole is scored or skipped, when I open the hole page, then Next hole is not offered. (negative)
@@ -708,6 +734,12 @@ Not to be worked on now. Measured in headless Chrome at 375 px on the emulators,
 - **Not tested:** the live site and a real phone.
 
 Build a service worker or a visible "reload needs signal" message only if golfers hit this.
+
+---
+
+### Low priority note · `npm run test:skip` failed two steps once and has not failed since (found in #115)
+
+**Low priority (owner, 2026-12-10): not planned, no issue.** On its first run of the #115 branch, `test:skip` failed two steps: AC4 ("holes 1, 2 and 3 are scored and hole 4 is skipped: standing is 13 strokes through 3 holes, current hole 5", saw "on hole 4") and AC15 ("with no signal, skipping hole 5 still moves to hole 6", timed out waiting for hole 6 offline). It then passed 3 reruns and, in a 10 and 10 comparison run interleaved on `main` and on the branch, passed 20 of 20 (both 10 of 10). It failed 1 of 13 branch runs and 0 of 11 `main` runs, which is too few to say the branch caused it; the change touched only which links the check expects on the hole screen. One unproven guess: that run started straight after `test:gps` in the same command, so a leftover Chrome or emulator process may have been involved. If it fails again, record the step, the time and whether another check ran just before, then look at the wait after a skip (the page re-reads the round after `skipHole`) and at what the check waits for before reading the current hole.
 
 ---
 
