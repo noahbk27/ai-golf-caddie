@@ -193,7 +193,7 @@ Covered by `npm run test:gps` (the row, right-alignment, 44 px and spacing check
 
 ### US04d · Separate tee shot and approach shot (#115)
 
-Version v1.7.0. Added 2026-12-10 (owner). Issue #115. In progress.
+Version v1.7.0. Added 2026-12-10 (owner). Issue #115. **Shipped 2026-12-10** (PR #116; deployed to Hosting, see `docs/changelog.md`).
 
 **Story.** As a golfer, I want separate Tee shot and Approach shot buttons on the hole screen, so that the recommendation page starts from the right place for each: the hole yardage and the Tee lie off the tee, a blank distance and the Fairway lie for the next shot.
 
@@ -734,6 +734,12 @@ Not to be worked on now. Measured in headless Chrome at 375 px on the emulators,
 - **Not tested:** the live site and a real phone.
 
 Build a service worker or a visible "reload needs signal" message only if golfers hit this.
+
+---
+
+### Low priority note · `npm run test:skip` failed two steps once and has not failed since (found in #115)
+
+**Low priority (owner, 2026-12-10): not planned, no issue.** On its first run of the #115 branch, `test:skip` failed two steps: AC4 ("holes 1, 2 and 3 are scored and hole 4 is skipped: standing is 13 strokes through 3 holes, current hole 5", saw "on hole 4") and AC15 ("with no signal, skipping hole 5 still moves to hole 6", timed out waiting for hole 6 offline). It then passed 3 reruns and, in a 10 and 10 comparison run interleaved on `main` and on the branch, passed 20 of 20 (both 10 of 10). It failed 1 of 13 branch runs and 0 of 11 `main` runs, which is too few to say the branch caused it; the change touched only which links the check expects on the hole screen. One unproven guess: that run started straight after `test:gps` in the same command, so a leftover Chrome or emulator process may have been involved. If it fails again, record the step, the time and whether another check ran just before, then look at the wait after a skip (the page re-reads the round after `skipHole`) and at what the check waits for before reading the current hole.
 
 ---
 
