@@ -116,7 +116,7 @@ Both identified decision-making — not swing mechanics — as the primary block
 
 ## Status
 
-CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the live URL, due Dec 11, is already up. The MVP slice (US01 to US05, US08, US06) is built and shipped through v1.5.1, with sign-in, password reset, round history, skipping a hole (US08c) and the traced short-game maps for Drumlins and Farmington Woods. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, hole skipping, the course data) and the Firestore security rules, and the real pages run in headless Chrome at 375 px against the emulators. The app is live at https://ai-golf-caddie-281e1.web.app ([issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11)); the live rules and the course script are tested, and the site was checked in a browser at 375 px including offline.
+CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the live URL, due Dec 11, is already up. The MVP slice (US01 to US05, US08, US06) is built and shipped through v1.7.0, with sign-in, password reset, round history, skipping a hole (US08c), the traced short-game maps for Drumlins and Farmington Woods, the "Use my location" GPS distance (US04c) and separate Tee shot and Approach shot buttons (US04d). Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, hole skipping, the course data) and the Firestore security rules, and the real pages run in headless Chrome at 375 px against the emulators. The app is live at https://ai-golf-caddie-281e1.web.app ([issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11)); the live rules and the course script are tested, and the site was checked in a browser at 375 px including offline.
 
 | Milestone | File | State |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the li
 | CP-M2 | docs/02-prd.md | done |
 | CP-M3 | docs/03-architecture.md | done |
 | CP-M4 | src/, src/test/, scripts/, docs/test-plan.md | MVP built; logic, script, rules and browser tests pass; test plan written |
-| Live URL | https://ai-golf-caddie-281e1.web.app | live (#11); v1.5.1 (Farmington Woods maps) is the latest change; was due Dec 11 |
+| Live URL | https://ai-golf-caddie-281e1.web.app | live (#11); v1.7.0 (separate Tee shot and Approach shot buttons, #115) is the latest change; was due Dec 11 |
 
 
 ## Repository map
