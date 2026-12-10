@@ -6,7 +6,7 @@
  *
  *   npm run test:offline        (about two minutes: it starts the emulators)
  *
- * Numbered as in docs/Backlog.md ("US04 offline: the recommendation page
+ * Numbered as in docs/backlog.md ("US04 offline: the recommendation page
  * stays blank for a golfer who never saved a handicap"):
  *   AC1  no handicap ever saved, no signal: recommend.html shows its form within 2 s and recommends a club
  *   AC2  a handicap saved, no signal: unchanged (the form within 5 s; AC1 keeps 2 s)

@@ -6,7 +6,7 @@
  *
  *   npm run test:clubs        (about a minute: it starts the emulators)
  *
- * What it proves, numbered as in docs/Backlog.md ("Club setup: a club saved
+ * What it proves, numbered as in docs/backlog.md ("Club setup: a club saved
  * right after another is lost, and saves wait for the server with no signal"):
  *   AC1  Save A, tap B in the same instant, save B: both are in the bag and on the server
  *   AC2  when A's save finishes, B's editor is still open with B's title and value

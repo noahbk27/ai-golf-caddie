@@ -39,4 +39,4 @@ A live, real-auth app was asked for directly. The documented gate is that mock a
 
 - `docs/03-architecture.md` — change-log row only (v0.5). The body (§1 "port is not started", §7 tripwire wording, and the version line) still describes Flutter as the next step and has not been revised.
 
-Not updated, pending a decision: `docs/02-prd.md`, `docs/Backlog.md`, `README.md`.
+Not updated, pending a decision: `docs/02-prd.md`, `docs/backlog.md`, `README.md`.

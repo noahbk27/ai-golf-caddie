@@ -6,7 +6,7 @@
  *
  *   npm run test:skip        (about two minutes: it starts the emulators)
  *
- * Numbered as in docs/Backlog.md (US08c):
+ * Numbered as in docs/backlog.md (US08c):
  *   AC1   nav row: Previous hole left, Next hole right, below Enter score; End round on its own row below
  *   AC2   Next hole asks "Skip hole N with no score?", Skip hole and Cancel on one line; Skip hole moves on
  *   AC3   Cancel changes nothing

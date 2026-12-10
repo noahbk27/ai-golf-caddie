@@ -55,14 +55,14 @@ cd ai-golf-caddie
 **3. Start it**
 
 1. `npm install` at the repo root (once; it takes about 2 minutes, and npm may print warnings about skipped install scripts, which are harmless).
-2. Start the emulators from the repo root: `npm run emulators`. This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
+2. Start the emulators from the repo root: `npm run emulators` (Windows), or on macOS and Linux `firebase emulators:start --import=emulator-data --export-on-exit=emulator-data`. Both load and save the `emulator-data/` folder (see "Saved data" below). This takes about a minute. Wait until ports 9099 (Auth), 8080 (Firestore) and 5000 (Hosting) are listening.
 3. In a second terminal, from the repo root, add the courses: `node scripts/seed-courses.js`. It adds Drumlins and Farmington Woods (the real courses, the same file the live site uses) and eight made-up placeholder courses (emulator only), and nothing else: no account and no clubs. It prints a few 'Warning, … hole N: scorecard … yards, tee to green on the map … yards' lines. These are expected. Scorecard yardage is measured along the fairway, so on doglegs the straight line from tee to green is shorter. On a hole with a big elevation change, the card may list a 'plays like' distance instead. The check only flags the difference for review. The app always uses the scorecard yards. The last line, 'Seeded 10 courses', means it worked. Safe to re-run, but it writes courses only when `courses/` is empty, so it does not update courses already in `emulator-data/`: if you saved the emulators before Farmington Woods was added (or before its hole shapes), stop them, delete `emulator-data/` and seed again to get the current courses (this deletes your local accounts and rounds). You only need it the first time: the courses, accounts, rounds and scores are saved (see below).
 4. Open **http://127.0.0.1:5000** and tap "Create account" with any made-up email and a password of at least 6 characters. These accounts exist only on your machine's emulators. Then add three or four clubs on the club setup screen (for example a Driver, a 7 Iron and a Pitching Wedge, with the yardage you carry each) to get a first club recommendation, and pick Drumlins, Farmington Woods or a placeholder course to start a round.
 5. Stop the emulators with `Ctrl+C` once in the first terminal, and wait for the prompt to come back (a few seconds; press it only once). This saves everything to the `emulator-data/` folder, and `npm run emulators` loads it at the next start, so your account and rounds are still there. On Windows the Firestore emulator's Java process used to stay behind and block the next start; `npm run emulators` now stops that leftover after Firebase exits, and says so ("Cleanup: stopped the leftover Firestore emulator").
 
 If a port is already in use when you start, `npm run emulators` does not start. It lists each port with the process ID holding it. For a Firestore emulator left behind by an earlier crash it prints the command to stop it (`taskkill /pid <pid> /T /F`); run that yourself and start again. It never stops anything for you, and it leaves any other program on a port alone.
 
-**Windows, macOS and Linux.** The project is built and tested on Windows. The runners that start the emulators (`npm run emulators`, `npm run test:rules`, `node scripts/smoke.js`) use `netstat`, PowerShell and `taskkill` only to find and stop a Firestore emulator that Firebase leaves behind on Windows; their port checks and the emulators themselves are the same on every system. The runners have not been tested on macOS or Linux, and if one misbehaves, start the emulators directly with `firebase emulators:start --import=emulator-data --export-on-exit=emulator-data` (stop with `Ctrl+C` and wait for the prompt, as in step 5), then seed and open the app as above, and run the logic tests with `cd src/test && npm test`. The browser tests (`test:reset`, `test:clubs`, `test:skip`, `test:map`, `test:offline`) are Windows only.
+**Windows, macOS and Linux.** The project is built and tested on Windows. The runners that start the emulators (`npm run emulators`, `npm run test:rules`, `node scripts/smoke.js`) use `netstat`, PowerShell and `taskkill` only to find and stop a Firestore emulator that Firebase leaves behind on Windows; their port checks and the emulators themselves are the same on every system. The runners have not been tested on macOS or Linux, so on those systems start the emulators with the plain `firebase emulators:start` command in step 2 (stop with `Ctrl+C` and wait for the prompt, as in step 5), then seed and open the app as above, and run the logic tests with `cd src/test && npm test`. The browser tests (`test:reset`, `test:clubs`, `test:skip`, `test:map`, `test:offline`) are Windows only.
 
 **Saved data.** The data lives in `emulator-data/` (ignored by git, local to your machine). It is written only when the emulators stop cleanly with `Ctrl+C`. If you close the window or kill the process, that run is not saved. To save while they are running, use `npm run emulators:save` in another terminal. To start again from nothing, stop the emulators, delete the `emulator-data/` folder and run `node scripts/seed-courses.js` again. `firebase emulators:start` on its own still starts empty and saves nothing. The folder holds the emulator's sign-in accounts with their passwords in plain text (made-up accounts). Don't share the folder, and don't force-add it to git (`git add -f`); the live site never uses it.
 
@@ -90,6 +90,12 @@ If the app shows old data after a restart, clear the site data for 127.0.0.1:500
 - Add or update courses in the live database from `scripts/courses-data.json`: `node scripts/upsert-courses.js --key "<path to key>" --project ai-golf-caddie-281e1`. That is a dry run that writes nothing. Add `--apply` to write. `<path to key>` is a service-account key file kept outside the repo; it is never committed (`*admin*.json` is git-ignored) and the script never prints it. The script only touches `courses/`, never deletes, and adds or updates by course id, so running it twice changes nothing.
 
 
+## Secrets
+
+No secrets are needed to run this project. The emulators use the demo project `demo-ai-golf-caddie`, so there is no key and no `firebase login`. `.env.example` lists the only environment variable anything reads, an optional `CHROME_PATH` for the browser tests. If you want it, `cp .env.example .env` and fill it in, but nothing loads `.env` for you (there is no dotenv): set `CHROME_PATH` in your shell instead (for example `set CHROME_PATH=C:\path\to\chrome.exe` on Windows). `.env` is in `.gitignore`.
+
+The Firebase web config in `src/assets/firebase.js` (including the `apiKey`) is not a secret. A Firebase web API key only identifies the project; access to the data is controlled by `firestore.rules` and by Authentication. The only real secret is the service-account key the owner uses to publish courses (`scripts/upsert-courses.js --key`): it is kept outside the repo, `*admin*.json` is git-ignored, and it is never committed.
+
 ## Interviews and research
 
 Two interviews with recreational golfers uncovered:
@@ -108,7 +114,7 @@ CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the li
 | --- | --- | --- |
 | CP-M1 | docs/01-concept-brief.md | done |
 | W03 | docs/research/ | done |
-| Lab 3 | docs/Backlog.md | done |
+| Lab 3 | docs/backlog.md | done |
 | CP-M2 | docs/02-prd.md | done |
 | CP-M3 | docs/03-architecture.md | done |
 | CP-M4 | src/, src/test/, scripts/, docs/test-plan.md | MVP built; logic, script, rules and browser tests pass; test plan written |
@@ -159,7 +165,7 @@ ai-golf-caddie/
     ├── 01-concept-brief.md   CP-M1
     ├── 02-prd.md             CP-M2
     ├── 03-architecture.md    CP-M3 — stack, data model, decisions
-    ├── Backlog.md            stories, AC, MoSCoW, MVP slice
+    ├── backlog.md            stories, AC, MoSCoW, MVP slice
     ├── test-plan.md          every acceptance criterion beside the test that covers it (CP-M4)
     ├── todo.md               work in progress
     ├── changelog.md          completed items

@@ -1,6 +1,6 @@
 /**
  * BUG · US04 offline: the recommendation page stays blank for a golfer who never saved a handicap (#65).
- * Numbered as in docs/Backlog.md. The pure check is unit-tested here; the rest is source-text
+ * Numbered as in docs/backlog.md. The pure check is unit-tested here; the rest is source-text
  * checks. The behaviour (AC1 to AC8) is driven in a real browser with the network off by
  * scripts/check-offline-recommend.js (npm run test:offline); its red-then-green runs (AC9) are in
  * docs/test-plan.md. The rules test for the createProfile write is in scripts/rules.test.js.

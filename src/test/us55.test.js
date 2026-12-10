@@ -1,6 +1,6 @@
 /**
  * DEV · Seed courses only (#55). One test per acceptance criterion, numbered as
- * in docs/Backlog.md. Source-text and file checks: they prove the repo is set up
+ * in docs/backlog.md. Source-text and file checks: they prove the repo is set up
  * as the story says. The seed's real behavior (9 courses, 0 accounts, a re-run
  * that changes nothing) was checked by running it against the emulators; see
  * docs/test-plan.md. The data and the REST conversion are unit-tested in
@@ -90,7 +90,7 @@ test('#55 AC8 (negative): when the emulators are down the seed says to run npm r
 });
 
 test('#55 AC9: the demo-login note is gone from the backlog, with a line saying why', () => {
-  const backlog = read('docs', 'Backlog.md');
+  const backlog = read('docs', 'backlog.md');
   assert.doesNotMatch(backlog, /Low priority note · Demo login failed/);
   assert.match(backlog, /demo user was removed in #55/);
 });
