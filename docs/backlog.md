@@ -189,7 +189,7 @@ Version v1.6.0. Added 2026-12-10 (owner). Issue #40. **Shipped 2026-12-10** (PR 
 
 Covered by `npm run test:gps` (the row, right-alignment, 44 px and spacing checks, with and without the accuracy note) and the unchanged US04c tests.
 
-**Issue 3 (#119): the distance field is wide enough, v1.7.1.** Added 2026-12-10 (owner). Layout only; every message and fill rule above is unchanged. The owner saw three-digit numbers such as 475 cut off. In headless Chrome at 375 px the digits needed 44 to 47 px of a 52 px field, and desktop Chrome's up and down arrows (about 15 px) take that room when the field is hovered or focused, which is the most likely cause; the owner's phone was not measured.
+**Issue 3 (#119): the distance field is wide enough, v1.7.1.** Added 2026-12-10 (owner). **Shipped 2026-12-10** (PR #120; deployed to Hosting, see `docs/changelog.md`). Layout only; every message and fill rule above is unchanged. The owner saw three-digit numbers such as 475 cut off. In headless Chrome at 375 px the digits needed 44 to 47 px of a 52 px field, and desktop Chrome's up and down arrows (about 15 px) take that room when the field is hovered or focused, which is the most likely cause; the owner's phone was not measured.
 
 1. Given a distance from 0 to 600 (100, 475, 600 and the widest-digit 888), when it is in the field at 375 px, then every digit shows fully with at least 6 px to spare (now 11 to 14 px).
 2. Given a browser that draws up and down arrows in a number field, when I focus or hover the field, then the arrows are hidden and take no space.
