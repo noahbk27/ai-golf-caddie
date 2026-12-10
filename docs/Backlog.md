@@ -289,9 +289,10 @@ Version v1.5.1, added 2026-12-10 after the owner checked Farmington Woods on a p
 2. Given holes 9 and 16, when I read `holeShapes`, then each has a collar centred on the green, turned like it, 4.0 yards wider and deeper (the 2.0 yard median gap, as on holes 7 and 15), and the oval still stops at the front of the green.
 3. Given any Farmington Woods hole, when the tests run, then no bunker overlaps a green or a collar (negative).
 4. Given greens, bunkers, water and the other fairway ovals, when compared with before, then they are identical (hash); Drumlins is identical (negative).
-5. Given the live site after the owner's yes, when I read `courses/farmington-woods`, then it equals the file and `courses/drumlins` is unchanged.
+5. Given hole 13, when I read its fairway oval, then it is 15 yards wide instead of 9.9 (owner, 2026-12-10), with the same centre, rotation and depth (so the same direction and end point), and it covers neither the bunker nor the water (negative).
+6. Given the live site after the owner's yes, when I read `courses/farmington-woods`, then it equals the file and `courses/drumlins` is unchanged.
 
-Found while checking (owner asked for the list before any change): other fairway ovals whose centre is off the line of play are 18 (23.6 yd), 13 (16.0), 3 (15.6), 1 (11.1), 11 (7.0), 2 (5.3), 6 (3.9) and 17 (3.6); holes 5, 8, 9, 10, 12, 14 and 16 are within 3.3 yd. Only 3 and 18 change in #97.
+Found while checking (owner asked for the list before any change): other fairway ovals whose centre is off the line of play are 18 (23.6 yd), 13 (16.0), 3 (15.6), 1 (11.1), 11 (7.0), 2 (5.3), 6 (3.9) and 17 (3.6); holes 5, 8, 9, 10, 12, 14 and 16 are within 3.3 yd. The owner kept 1, 2, 6, 11 and 17 as they are. Only 3 and 18 are moved in #97, and 13 is widened.
 
 **Definition of Done.** Per issue: tests pass, the emulators and the app run without error, and the backlog, test plan, architecture doc, README, change log and todo are updated. The live database is not touched until the owner says yes.
 

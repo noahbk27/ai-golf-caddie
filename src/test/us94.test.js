@@ -250,13 +250,13 @@ const { bearingBetween } = require('../assets/shortgame.js');
 // screenshots. null = no fairway oval, only the collar: holes 7 and 15 (no fairway in the frame) and hole 4 (the owner removed it).
 // On holes 9 and 16, where the fairway wraps the green, the oval stops at the front of the green, so nothing behind the green reads as fairway.
 const FAIRWAY_TOP = [-13.4, -18.8, -4.7, null, -9.4, -12.3, null, -15.6, -16.4, -12, -9.1, -14.2, -10.5, -15.6, null, -14.4, -23.9, -2];
-const FAIRWAY_WIDTH = [23.4, 16.8, 22.9, null, 16.9, 19.4, null, 9.1, 26, 15.4, 24.2, 24.2, 9.9, 24.4, null, 25.1, 10.6, 15.6];
+const FAIRWAY_WIDTH = [23.4, 16.8, 22.9, null, 16.9, 19.4, null, 9.1, 26, 15.4, 24.2, 24.2, 15, 24.4, null, 25.1, 10.6, 15.6];
 // greens, water and collars exactly as the owner approved them in the first previews (the bunkers have since been moved clear of the
 // collars; holes 9 and 16 had no collar then and got one later, so they are left out of this hash and tested on their own)
 const KEPT_PARTS_HASH = 'b159d8e782e48a6714a42c7382305c46eb2b00b961ba722dad6cf76c21eff3d9';
-// the bunkers of all 18 holes and the fairway ovals of the other 14 holes, as they were when #97 started
+// the bunkers of all 18 holes and the fairway ovals of the other 14 holes, as they were when #97 started (hole 13 widened at the owner's request, see below)
 const BUNKERS_HASH = 'a73ce494f07095f330c1df5e53874c8c89c8d39ad2764d0546eb3780ecf3b223';
-const OTHER_FAIRWAY_HASH = 'dd5c68fc00fe488e7a937d877d3302349dc2bbb43ade5ae24391da1447caa889';
+const OTHER_FAIRWAY_HASH = '2992bf7881323ddc1877a1e0c2d8bbf95b7bc39a90fcbc9f4c8bc5c5e778820a'; // all but holes 3, 9, 13, 16 and 18
 const BUNKER_COUNTS = [2, 2, 3, 3, 0, 0, 1, 3, 2, 2, 2, 2, 1, 3, 2, 1, 1, 2];
 const isCollar = (o, s) => o.x === 0 && o.y === 0 && o.rotation === s.green.rotation;
 const patchesOf = (s) => s.fairway.filter((o) => !isCollar(o, s));
@@ -305,12 +305,12 @@ test('#97 AC1: on holes 3 and 18 the fairway oval is centred on the line of play
   }
 });
 
-test('#97 AC1 (negative): the width, depth and rotation of the oval on holes 3 and 18 are as before, and no other hole\'s fairway oval moved', () => {
+test('#97 AC1 (negative): the width, depth and rotation of the oval on holes 3 and 18 are as before, and no other hole\'s fairway oval moved (hole 13 apart)', () => {
   near(shapes[2].fairway[1].width, 22.9, 0.01);
   near(shapes[2].fairway[1].depth, 32.7, 0.01);
   near(shapes[17].fairway[1].width, 15.6, 0.01);
   near(shapes[17].fairway[1].depth, 31.8, 0.01);
-  const others = shapes.map((s, i) => ([3, 9, 16, 18].includes(i + 1) ? null : s.fairway));
+  const others = shapes.map((s, i) => ([3, 9, 13, 16, 18].includes(i + 1) ? null : s.fairway));
   assert.equal(crypto.createHash('sha256').update(JSON.stringify(others)).digest('hex'), OTHER_FAIRWAY_HASH);
 });
 
@@ -336,6 +336,25 @@ test('#97 AC2: holes 9 and 16 have a collar centred on the green, turned like it
 
 test('#97 AC4 (negative): the bunkers of every hole are exactly as before', () => {
   assert.equal(crypto.createHash('sha256').update(JSON.stringify(shapes.map((s) => s.bunkers))).digest('hex'), BUNKERS_HASH);
+});
+
+test('#97 AC6 (owner): hole 13\'s fairway is 15 yards wide instead of about 10, with the same position, direction and end point, and covers neither the bunker nor the water', () => {
+  const [, oval] = shapes[12].fairway;
+  near(oval.width, 15, 0.01);
+  near(oval.depth, 20.4, 0.01); // the end points, and with them the position, are as they were
+  assert.equal(oval.x, 21.8);
+  assert.equal(oval.y, -14.4);
+  assert.equal(oval.rotation, 161.1);
+  const g = geometryFor(FARM, 13);
+  const e = g.fairway[g.fairway.length - 1];
+  for (const o of g.obstacles) {
+    const r = Math.max(o.rx, o.ry);
+    for (let x = o.cx - r; x <= o.cx + r; x += 0.5) {
+      for (let y = o.cy - r; y <= o.cy + r; y += 0.5) {
+        if (inEllipse({ x, y }, o)) assert.equal(inEllipse({ x, y }, e), false, `hole 13: the fairway covers a ${o.kind} point`);
+      }
+    }
+  }
 });
 
 test('#94 fairway (negative): the greens, water and collars are exactly as approved in the first previews, and no bunker was added or dropped', () => {
