@@ -1,6 +1,8 @@
 {
   "hosting": {
     "public": "src",
+    "predeploy": ["node scripts/stamp-version.js stamp"],
+    "postdeploy": ["node scripts/stamp-version.js unstamp"],
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**", "test/**", "**/*.md"]
   },
   "firestore": { "rules": "firestore.rules" },
