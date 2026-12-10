@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Enter score — Caddie</title>
   <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .skipped-list { list-style: none; margin: 4px 0 14px; padding: 0; }
+    .skipped-list li { padding: 6px 0; }
+  </style>
 </head>
 <body>
   <main class="card">
@@ -36,6 +40,10 @@
         <p class="result-name" id="final-strokes"></p>
         <p class="result-reason" id="final-standing"></p>
       </div>
+      <div id="complete-skipped" hidden>
+        <p class="section-hint">Skipped holes, no score yet</p>
+        <ul class="skipped-list" id="complete-skipped-list"></ul>
+      </div>
       <button type="button" class="continue-btn" id="finish-round">End round</button>
     </div>
 
@@ -65,6 +73,34 @@
     const scoreForm = document.getElementById('score-form');
     const roundComplete = document.getElementById('round-complete');
 
+    // ?hole=N opens a skipped hole to give it a score (US08c); anything else is the current hole.
+    const asked = Number(new URLSearchParams(window.location.search).get('hole'));
+    const revisit = Boolean(active) && Number.isInteger(asked) && active.skippedHoles.includes(asked);
+    const target = revisit ? asked : (active ? active.currentHole : 1);
+
+    // Round complete: the total through the scored holes, and the holes still without a score.
+    async function showComplete() {
+      const fresh = await getActiveRound(uid);
+      const { holesPlayed, totalStrokes, relativeToPar } = standing(await getScoresForRound(uid, active.id), active.course);
+      const sign = relativeToPar > 0 ? '+' : '';
+      document.getElementById('final-strokes').textContent = `${totalStrokes} strokes`;
+      document.getElementById('final-standing').textContent =
+        `${sign}${relativeToPar} relative to par through ${holesPlayed} hole${holesPlayed === 1 ? '' : 's'}.`;
+      const list = document.getElementById('complete-skipped-list');
+      list.innerHTML = '';
+      (fresh ? fresh.skippedHoles : []).forEach((hole) => {
+        const li = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = `enter-score.html?hole=${hole}`;
+        link.textContent = 'Enter score';
+        li.append(`Hole ${hole} · `, link);
+        list.appendChild(li);
+      });
+      document.getElementById('complete-skipped').hidden = list.children.length === 0;
+      scoreForm.hidden = true;
+      roundComplete.hidden = false;
+    }
+
     function showError(message) {
       scoreError.textContent = message;
       scoreError.classList.add('visible');
@@ -80,16 +116,16 @@
     async function render() {
       if (!active) return;
 
-      holeNumber.textContent = active.currentHole;
+      holeNumber.textContent = target;
       // Real per-hole par and yardage where the course has them (Drumlins);
       // otherwise the course par overall, as context only (issue #27).
-      const hPar = holePar(active.course, active.currentHole);
-      const hYards = holeYardage(active.course, active.currentHole);
+      const hPar = holePar(active.course, target);
+      const hYards = holeYardage(active.course, target);
       parLine.textContent = hPar !== null
-        ? `${active.course.name} — hole ${active.currentHole} · par ${hPar}${hYards !== null ? ` · ${hYards} yds` : ''}.`
+        ? `${active.course.name} — hole ${target} · par ${hPar}${hYards !== null ? ` · ${hYards} yds` : ''}.`
         : `${active.course.name} — par ${active.course.par} overall.`;
 
-      const existing = await getScore(uid, active.id, active.currentHole);
+      const existing = await getScore(uid, active.id, target);
       if (existing !== null) strokesInput.value = existing;
       strokesInput.focus();
     }
@@ -102,18 +138,18 @@
         showError(result.message);
         return;
       }
-      await saveScore(uid, active.id, active.currentHole, result.strokes);
+      await saveScore(uid, active.id, target, result.strokes);
+
+      if (revisit) {
+        // A skipped hole scored late: it now counts, and the current hole stays where it was.
+        window.location.href = 'round.html';
+        return;
+      }
 
       const atLastHole = active.currentHole >= active.course.holes;
 
       if (atLastHole) {
-        const { totalStrokes, relativeToPar } = standing(await getScoresForRound(uid, active.id), active.course);
-        const sign = relativeToPar > 0 ? '+' : '';
-        document.getElementById('final-strokes').textContent = `${totalStrokes} strokes`;
-        document.getElementById('final-standing').textContent =
-          `${sign}${relativeToPar} relative to par through ${active.course.holes} holes.`;
-        scoreForm.hidden = true;
-        roundComplete.hidden = false;
+        await showComplete();
       } else {
         // Saving the score is what advances the round (hole is derived from scores).
         window.location.href = 'round.html';
@@ -125,7 +161,11 @@
       window.location.href = 'dashboard.html';
     });
 
-    if (active) await render();
+    if (active && !revisit && active.complete && (await getScore(uid, active.id, active.currentHole)) === null) {
+      await showComplete(); // the last hole was skipped, so there is no form to fill in
+    } else if (active) {
+      await render();
+    }
   </script>
 </body>
 </html>

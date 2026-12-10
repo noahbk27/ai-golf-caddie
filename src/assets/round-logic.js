@@ -25,6 +25,29 @@ function currentHole(startHole, scoredCount, holes) {
 }
 
 /**
+ * Where a round stands once holes can be skipped (US08c). `scoredHoles` and
+ * `skipped` are lists of hole numbers (numbers or numeric text). The current
+ * hole is the first hole from `startHole` to the last that is neither scored
+ * nor skipped, so for a round with no skips it is the same hole as
+ * currentHole() gives (start hole plus scored count). When every hole is
+ * scored or skipped the round is complete and the current hole stays on the
+ * last hole. `skippedHoles` are the skipped holes in the round (start hole
+ * to the last) that still have no score, in hole order.
+ */
+function roundProgress(startHole, holes, scoredHoles, skipped) {
+  const scored = new Set((scoredHoles || []).map(Number));
+  const skips = new Set((skipped || []).map(Number));
+  let first = null;
+  const skippedHoles = [];
+  for (let hole = startHole; hole <= holes; hole += 1) {
+    if (scored.has(hole)) continue;
+    if (skips.has(hole)) skippedHoles.push(hole);
+    else if (first === null) first = hole;
+  }
+  return { currentHole: first === null ? holes : first, skippedHoles, complete: first === null };
+}
+
+/**
  * Scorecard yardage (tee to middle of the green) for `hole` on `course`, or
  * null when the course has no hole data (the placeholder courses) or the
  * hole is out of range. Not distance to the pin; the golfer can overwrite it.
@@ -121,9 +144,23 @@ function holeRows(scores, course) {
     .map((hole) => ({ hole, strokes: scores[hole], par: holePar(course, hole) }));
 }
 
+/**
+ * Every hole on the course in order, for the history detail (US08c): { hole, strokes, par }.
+ * `strokes` is null for a hole with no score (skipped, picked up or never reached,
+ * holes before the start hole included). par is null when the course has no per-hole pars.
+ */
+function allHoleRows(scores, course) {
+  const rows = [];
+  for (let hole = 1; hole <= course.holes; hole += 1) {
+    const strokes = scores[hole];
+    rows.push({ hole, strokes: strokes === undefined ? null : strokes, par: holePar(course, hole) });
+  }
+  return rows;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    filterCourses, currentHole, holeYardage, holePar, validateScore, standing,
-    relativeLabel, finishedRounds, summarizeRound, holeRows,
+    filterCourses, currentHole, roundProgress, holeYardage, holePar, validateScore, standing,
+    relativeLabel, finishedRounds, summarizeRound, holeRows, allHoleRows,
   };
 }

@@ -313,6 +313,40 @@ The real screenshots show a band of fairway colour about 2 yards wide all round 
 
 ---
 
+### US08c · Skip a hole without a score
+
+Version v1.3.0. Added 2026-12-10 (owner). Issue #88.
+
+**Story.** As a golfer who skips or picks up on a hole, I want to move on without entering a score, and add one later if I want, so that the round keeps going and my totals stay honest.
+
+**Decisions (owner, 2026-12-10).**
+- **Next hole** is a text link on the hole page (`round.html`), directly below Enter score, on the same row as End round (End round left, Next hole right). It has an inline confirm; End round stays as it is, with no confirm.
+- A skipped, picked-up and never-played hole are all the same thing: no score, counted nowhere (strokes, par so far, "through N holes").
+- Skips are stored as a list of hole numbers on the round document (`skipped`), never as score documents, so every total that reads scores stays right. Rounds saved before this have no list and behave as before.
+- The current hole is the first hole from the start hole that is neither scored nor skipped (the old rule, start hole plus scored count, gives the same hole for every existing round; tests prove it).
+- During the round the hole page lists only skipped holes, each with an Enter score link. In Round history the detail lists every hole on the course (holes before the start hole and holes never reached included), each with its score or a box to enter one. This widens US08b's "each hole I played".
+- Picking up and recording a score such as double par is out of scope; a pick-up is a skip.
+
+**Acceptance criteria**
+
+1. Given I'm on the hole page (`round.html`) and the round is not complete, when I look below Enter score, then End round is on the left and Next hole is on the right of the same row, both text links. (negative on layout: no new button above, no confirm on End round)
+2. Given I tap Next hole, when the inline confirm "Skip hole N with no score?" appears and I confirm, then hole N is marked skipped with no score and the page shows the next hole.
+3. Given I tap Next hole, when I cancel, then nothing changes. (negative)
+4. Given a hole was skipped, picked up or never played, when I look at the round total, par so far, "through N holes", the history list and the history detail, then it counts for nothing: only scored holes add strokes, par and holes.
+5. Given I skipped holes during the round, when I open the hole page, then it lists only the skipped holes, each with an Enter score link; saving a valid score there counts the hole, removes it from the list and leaves the current hole where it was.
+6. Given I enter a negative or blank score for a skipped hole, when I save, then I see "Score must be 0 or greater" and the hole stays skipped. (negative)
+7. Given the current hole is scored or skipped and every hole through the course's last hole is scored or skipped, when I open the hole page, then Next hole is not offered. (negative)
+8. Given I skip the last hole, when I confirm, then I see "Round complete" with the total through scored holes, the skipped holes with Enter score links and End round, and End round works with gaps and no confirm.
+9. Given I open a finished round in Round history, when I look at the detail, then every hole on the course is listed, holes before the start hole and holes never reached included, each with its score or a box to enter one; saving a valid score replaces or adds it, and the total, score against par and "through N holes" update.
+10. Given I enter a negative or blank score in history, when I save, then I see "Score must be 0 or greater" and the old value is kept. (negative)
+11. Given rounds saved before this feature, when I open them (active or finished), then the current hole and every total are exactly what they were. (negative)
+12. Given I'm offline, when I skip a hole or add a score, then it is saved on the device and syncs later; the recommendation path still has no network call.
+13. Given a 375-px-wide screen, when I use Next hole, its confirm, the skipped list and the history detail, then nothing scrolls sideways.
+
+**Evidence.** CB — score tracking enables learning and statistics.
+
+---
+
 ### US09 · Shot learning and pattern detection
 
 **Story.** As a golfer, I want the app to learn from my actual shot results so that recommendations improve over time based on my real performance.

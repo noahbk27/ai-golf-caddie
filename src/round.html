@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Your round — Caddie</title>
   <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    .hole-actions { justify-content: space-between; }
+    .link-btn { background: none; border: 0; padding: 10px 0; margin: -10px 0; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--turf-600); cursor: pointer; }
+    .link-btn:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
+    .confirm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 6px; }
+    .confirm-row button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--turf-600); background: none; color: var(--turf-600); cursor: pointer; }
+    .skipped-list { list-style: none; margin: 4px 0 0; padding: 0; }
+    .skipped-list li { padding: 6px 0; }
+  </style>
 </head>
 <body>
   <main class="card">
@@ -31,6 +40,17 @@
 
     <div class="editor-actions hole-actions">
       <a class="back-link" href="dashboard.html" id="end-round">End round</a>
+      <button type="button" class="link-btn" id="next-hole" hidden>Next hole</button>
+    </div>
+    <div class="confirm-row" id="confirm-skip" hidden>
+      <span id="confirm-skip-text"></span>
+      <button type="button" id="skip-yes">Skip hole</button>
+      <button type="button" id="skip-no">Cancel</button>
+    </div>
+
+    <div id="skipped" hidden>
+      <p class="section-hint">Skipped holes, no score yet</p>
+      <ul class="skipped-list" id="skipped-list"></ul>
     </div>
   </main>
 
@@ -38,7 +58,7 @@
   <script src="assets/round-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
-    import { getActiveRound, endRound } from './assets/rounds.js';
+    import { getActiveRound, endRound, skipHole } from './assets/rounds.js';
     import { getScoresForRound } from './assets/scores.js';
     const session = await requireSession();
     const uid = session.uid;
@@ -49,6 +69,11 @@
     const courseName = document.getElementById('course-name');
     const roundSummary = document.getElementById('round-summary');
     const standingLine = document.getElementById('standing-line');
+    const nextHole = document.getElementById('next-hole');
+    const confirmSkip = document.getElementById('confirm-skip');
+    const skippedBox = document.getElementById('skipped');
+    const skippedList = document.getElementById('skipped-list');
+    let shown = null; // the active round this page is showing
 
     async function render() {
       const active = await getActiveRound(uid);
@@ -57,6 +82,7 @@
         return;
       }
 
+      shown = active;
       courseName.textContent = active.course.name;
       holeNumber.textContent = active.currentHole;
       roundSummary.textContent = `${active.course.holes} holes, par ${active.course.par}, slope ${active.course.slope}.`;
@@ -66,8 +92,42 @@
         const sign = relativeToPar > 0 ? '+' : '';
         standingLine.textContent = `${totalStrokes} strokes, ${sign}${relativeToPar} through ${holesPlayed} hole${holesPlayed === 1 ? '' : 's'}.`;
         standingLine.hidden = false;
+      } else {
+        standingLine.hidden = true;
       }
+
+      // Next hole is offered while there is still a hole to move on from; the skipped holes wait here for a score.
+      nextHole.hidden = active.complete;
+      confirmSkip.hidden = true;
+      skippedList.innerHTML = '';
+      active.skippedHoles.forEach((hole) => {
+        const li = document.createElement('li');
+        const link = document.createElement('a');
+        link.href = `enter-score.html?hole=${hole}`;
+        link.textContent = 'Enter score';
+        li.append(`Hole ${hole} · `, link);
+        skippedList.appendChild(li);
+      });
+      skippedBox.hidden = active.skippedHoles.length === 0;
     }
+
+    // Next hole: ask first, then mark the hole skipped (no score is written) and show the next one.
+    nextHole.addEventListener('click', () => {
+      document.getElementById('confirm-skip-text').textContent = `Skip hole ${shown.currentHole} with no score?`;
+      confirmSkip.hidden = false;
+    });
+    document.getElementById('skip-no').addEventListener('click', () => { confirmSkip.hidden = true; });
+    document.getElementById('skip-yes').addEventListener('click', async () => {
+      const hole = shown.currentHole;
+      confirmSkip.hidden = true;
+      await skipHole(uid, shown.id, hole);
+      const after = await getActiveRound(uid);
+      if (after && after.complete) {
+        window.location.href = 'enter-score.html'; // the last hole was skipped: Round complete
+        return;
+      }
+      await render();
+    });
 
     // "End round" is a link; finish the write before following it.
     document.getElementById('end-round').addEventListener('click', async (event) => {

@@ -137,13 +137,14 @@
       document.getElementById('detail-summary').textContent =
         `${dateText(s.startedAt)}. ${s.totalStrokes} strokes, ${s.relativeLabel} through ${plural(s.holesPlayed, 'hole')}.`;
       holesList.innerHTML = '';
-      holeRows(current.scores, current.course).forEach((h) => {
+      // Every hole on the course: its score, or a blank box for a hole skipped, picked up or never reached (US08c).
+      allHoleRows(current.scores, current.course).forEach((h) => {
         const edit = document.createElement('span');
         edit.className = 'hole-edit';
         const input = document.createElement('input');
         input.type = 'number';
         input.inputMode = 'numeric';
-        input.value = h.strokes;
+        input.value = h.strokes === null ? '' : h.strokes;
         input.setAttribute('aria-label', `Strokes on hole ${h.hole}`);
         const save = document.createElement('button');
         save.type = 'button';
@@ -151,7 +152,8 @@
         save.dataset.hole = h.hole;
         save.addEventListener('click', () => saveHole(h.hole, input.value));
         edit.append(input, save);
-        holesList.appendChild(makeRow(`Hole ${h.hole}`, h.par === null ? null : `Par ${h.par}`, edit, false).li);
+        const sub = [h.par === null ? null : `Par ${h.par}`, h.strokes === null ? 'No score' : null].filter(Boolean).join(' · ');
+        holesList.appendChild(makeRow(`Hole ${h.hole}`, sub || null, edit, false).li);
       });
     }
 

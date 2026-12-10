@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.15, 2026-12-09 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.16, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -95,7 +95,7 @@ Matches PRD §7, with the single-distance change from `decisions/club-distance-s
 | Session | uid, email | Firebase Authentication (restored by the SDK) |
 | Profile | handicap (signed number, one decimal, negative = plus handicap) | Firestore `users/{uid}` |
 | Club | name, distance (single whole-yard carry) | Firestore `users/{uid}/clubs/{name}` |
-| Round | courseId, startHole, startedAt, endedAt (null while in progress). The current hole is derived: startHole plus holes scored, never past the last hole | Firestore `users/{uid}/rounds/{roundId}` |
+| Round | courseId, startHole, startedAt, endedAt (null while in progress), skipped (optional list of hole numbers moved past with no score). The current hole is derived (`roundProgress`): the first hole from startHole that is neither scored nor skipped, never past the last hole; with no skips that is startHole plus holes scored, as before | Firestore `users/{uid}/rounds/{roundId}` |
 | Course | id, name, holes, par, slope; optional per-hole holeYards, holePars, and (Drumlins only, #75) holeTees and holeGreens, one { lat, lng } per hole from OpenStreetMap, stored for the later GPS feature and a distance warning, never used to change holeYards; and (Drumlins only, #78) holeShapes, the traced green, bunker and fairway ovals the short-game map draws, in yards | Firestore `courses/{courseId}` (Drumlins from `scripts/courses-data.json`, which is also the live list, plus eight placeholder courses from the local-only `scripts/local-courses.json`; seeded into the emulator by `scripts/seed-courses.js`) |
 | Score | hole (the document ID, so re-entering replaces), strokes | Firestore `users/{uid}/rounds/{roundId}/scores/{hole}` |
 | Recommendation | computed, never stored | n/a |
@@ -106,7 +106,7 @@ Target Firestore shape:
 ```
 users/{uid}                                    handicap
 users/{uid}/clubs/{clubName}                   distance
-users/{uid}/rounds/{roundId}                   courseId, startHole, startedAt, endedAt
+users/{uid}/rounds/{roundId}                   courseId, startHole, startedAt, endedAt, skipped (optional)
 users/{uid}/rounds/{roundId}/scores/{hole}     strokes
 courses/{courseId}                             name, holes, par, slope, holeYards, holePars, holeTees, holeGreens, holeShapes   (read-only to clients; the last five are optional)
 ```
@@ -231,3 +231,4 @@ The PRD and backlog still say these, and each needs a change-log line or decisio
 | 2026-12-09 | v0.13 (diagram line only): `edit-clubs.html` is removed from the page list in §1; it was an early sign-in stub that nothing linked to except a dashboard note, and club editing is `club-setup.html` | GitHub issue #72 |
 | 2026-12-09 | v0.14 (Course row, target shape and this line only): Drumlins gains `holeTees` and `holeGreens`, 18 `{ lat, lng }` each, from OpenStreetMap (© OpenStreetMap contributors, ODbL), entered by the owner. They are kept for the later GPS feature and for a warning that lists holes whose straight tee-to-green line differs from the scorecard by more than 10%. The scorecard `holeYards` stay the distances the app shows and are never derived from the coordinates. Doglegs read short and hole 18 is steeply downhill, so six holes are listed; the owner reviewed them. No security-rule change | GitHub issue #75 |
 | 2026-12-09 | v0.15 (diagram line, Course row, target shape, the short-game paragraph of §5 and this line only): Drumlins gains `holeShapes`, one `{ green, bunkers, fairway }` per hole in yards, traced from OpenStreetMap screenshots (© OpenStreetMap contributors, ODbL) and approximate. `shortgame.js` gains a pure `geometryFor(course, hole)` that returns a map in the shape of `GEOMETRY` (or null, and the page then keeps the placeholder map), and `inEllipse` takes an optional rotation; `lieAtPoint` and `readSituation` take an optional geometry and default to the placeholder, so existing calls are unchanged. On a traced hole the lies are sand, green, the one-yard fringe, fairway (inside a fairway oval), else rough. The map is drawn play-up. `short-game.html` reads the active round through `rounds.js` and falls back to the placeholder map on any failure. `toRestFields` now writes maps and decimals; `validateCourse` decides what a course may hold. No security-rule change; the recommendation path is untouched and has no network call | GitHub issue #78 |
+| 2026-12-10 | v0.16 (the Round row, the data-model line and this line only): a round gains an optional `skipped` list (US08c, #88). The current hole is now the first hole from the start hole that is neither scored nor skipped (pure `roundProgress` in `round-logic.js`); for a round with no skips it is the hole the old rule gave, proved by a test over every start hole, course length and score count. A skipped hole writes no score, so every total that reads scores is unchanged. |
