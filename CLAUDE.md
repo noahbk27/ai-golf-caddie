@@ -23,18 +23,6 @@ Read these before changing anything. If a request contradicts them, say so rathe
 Should: US07 match mode. Could: US09 shot learning, US10 public summary.
 **Won't:** swing coaching, hole-by-hole strategy guides, real-time multiplayer, fitness tracking, integrations, voice, pro-tour comparison.
 
-## Where the build and the PRD disagree (the build wins until the docs are updated)
-
-The architecture doc (§9) lists these PRD mismatches. Build to the right-hand column and don't "fix" the code back to the PRD:
-
-| PRD says | Build does |
-| --- | --- |
-| Club carry is a min–max range | Single carry yardage per club (`decisions/club-distance-single-value.md`) |
-| Handicap is a whole number | Signed number, one decimal (negative = plus handicap) |
-| Distance to pin from GPS | Manual yardage entry (keeps recommendations offline) |
-
-If you touch one of these, add a change-log line or decision record. Don't change it silently.
-
 ## Rules the code must follow
 
 - **Pages call modules, never storage directly.** Swapping a module swaps the backend with no page changes.
