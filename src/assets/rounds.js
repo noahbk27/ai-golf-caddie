@@ -16,7 +16,6 @@
  */
 import {
   doc,
-  getDocs,
   setDoc,
   deleteDoc,
   arrayUnion,
@@ -25,7 +24,7 @@ import {
   orderBy,
   limit,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import { db, writeWithoutBlocking } from './db.js';
+import { db, writeWithoutBlocking, readDocs } from './db.js';
 import { getScoresForRound } from './scores.js';
 
 let courseCache = null;
@@ -33,7 +32,7 @@ let courseCache = null;
 /** All courses, read once per page (and from the offline cache when there is no signal). */
 export async function getCourses() {
   if (!courseCache) {
-    const snap = await getDocs(collection(db, 'courses'));
+    const snap = await readDocs(collection(db, 'courses'));
     courseCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
   return courseCache;
@@ -52,7 +51,7 @@ export async function startRound(uid, courseId, startHole) {
  * `skippedHoles` (skipped, still unscored) and `complete`, or null if none is in progress.
  */
 export async function getActiveRound(uid) {
-  const latest = await getDocs(
+  const latest = await readDocs(
     query(collection(db, 'users', uid, 'rounds'), orderBy('startedAt', 'desc'), limit(1))
   );
   if (latest.empty) return null;
@@ -88,7 +87,7 @@ export function skipHole(uid, roundId, hole) {
  * Pages that import this must load assets/round-logic.js first (finishedRounds).
  */
 export async function getPastRounds(uid) {
-  const snap = await getDocs(collection(db, 'users', uid, 'rounds'));
+  const snap = await readDocs(collection(db, 'users', uid, 'rounds'));
   const rounds = finishedRounds(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
   const courses = await getCourses();
 
@@ -106,7 +105,7 @@ export async function getPastRounds(uid) {
  * document's subcollections with it, so the score documents go too.
  */
 export async function deleteRound(uid, roundId) {
-  const scores = await getDocs(collection(db, 'users', uid, 'rounds', roundId, 'scores'));
+  const scores = await readDocs(collection(db, 'users', uid, 'rounds', roundId, 'scores'), true);
   await writeWithoutBlocking(
     Promise.all([
       ...scores.docs.map((d) => deleteDoc(d.ref)),

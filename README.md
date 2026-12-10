@@ -62,10 +62,13 @@ If the app shows old data after a restart, clear the site data for 127.0.0.1:500
 | The pages with the network off: the recommendation page, club setup, dashboard and short game still load and answer for a golfer with no saved handicap (Windows, needs Chrome and Node 22+) | `npm run test:offline` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
 | "Use my location" in a real browser at 375 px with Chrome's location override: a good fix, a weak one, far away, denied, no fix in 5 seconds, offline, an earlier hole, and the button's row layout (Windows, needs Chrome and Node 22+) | `npm run test:gps` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
 | Tee shot and Approach shot in a real browser at 375 px: the hole screen's buttons, the two versions of the recommendation page, Next shot → on tee results only, an earlier hole, and an unknown `?shot=` (Windows, needs Chrome and Node 22+) | `npm run test:shots` from the repo root. It starts its own plain emulators, so it refuses to start while the emulators are running |
+| A page never waits forever (#121): with every Firestore request held and never answered, the hole screen shows from the cache, a page with nothing cached shows "Couldn't load. Tap to retry.", tapping it reloads, and End round says so too (Windows, needs Chrome and Node 22+) | `npm run test:limit` from the repo root. It starts its own plain emulators and refuses to start while yours are running |
 | That `npm run emulators` leaves nothing running after a stop (Windows, a few minutes) | `npm run test:emulators:cleanup` from the repo root |
 | That the rules test leaves nothing running (Windows, about two minutes) | `npm run test:rules:cleanup` from the repo root |
 | Course script: its checks and the promises it makes (no delete, courses only, no key printed) | `npm run test:scripts` from the repo root |
 | Smoke test: the emulators start and Hosting serves the sign-in page | `node scripts/smoke.js` from the repo root |
+
+**Diagnostics page.** `/debug.html` (not linked from the app) times the sign-in check, IndexedDB, and Firestore reads (offline cache, server, and a control with no cache) on whatever device opens it. Open it on a phone that hangs, signed in, and read the numbers. It was added for #121.
 
 **6. Publish to the live project** (owner only)
 

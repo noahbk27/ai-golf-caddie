@@ -34,9 +34,9 @@ test('#65 AC3 (negative): any other failure is not a miss, so it still throws', 
 
 test('#65 AC3: getProfile catches only the profile document read, only for an offline miss, and rethrows the rest', () => {
   const fn = PROFILE.slice(PROFILE.indexOf('export async function getProfile'), PROFILE.indexOf('export async function createProfile'));
-  assert.match(fn, /getDoc\(doc\(db, 'users', uid\)\)\.catch\(/);
+  assert.match(fn, /readDoc\(doc\(db, 'users', uid\)\)\.catch\(/); // readDoc (#121): the same read with a time limit
   assert.match(fn, /if \(isOfflineMiss\(err\)\) return null;\s*throw err;/);
-  assert.doesNotMatch(fn, /getDocs\(collection\(db, 'users', uid, 'clubs'\)\)\.catch/); // the clubs read is not swallowed
+  assert.doesNotMatch(fn, /readDocs\(collection\(db, 'users', uid, 'clubs'\)\)\.catch/); // the clubs read is not swallowed
 });
 
 test('#65 AC4: createProfile writes createdAt with merge, never a handicap, through writeWithoutBlocking', () => {
@@ -55,7 +55,7 @@ test('#65 AC4: the sign-up page makes the profile after sign-up succeeds, and a 
 test('#65 AC5: when the bag cannot be read the form shows with defaults and the message, and Get recommendation answers with that message', () => {
   assert.match(RECOMMEND, /id="load-error"/);
   assert.match(RECOMMEND, /const BAG_ERROR = "Couldn't load your bag\.";/);
-  assert.match(RECOMMEND, /try \{\s*clubs = \(await getProfile\(session\.uid\)\)\.clubs;\s*\} catch \{\s*bagUnknown = true;\s*\}/);
+  assert.match(RECOMMEND, /try \{\s*clubs = \(await getProfile\(session\.uid\)\)\.clubs;\s*\} catch \(err\) \{\s*bagUnknown = true;/);
   const click = RECOMMEND.slice(RECOMMEND.indexOf("getElementById('get-recommendation')"), RECOMMEND.indexOf('const distance = Number(raw);'));
   assert.match(click, /if \(bagUnknown\) \{\s*showAskError\(BAG_ERROR\);\s*return;\s*\}/);
   assert.ok(click.indexOf('if (bagUnknown)') < click.indexOf("showAskError('Distance to pin?')"), 'the bag check comes before the distance check');

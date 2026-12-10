@@ -241,7 +241,8 @@ test('US08c AC2: in the confirm the question has its own line and Skip hole and 
 test('US08c AC1: End round is unchanged: no confirm, still ends the round and goes to the dashboard', () => {
   const page = read('round.html');
   const end = page.slice(page.indexOf("getElementById('end-round').addEventListener"));
-  assert.match(end.slice(0, 260), /await endRound\(uid\);\s+window\.location\.href = 'dashboard\.html'/);
+  assert.match(end.slice(0, 260), /await finishRound\(\);/); // finishRound (#121): ends the round within 8 s, then goes to the dashboard
+  assert.match(page, /await withLimit\(endRound\(uid\), END_ROUND_MS\);[\s\S]*?window\.location\.href = 'dashboard\.html'/);
   assert.doesNotMatch(end.slice(0, 260), /confirm/i);
 });
 

@@ -54,6 +54,8 @@
   <script src="assets/back.js"></script>
   <script src="assets/round-logic.js"></script>
   <script src="assets/hole-view.js"></script>
+  <script src="assets/limit-logic.js"></script>
+  <script src="assets/load-guard.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
     import { getActiveRound, endRound } from './assets/rounds.js';
@@ -169,10 +171,19 @@
       }
     });
 
-    document.getElementById('finish-round').addEventListener('click', async () => {
-      await endRound(uid);
+    // End round gets 8 s (#121): if the round cannot be read or ended in time, say so and let the golfer tap to retry.
+    async function finishRound() {
+      try {
+        await withLimit(endRound(uid), END_ROUND_MS);
+      } catch (err) {
+        if (!(err instanceof LoadTimeout)) throw err;
+        showLoadFailure(END_ROUND_MESSAGE, finishRound, true);
+        return;
+      }
       window.location.href = 'dashboard.html';
-    });
+    }
+
+    document.getElementById('finish-round').addEventListener('click', finishRound);
 
     const openedOnAHole = new URLSearchParams(window.location.search).get('hole') !== null; // an explicit hole always gets its form
     if (active && !openedOnAHole && active.complete && (await getScore(uid, active.id, active.currentHole)) === null) {
@@ -180,6 +191,8 @@
     } else if (active) {
       await render();
     }
+
+    pageReady(); // the page has loaded: no "Couldn't load" message (load-guard.js)
   </script>
 </body>
 </html>

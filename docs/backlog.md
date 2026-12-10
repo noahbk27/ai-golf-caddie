@@ -199,6 +199,17 @@ Covered by `npm run test:gps` (the row, right-alignment, 44 px and spacing check
 
 Covered by `npm run test:gps` (the fit check ran red on the old CSS and green after).
 
+**Issue 4 (#121): pages never wait forever, and a diagnostics page, v1.7.2.** Added 2026-12-10 (owner). Bug found on the owner's iPhone (iOS 27.2.1, also in the Google app, so WebKit-wide): after starting a round the hole screen shows "Hole" with no number, the recommendation page shows only its header, and End round does nothing. Reproduced in Chrome by making Firestore's IndexedDB never answer; **not yet seen on the phone**, so the cause on the phone is unconfirmed. Fix 4 (changing Safari's cache mode) waits for `/debug.html` to show the cause. Fix 1 (version query strings) is the next issue, v1.7.3.
+
+1. Given a Firestore read that has not answered in 6 seconds, when a page loads, then it reads the offline cache (2 more seconds) and shows that with no message if the cache has it; after one slow read, later reads skip the server for 30 seconds. An empty cache result is no answer, except for a round's scores (a new round has none).
+2. Given neither server nor cache answers, when 8 seconds pass, then "Couldn't load. Tap to retry." shows at the top, 44 px tall, and tapping it reloads.
+3. Given a page not loaded after 9 seconds for any reason, or an uncaught error before it loads, then the same message shows, and goes away if the page finishes later.
+4. Given End round that cannot read the round within 8 seconds, then "Couldn't end the round. Tap to retry." shows and stays, and the golfer stays on the hole screen. With the round cached, End round works as before.
+5. Given Firestore answers normally, then nothing changes. (negative)
+6. Given `/debug.html`, when opened, then it times Auth, IndexedDB and Firestore (cache, server, and a control with no offline cache) with "no answer in 8 s" for a step that hangs, and fits 375 px. No page links to it. (negative)
+
+Covered by `src/test/us121.test.js` and `npm run test:limit` (nine of fifteen steps failed on the old code).
+
 ---
 
 ### US04d · Separate tee shot and approach shot (#115)

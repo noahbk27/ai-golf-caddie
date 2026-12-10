@@ -102,7 +102,9 @@ export async function signOut() {
  * Signed out: redirects to sign-in and never resolves, so the rest of the page does not run.
  */
 export async function requireSession() {
-  const session = await getSession();
+  // Never wait forever for the sign-in check (#121): after 8 s it throws LoadTimeout (limit-logic.js), the page says
+  // "Couldn't load. Tap to retry." and the golfer is not sent to sign in. Without limit-logic.js it waits as before.
+  const session = await (typeof withLimit === 'function' ? withLimit(getSession(), END_ROUND_MS) : getSession());
   if (!session) {
     window.location.href = 'index.html';
     return new Promise(() => {});
