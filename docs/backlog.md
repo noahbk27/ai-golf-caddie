@@ -153,7 +153,7 @@ Also tested, unnumbered: below the shortest club it is that club with a lighter 
 
 ### US04c · Distance to the middle of the green from GPS (#40)
 
-Version v1.6.0. Added 2026-12-10 (owner). Issue #40. In progress. Replaces the dropped Mapbox design (`decisions/mapbox-dropped.md`): no map, no saved pins, no outside service or token.
+Version v1.6.0. Added 2026-12-10 (owner). Issue #40. **Shipped 2026-12-10** (PR #112; deployed to Hosting, see `docs/changelog.md`). Replaces the dropped Mapbox design (`decisions/mapbox-dropped.md`): no map, no saved pins, no outside service or token.
 
 **Story.** As a golfer on the course, I want a "Use my location" button next to the distance field that fills in my distance to the middle of the green from my phone's GPS, so that I don't have to type a rangefinder yardage.
 
