@@ -752,13 +752,13 @@ With today's rules a signed-in golfer writing their own data should not be rejec
 
 | Must | Should | Could | Won't (and why) |
 | --- | --- | --- | --- |
-| US01 sign in | US07 competitive mode (not built) | US09 shot learning (not built) | In-app payment processing. Neither organizer wanted it (out of scope for MVP). |
-| US01b create account (built) | US01c reset a forgotten password (built) | US10 public link (not built) | Live scoring broadcast. No evidence of demand; group chat already handles this. |
-| US02 club setup | US05b Drumlins short-game maps (built) | | Notifications (email/SMS). Group chat does it; not a blocker. |
-| US03 start round | US05c Farmington Woods as a second course (built) | | Voice commands or hands-free interaction. Feasible but not essential for MVP. |
-| US04 club recommendation | US08b round history (built) | | Wearable integration. Nice-to-have; not required for core experience. |
-| US04b club selection rules (built) | US08c skip a hole (built) | | |
-| US05 short game guidance | | | |
+| US01 sign in | US07 competitive mode (not built) | US09 shot learning (not built) | Swing coaching or instruction. Both interviews framed the problem as decisions, not mechanics. |
+| US01b create account (built) | US01c reset a forgotten password (built) | US10 public link (not built) | Hole-by-hole strategy guides or wind and conditions analysis. The app decides shots, it is not a planning tool. |
+| US02 club setup | US05b Drumlins short-game maps (built) | | Real-time multiplayer. Both golfers play solo or against one opponent at the same place. |
+| US03 start round | US05c Farmington Woods as a second course (built) | | Fitness tracking or step counting. Outside the decision-making mission. |
+| US04 club recommendation | US08b round history (built) | | Integrations with other golf apps. The MVP is standalone. |
+| US04b club selection rules (built) | US08c skip a hole (built) | | Voice or hands-free interface. The phone screen works; voice adds complexity. |
+| US05 short game guidance | | | Pro-tour comparison or coaching from tour data. The app is about the golfer's own decisions. |
 | US08 score entry | | | |
 | US06 putting guidance | | | |
 
