@@ -65,6 +65,8 @@
 
   <script src="assets/back.js"></script>
   <script src="assets/profile-logic.js"></script>
+  <script src="assets/limit-logic.js"></script>
+  <script src="assets/load-guard.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
     import { getProfile, saveHandicap, saveClub, removeClub } from './assets/profile.js';
@@ -273,6 +275,8 @@
 
     await refresh();
     render();
+
+    pageReady(); // the page has loaded: no "Couldn't load" message (load-guard.js)
   </script>
 </body>
 </html>

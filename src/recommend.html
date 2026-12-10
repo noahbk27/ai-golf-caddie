@@ -95,6 +95,8 @@
   <script src="assets/hole-view.js"></script>
   <script src="assets/geo.js"></script>
   <script src="assets/profile-logic.js"></script>
+  <script src="assets/limit-logic.js"></script>
+  <script src="assets/load-guard.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
     import { getProfile } from './assets/profile.js';
@@ -293,8 +295,9 @@
     // Any failure while loading still ends in a usable form with defaults, never a blank page (#65).
     try {
       clubs = (await getProfile(session.uid)).clubs;
-    } catch {
+    } catch (err) {
       bagUnknown = true;
+      if (err instanceof LoadTimeout) showLoadFailure(LOAD_MESSAGE, undefined, true); // the bag did not answer in time: say so and offer a retry (#121)
     }
     if (bagUnknown) {
       loadError.textContent = BAG_ERROR;
@@ -328,6 +331,8 @@
         }
       }
     }
+
+    pageReady(); // the page has loaded: no "Couldn't load" message (load-guard.js)
   </script>
 </body>
 </html>

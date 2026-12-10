@@ -51,6 +51,8 @@
   <script src="assets/round-logic.js"></script>
   <script src="assets/hole-view.js"></script>
   <script src="assets/putting.js"></script>
+  <script src="assets/limit-logic.js"></script>
+  <script src="assets/load-guard.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
     import { getActiveRound } from './assets/rounds.js';
@@ -177,6 +179,8 @@
 
     drawDefs();
     drawGreen();
+
+    pageReady(); // the page has loaded: no "Couldn't load" message (load-guard.js)
   </script>
 </body>
 </html>

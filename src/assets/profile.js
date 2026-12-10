@@ -10,13 +10,11 @@
  */
 import {
   doc,
-  getDoc,
-  getDocs,
   setDoc,
   deleteDoc,
   collection,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import { db, writeWithoutBlocking } from './db.js';
+import { db, writeWithoutBlocking, readDoc, readDocs } from './db.js';
 
 /**
  * Resolves { handicap, clubs: [{ name, distance }] }; handicap is null if never set.
@@ -27,11 +25,11 @@ import { db, writeWithoutBlocking } from './db.js';
  */
 export async function getProfile(uid) {
   const [userSnap, clubsSnap] = await Promise.all([
-    getDoc(doc(db, 'users', uid)).catch((err) => {
+    readDoc(doc(db, 'users', uid)).catch((err) => {
       if (isOfflineMiss(err)) return null;
       throw err;
     }),
-    getDocs(collection(db, 'users', uid, 'clubs')),
+    readDocs(collection(db, 'users', uid, 'clubs')),
   ]);
   const handicap = userSnap && userSnap.exists() && typeof userSnap.data().handicap === 'number'
     ? userSnap.data().handicap

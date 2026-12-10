@@ -86,7 +86,8 @@ test('US08b AC6: history uses the offline-cached Firestore reads, with no extra 
   const page = read('history.html');
   assert.doesNotMatch(page, /fetch\(/);
   assert.doesNotMatch(page, /XMLHttpRequest/);
-  assert.match(read('assets/rounds.js'), /getDocs\(collection\(db, 'users', uid, 'rounds'\)\)/);
+  // readDocs (db.js, #121) is the offline-cached read with a time limit: the server, then the cache.
+  assert.match(read('assets/rounds.js'), /readDocs\(collection\(db, 'users', uid, 'rounds'\)\)/);
 });
 
 test('US08b AC7: the page has a phone viewport and wraps long text instead of scrolling sideways', () => {

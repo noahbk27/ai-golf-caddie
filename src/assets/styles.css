@@ -638,6 +638,28 @@ a.link-btn { text-decoration: none; }
 .hole-nav .link-btn { margin-left: auto; }
 .link-btn:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
 
+/* "Couldn't load. Tap to retry." (load-guard.js, #121): a page that cannot load says so, and a tap retries. */
+.load-failure {
+  display: block;
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 12px;
+  background: var(--pin-050);
+  border: 0;
+  border-left: 3px solid var(--pin-600);
+  border-radius: 4px;
+  color: #7e2c20;
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.load-failure[hidden] { display: none; }
+.load-failure:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
+
 /* "Use my location" on the recommendation page (US04c): on the same row as the distance and "yards",
    aligned right, with the field narrowed and the button compact so it fits at 375 px (#113). */
 #distance-section .handicap-row { align-items: center; gap: 6px; margin-bottom: 14px; }

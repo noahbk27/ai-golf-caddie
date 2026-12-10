@@ -34,7 +34,7 @@ test('back arrow: coming from sign-in goes to the dashboard, not back to a page 
 });
 
 test('back arrow: every screen has it except sign-in and the dashboard (negative)', () => {
-  const pages = fs.readdirSync(SRC).filter((f) => f.endsWith('.html'));
+  const pages = fs.readdirSync(SRC).filter((f) => f.endsWith('.html') && f !== 'debug.html'); // debug.html is the unlinked diagnostics page (#121), not a screen
   // The explicit list of pages: a page added or removed must be added here or the test fails (#72 removed edit-clubs.html).
   assert.deepEqual([...pages].sort(), [
     'club-setup.html', 'dashboard.html', 'enter-score.html', 'history.html', 'index.html',

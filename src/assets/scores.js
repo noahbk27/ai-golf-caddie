@@ -10,17 +10,16 @@
  */
 import {
   doc,
-  getDocs,
   setDoc,
   collection,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import { db, writeWithoutBlocking } from './db.js';
+import { db, writeWithoutBlocking, readDocs } from './db.js';
 
 const scoresOf = (uid, roundId) => collection(db, 'users', uid, 'rounds', roundId, 'scores');
 
 /** Resolves { [hole]: strokes } for the round. */
 export async function getScoresForRound(uid, roundId) {
-  const snap = await getDocs(scoresOf(uid, roundId));
+  const snap = await readDocs(scoresOf(uid, roundId), true);
   const scores = {};
   snap.forEach((d) => { scores[d.id] = d.data().strokes; });
   return scores;

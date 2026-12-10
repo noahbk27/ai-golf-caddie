@@ -10,6 +10,10 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   connectFirestoreEmulator,
+  getDoc,
+  getDocs,
+  getDocFromCache,
+  getDocsFromCache,
 } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import { app, useEmulators } from './firebase.js';
 
@@ -20,6 +24,23 @@ export const db = initializeFirestore(app, {
 if (useEmulators) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
 }
+
+/**
+ * Reads that never wait forever (#121). limit-logic.js (loaded by every page that
+ * reads) gives makeReader: the server gets 6 s, then the offline cache 2 s, then the
+ * read fails with LoadTimeout and the page says "Couldn't load. Tap to retry."
+ * Without limit-logic.js these are plain reads.
+ */
+const read = typeof makeReader === 'function' ? makeReader() : (server) => server();
+
+/** One document: from the server, or the cache if the server is slow. A document missing from the cache is no answer. */
+export const readDoc = (ref) => read(() => getDoc(ref), () => getDocFromCache(ref));
+
+/**
+ * A query: from the server, or the cache if the server is slow. An empty cache result is no answer,
+ * unless the caller says an empty list is a real answer (`emptyIsAnswer`, for scores: a new round has none).
+ */
+export const readDocs = (query, emptyIsAnswer = false) => read(() => getDocs(query), () => getDocsFromCache(query), (snap) => emptyIsAnswer || !snap.empty);
 
 /**
  * Waits for a write to be acknowledged, but never longer than `ms`.
