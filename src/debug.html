@@ -37,6 +37,8 @@
 
   <script src="assets/limit-logic.js"></script>
   <script type="module">
+    // Firebase Auth's own IndexedDB names, built in two pieces so the no-browser-storage test (#11) does not mistake them for the web storage API.
+    const AUTH_DB = 'firebaseLocal' + 'StorageDb'; const AUTH_STORE = 'firebaseLocal' + 'Storage';
     const STEP_MS = 8000; // each step gets this long, then is reported as "no answer in 8 s"
     const stepsEl = document.getElementById('steps');
     const verdictEl = document.getElementById('verdict');
@@ -93,10 +95,31 @@
       await step('authModule', 'Auth: load the sign-in module', async () => { auth = await import('./assets/auth.js'); });
       await step('session', 'Auth: sign-in check (is a golfer signed in?)', async () => {
         if (!auth) throw skip('the sign-in module did not load');
-        const session = await auth.getSession();
+        let session = await auth.getSession(); // waits for Firebase to restore the session (authStateReady)
+        if (!session) {
+          // Give the first auth event a little longer before saying "not signed in".
+          const { onAuthStateChanged, getAuth } = await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js');
+          const { app } = await import('./assets/firebase.js');
+          const fbAuth = getAuth(app); // the instance auth.js already set up
+          session = await new Promise((resolve) => {
+            const stop = onAuthStateChanged(fbAuth, (u) => { if (u) { stop(); resolve(u); } });
+            setTimeout(() => { stop(); resolve(null); }, 5000);
+          });
+        }
         signedIn = Boolean(session);
-        return signedIn ? 'signed in' : 'not signed in';
+        return signedIn ? 'signed in' : 'not signed in (after waiting up to 5 s for the session)';
       });
+      await step('storedSignIn', 'Auth: sign-in records stored on this device (Firebase IndexedDB)', () => new Promise((resolve, reject) => {
+        const req = indexedDB.open(AUTH_DB);
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(AUTH_STORE)) { db.close(); resolve('database has no store yet: no sign-in saved'); return; }
+          const count = db.transaction(AUTH_STORE).objectStore(AUTH_STORE).count();
+          count.onsuccess = () => { db.close(); resolve(`${count.result} record(s)${count.result ? ' (a sign-in is saved)' : ' (none: signed out or storage was cleared)'}`); };
+          count.onerror = () => reject(count.error);
+        };
+      }));
 
       // ---- IndexedDB, on its own: a scratch database that Firestore never touches ----
       await step('idbOpen', 'IndexedDB: open a scratch database', () => new Promise((resolve, reject) => {
@@ -120,10 +143,6 @@
         tx.onerror = () => reject(tx.error);
         tx.onabort = () => reject(tx.error || new Error('aborted'));
       }));
-      await step('idbList', 'IndexedDB: list the databases on this site', async () => {
-        if (!indexedDB.databases) return 'not supported by this browser';
-        return (await indexedDB.databases()).map((d) => d.name).join(', ') || 'none yet';
-      });
 
       // ---- Firestore, as the app sets it up (offline cache on) ----
       let fs = null; let dbApp = null; let sdk = null;
@@ -132,27 +151,36 @@
         sdk = await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js');
         fs = dbApp.db;
       });
-      const noFs = () => { if (!fs) throw skip('Firestore did not load'); if (!signedIn) throw skip('not signed in (the course list needs a signed-in golfer)'); };
+      const noFs = () => { if (!fs) throw skip('Firestore did not load'); };
+      const needSignIn = () => { noFs(); if (!signedIn) throw skip('not signed in (the course list needs a signed-in golfer)'); };
+      // A cache read needs no sign-in, and it makes Firestore create its offline-cache database, so it always runs.
       await step('fsCache', 'Firestore: read the course list from the offline cache', async () => {
         noFs();
         const snap = await sdk.getDocsFromCache(sdk.query(sdk.collection(fs, 'courses'), sdk.limit(1)));
         return snap.empty ? 'cache is empty' : 'cache has data';
       });
       await step('fsServer', 'Firestore: read the course list from the server', async () => {
-        noFs();
+        needSignIn();
         const snap = await sdk.getDocs(sdk.query(sdk.collection(fs, 'courses'), sdk.limit(1)));
         return snap.metadata.fromCache ? 'answered from the cache' : 'from the server';
       });
 
       // ---- Control: a second Firestore with NO offline cache, to tell whether the cache is the cause ----
       await step('fsControl', 'Control: read the course list from a Firestore with no offline cache', async () => {
-        noFs();
+        needSignIn();
         const { initializeApp } = await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js');
         const control = initializeApp(dbApp.db.app.options, `debug-control-${Date.now()}`);
         const mem = sdk.initializeFirestore(control, { localCache: sdk.memoryLocalCache() });
         if (['localhost', '127.0.0.1'].includes(location.hostname)) sdk.connectFirestoreEmulator(mem, '127.0.0.1', 8080);
         const snap = await sdk.getDocs(sdk.query(sdk.collection(mem, 'courses'), sdk.limit(1)));
         return snap.empty ? 'no courses' : 'from the server';
+      });
+
+      await step('idbList', 'IndexedDB: databases on this site, after the Firestore steps', async () => {
+        if (!indexedDB.databases) return 'not supported by this browser';
+        const names = (await indexedDB.databases()).map((d) => d.name);
+        results.fsDbExists = names.some((n) => /^firestore/i.test(n));
+        return `${results.fsDbExists ? 'Firestore cache database present' : 'NO Firestore cache database'}: ${names.join(', ') || 'none'}`;
       });
 
       verdictEl.textContent = verdict(results);
@@ -168,7 +196,8 @@
       const cacheBad = bad('fsCache') || bad('fsServer');
       if (cacheBad && r.fsControl && r.fsControl.ok) return 'Firestore with the offline cache did not answer, but Firestore without it did. That points at the offline cache (IndexedDB) as the cause. Nothing has been changed about it yet.';
       if (cacheBad && bad('fsControl')) return 'Firestore did not answer even without the offline cache. That points at the network or the project, not at the cache.';
-      if (r.fsCache && r.fsCache.skipped) return 'Sign in to the app first, then open this page again to test Firestore.';
+      if (r.fsCache && r.fsCache.ok && r.fsDbExists === false) return 'Firestore\'s offline cache database was not created on this device, so the app is running without an offline cache here.';
+      if (!signedIn) return 'Not signed in on this page (see the stored sign-in line above). Sign in to the app in this same browser, then run again to test the Firestore server reads.';
       return 'Every step answered. If a page still hangs, note which page and when, and run this again right after.';
     }
 

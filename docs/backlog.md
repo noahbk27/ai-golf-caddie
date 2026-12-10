@@ -210,6 +210,16 @@ Covered by `npm run test:gps` (the fit check ran red on the old CSS and green af
 
 Covered by `src/test/us121.test.js` and `npm run test:limit` (nine of fifteen steps failed on the old code).
 
+**Issue 5 (#123): the diagnostics page waits for the sign-in and shows the stored sign-in and the Firestore cache database, v1.7.3.** Added 2026-12-10 (owner). On the owner's iPhone `/debug.html` said "not signed in (0 ms)" while the app worked, and listed no Firestore database. The cause of the second is that Firestore creates its cache database only on first use, and the list ran before any Firestore step; the cause of the first is not known (the sign-in check already waits for `authStateReady`).
+
+1. Given a signed-in golfer, when the page runs, then the sign-in check waits up to 5 s more for the first auth event before saying "not signed in".
+2. Given any state, then a step shows how many sign-in records are stored on the device.
+3. Given not signed in, then the Firestore cache read still runs (it needs no sign-in) so the cache database is created; only the server and control reads are skipped.
+4. Given the database list, then it runs after the Firestore steps and says whether a Firestore cache database exists.
+5. Given any app page, then none links to `/debug.html`. (negative)
+
+Covered by `src/test/us123.test.js` (source checks, plus a parse check of the page script).
+
 ---
 
 ### US04d · Separate tee shot and approach shot (#115)
