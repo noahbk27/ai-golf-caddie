@@ -2,4 +2,6 @@
 
 Items move here from `docs/Backlog.md` when work starts, and from here into `docs/changelog.md` once the issue is closed.
 
-*Nothing in progress.* (#82, US05b issue 3, is in the change log, v1.2.1, and live; the owner is rechecking holes 10 and 16 on a phone. Next: #66 rejected saves are shown to the golfer, v1.1.2, not started.)
+## #85 · US05b: fairway collar on Drumlins holes 10 and 16, hole 10 strip on the line of play (v1.2.1)
+
+In progress. Data change in `scripts/courses-data.json`, three tests, then the live update with `upsert-courses.js` (dry run first, apply only if `holeShapes` is the sole change) and a read-back. The owner then rechecks holes 10 and 16 on a phone.

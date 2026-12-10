@@ -221,6 +221,17 @@ Hole 10 had two stray fairway ovals (a thin line across the hole and a ring just
 4. Given short game on Drumlins holes 10 and 16, when it opens, then the map draws the new shapes, with no horizontal scrolling at 375 px and no uncaught error.
 5. Given the live site after the owner's yes, when I read `courses/drumlins`, then hole 10 has one fairway oval, hole 16's green is 25 by 25, and `holeYards` still equals the scorecard.
 
+**Issue 4 (#85): fairway collar round the green on holes 10 and 16, hole 10 strip on the line of play** (v1.2.1, a follow-up to #82 after the owner's recheck)
+
+The real screenshots show a band of fairway colour about 2 yards wide all round each green, so holes 10 and 16 get a collar: an oval with the green's own rotation, centered on it, 4 yards larger each way (hole 10: 29.2 by 31.5; hole 16: 29 by 29). On hole 16 it joins the two fairway pieces behind the green. Hole 10's approach strip was tilted 20 degrees off the line of play (rotation 174.5 against a tee-to-green bearing of 14.3), so on the play-up map it leaned left; it is refit with rotation 14.3 and its axis through the green center (24 by 50 yards). Against the screenshot this costs about 3 points of lie agreement on hole 10 (97% to 94%) compared with the best unconstrained fit; the owner asked for the line of play. Hole 16's agreement goes from 94.7% to 93.1% with the collar and the circular green. No other hole changes.
+
+1. Given holes 10 and 16, when I read their fairway ovals, then each has a collar centered on the green, with the green's rotation, 2 to 6 yards larger in width and depth, so the green is surrounded on all sides.
+2. Given hole 10, when I read its approach strip, then its rotation equals the tee-to-green bearing (within 0.5 degrees) and its axis passes through the green center (within 1 yard).
+3. Given hole 16, when I check the two outer fairway pieces, then each overlaps the collar outside the green, so they join up behind it.
+4. Given the other 16 holes, when the tests run, then their `holeShapes` are what they were. (negative)
+5. Given short game on holes 10 and 16, when it opens, then the map draws the new shapes with no horizontal scrolling at 375 px and no uncaught error.
+6. Given the live site after the owner's yes, when I read `courses/drumlins`, then holes 10 and 16 have the new fairway ovals and `holeYards` still equals the scorecard.
+
 **Known limits (recorded, not bugs).** The hole 2 bunker's center is about 30 yards from the green's center and it is 26 yards long, so the edge of the 60-yard-wide map cuts it off. The screenshots cover 80 to 100% of the 30-yard area, and where a frame ends the map reads rough. Slope stays the placeholder.
 
 **Definition of Done.** Per issue: tests pass and the app runs; issue 1 also shows the owner the distance warnings and does not touch the live database until the owner says yes. Backlog, test plan, architecture doc and its change log, todo and changelog updated.

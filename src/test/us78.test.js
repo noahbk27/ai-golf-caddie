@@ -184,11 +184,59 @@ test('#78: hole 4 has no fairway in its frame; every other hole has one to three
 });
 
 // #82: the owner checked every hole on a phone; holes 10 and 16 were redrawn and the other sixteen stay as they were.
-test('#82 AC1: hole 10 keeps one fairway oval, the strip along the line of play; the thin line and the ring round the green are gone', () => {
-  const f = DRUMLINS.holeShapes[9].fairway;
-  assert.equal(f.length, 1);
-  assert.deepEqual(f[0], { x: 2.9, y: 10.2, width: 22.8, depth: 50.7, rotation: 174.5 });
-  assert.ok(f.every((o) => o.width >= 10), 'no oval narrower than 10 yards');
+test('#82 AC1 (amended by #85): no fairway oval on hole 10 is a thin line; every oval is at least 10 yards wide', () => {
+  for (const hole of [10, 16]) assert.ok(DRUMLINS.holeShapes[hole - 1].fairway.every((o) => o.width >= 10), `hole ${hole}`);
+});
+
+// #85: a fairway collar of the green's own shape, centered on it, so the green has fairway on every side.
+const containsPoint = (o, px, py) => {
+  const b = (o.rotation * Math.PI) / 180;
+  const dx = px - o.x; const dy = py - o.y;
+  const along = dx * Math.sin(b) + dy * Math.cos(b); const across = dx * Math.cos(b) - dy * Math.sin(b);
+  return (along / (o.depth / 2)) ** 2 + (across / (o.width / 2)) ** 2 <= 1;
+};
+
+test('#85 AC1: holes 10 and 16 each have a fairway collar centered on the green, with its rotation, 2 to 6 yards larger both ways', () => {
+  for (const hole of [10, 16]) {
+    const { green, fairway } = DRUMLINS.holeShapes[hole - 1];
+    const collars = fairway.filter((o) => o.x === 0 && o.y === 0);
+    assert.equal(collars.length, 1, `hole ${hole}`);
+    const [c] = collars;
+    assert.equal(c.rotation, green.rotation);
+    assert.ok(c.width - green.width >= 2 && c.width - green.width <= 6, `hole ${hole} width`);
+    assert.ok(c.depth - green.depth >= 2 && c.depth - green.depth <= 6, `hole ${hole} depth`);
+    // every point on the green's edge is inside the collar: no gap behind it, no point sticking out
+    for (let deg = 0; deg < 360; deg += 5) {
+      const t = (deg * Math.PI) / 180; const b = (green.rotation * Math.PI) / 180;
+      const u = (green.depth / 2) * Math.cos(t); const v = (green.width / 2) * Math.sin(t);
+      assert.ok(containsPoint(c, u * Math.sin(b) + v * Math.cos(b), u * Math.cos(b) - v * Math.sin(b)), `hole ${hole} edge ${deg}`);
+    }
+  }
+});
+
+test('#85 AC2: hole 10 approach strip points along the tee-to-green line and its axis runs through the green center', () => {
+  const strip = DRUMLINS.holeShapes[9].fairway.find((o) => o.depth > 40);
+  const bearing = bearingBetween(DRUMLINS.holeTees[9], DRUMLINS.holeGreens[9]) % 180;
+  assert.ok(Math.abs(strip.rotation - bearing) <= 0.5, `rotation ${strip.rotation} bearing ${bearing}`);
+  const b = (strip.rotation * Math.PI) / 180;
+  const across = strip.x * Math.cos(b) - strip.y * Math.sin(b); // sideways distance of the strip's center from the line through the green
+  assert.ok(Math.abs(across) <= 1, `off the line by ${across}`);
+  assert.ok(strip.y > 0, 'the strip runs out toward the tee, not past the green');
+});
+
+test('#85 AC3: on hole 16 each outer fairway piece overlaps the collar outside the green, so the pieces join up behind the green', () => {
+  const { green, fairway } = DRUMLINS.holeShapes[15];
+  const collar = fairway.find((o) => o.x === 0 && o.y === 0);
+  const pieces = fairway.filter((o) => o !== collar);
+  assert.equal(pieces.length, 2);
+  const inGreen = (px, py) => containsPoint({ x: 0, y: 0, ...green }, px, py);
+  for (const piece of pieces) {
+    let shared = 0;
+    for (let x = -20; x <= 20; x += 0.5) for (let y = -20; y <= 20; y += 0.5) {
+      if (containsPoint(collar, x, y) && containsPoint(piece, x, y) && !inGreen(x, y)) shared += 1;
+    }
+    assert.ok(shared > 20, `piece at (${piece.x}, ${piece.y}) shares ${shared} points with the collar`);
+  }
 });
 
 test('#82 AC2: hole 16 green is within 10% of round, about 25 yards across (the traced surface is about 491 square yards)', () => {
