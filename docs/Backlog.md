@@ -315,7 +315,7 @@ The real screenshots show a band of fairway colour about 2 yards wide all round 
 
 ### US08c · Skip a hole without a score
 
-Version v1.3.0. Added 2026-12-10 (owner). Issue #88.
+Version v1.3.0. Added 2026-12-10 (owner). Issue #88. **Shipped 2026-12-10** (PR #89; deployed to Hosting, see `docs/changelog.md`).
 
 **Story.** As a golfer who skips or picks up on a hole, I want to move on without entering a score, and add one later if I want, so that the round keeps going and my totals stay honest.
 
