@@ -99,3 +99,58 @@ test('the runner only stops a process on 8080 or 9150 whose command line is the 
 test('the runner waits for a clean exit before force-stopping anything', () => {
   assert.match(PORTS, /for \(let i = 0; i < 10; i\+\+\) \{\s*if \(!\(await portInUse\(8080\)\) && !\(await portInUse\(9150\)\)\) return \{ stopped: \[\], left: \[\] \};\s*await sleep\(500\);/);
 });
+
+// ---- issue #104: off Windows, ports still busy after a stop are a warning, never a failure ----
+
+const net = require('node:net');
+const { cleanUp } = require('./emulator-ports.js');
+const { staleEmulatorWarning } = require('./rules-runner-lib.js');
+
+function listen(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.once('error', () => resolve(null));
+    server.listen(port, '127.0.0.1', () => resolve(server));
+  });
+}
+
+test('#104 AC1: off Windows, ports 8080 and 9150 still busy after the wait come back as busy, with nothing stopped and nothing left (so no failure)', async (t) => {
+  const servers = [await listen(8080), await listen(9150)];
+  if (servers.some((s) => !s)) { servers.forEach((s) => s && s.close()); t.skip('8080 or 9150 is in use on this machine'); return; }
+  try {
+    for (const platform of ['darwin']) { // 'linux' takes the same branch (anything but win32)
+      const report = await cleanUp(platform);
+      assert.deepEqual(report, { stopped: [], left: [], busy: [8080, 9150] }, platform);
+    }
+  } finally {
+    servers.forEach((s) => s.close());
+  }
+});
+
+test('#104 AC2: off Windows with both ports free, cleanUp finds nothing left and nothing busy', async (t) => {
+  const probes = [await listen(8080), await listen(9150)];
+  probes.forEach((s) => s && s.close());
+  if (probes.some((s) => !s)) { t.skip('8080 or 9150 is in use on this machine'); return; }
+  assert.deepEqual(await cleanUp('darwin'), { stopped: [], left: [] });
+});
+
+test('#104 AC1: the warning names the busy ports, says to stop the process by hand, and says it is not a failure', () => {
+  const text = staleEmulatorWarning([8080, 9150]);
+  assert.match(text, /ports 8080 and 9150 are still in use/);
+  assert.match(text, /stop it by hand/);
+  assert.match(text, /not a failure/);
+  assert.doesNotMatch(text, /taskkill|Cleanup failed/);
+  assert.match(staleEmulatorWarning([9150]), /port 9150 is still in use/);
+  assert.match(staleEmulatorWarning([8080]), /port 8080 is still in use/);
+  assert.doesNotMatch(staleEmulatorWarning([8080]), /ports|are still/);
+});
+
+test('#104 AC1/AC3: both runners print the warning, keep the Windows failure message, and still exit with the run\'s own code', () => {
+  for (const [name, source] of [['run-emulators.js', fs.readFileSync(path.join(__dirname, 'run-emulators.js'), 'utf8')], ['run-rules-tests.js', RUNNER]]) {
+    assert.match(source, /if \(report\.busy && report\.busy\.length\) console\.error\(staleEmulatorWarning\(report\.busy\)\);/, name);
+    assert.match(source, /Cleanup failed: something is still listening on 8080 or 9150/, name);
+    assert.match(source, /process\.exit\(code\);/, name);
+    assert.doesNotMatch(source, /not Windows: stop it by hand/, name);
+  }
+  assert.doesNotMatch(PORTS, /not Windows: stop it by hand/);
+});

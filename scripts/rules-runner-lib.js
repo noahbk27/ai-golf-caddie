@@ -52,6 +52,12 @@ function busyMessage(busyPorts) {
 }
 
 // The arguments `npm run emulators` passes to firebase (issue #44): load and save emulator-data/.
+/** The warning for a non-Windows system where 8080 or 9150 is still busy after the emulators stopped (issue #104). */
+function staleEmulatorWarning(ports) {
+  const many = ports.length > 1;
+  return `\nWarning: ${many ? 'ports' : 'port'} ${ports.join(' and ')} ${many ? 'are' : 'is'} still in use after the emulators stopped. A Firestore emulator may still be running; stop it by hand (find the process that listens on ${ports.join(' or ')}) before starting the emulators again. This is not a failure of this run.`;
+}
+
 const EMULATOR_START_ARGS = ['emulators:start', '--import=emulator-data', '--export-on-exit=emulator-data'];
 // If any of these is up, the emulators are running, as opposed to a Firestore emulator left behind.
 const RUNNING_MARKER_PORTS = [4400, 5000, 9099];
@@ -124,5 +130,6 @@ if (typeof module !== 'undefined' && module.exports) {
     NEEDED_PORTS, GOLFER_PORTS, CHECK_PORTS, LEFTOVER_PORTS,
     listenersByPort, isFirestoreEmulatorCommand, busyMessage, isSafeTestFilePath,
     EMULATOR_START_ARGS, RUNNING_MARKER_PORTS, classifyBusy, startBlockedMessage, quoteArg,
+    staleEmulatorWarning,
   };
 }

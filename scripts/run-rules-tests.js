@@ -21,7 +21,7 @@
  */
 const { spawn } = require('node:child_process');
 const path = require('node:path');
-const { CHECK_PORTS, busyMessage, isSafeTestFilePath } = require('./rules-runner-lib.js');
+const { CHECK_PORTS, busyMessage, isSafeTestFilePath, staleEmulatorWarning } = require('./rules-runner-lib.js');
 const { busyPorts, cleanUp } = require('./emulator-ports.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -55,9 +55,10 @@ async function main() {
   const report = await cleanUp();
   if (report.stopped.length) {
     console.log(`\nCleanup: stopped the leftover Firestore emulator (pid ${report.stopped.join(', ')}) that Firebase's shutdown missed.`);
-  } else if (!report.left.length) {
+  } else if (!report.left.length && !(report.busy && report.busy.length)) {
     console.log('\nCleanup: nothing left running; ports 8080 and 9150 are free.');
   }
+  if (report.busy && report.busy.length) console.error(staleEmulatorWarning(report.busy));
   if (report.left.length) {
     console.error(`\nCleanup failed: something is still listening on 8080 or 9150 (pid ${report.left.join(', ')}). It was left alone unless it is the Firestore emulator.`);
     process.exit(1);
