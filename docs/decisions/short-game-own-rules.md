@@ -43,7 +43,7 @@ Every number below is a placeholder, not measured, and the schematic green is no
 - Short-sided means under 5 yards of green between the ball and the pin. **Plenty of green means 12 yards or more.** Between the two, the distance cutoffs decide. The owner gave no number for "plenty", and without one the distance cutoffs could never apply.
 - Slope bands by grade along the line: slight up to 2%, moderate over 2% up to 4%, steep over 4%. A line under 0.5% counts as flat and changes nothing. The schematic green carries one fixed slope for now: a 5% fall line toward the bottom of the map, so a ball above the pin plays downhill and a ball below it plays uphill.
 - The strength never drops below 5%, so a very short shot doesn't say "0% power".
-- The schematic has a bunker but no water. Water is supported in the rules and the geometry, with none drawn yet.
+- The schematic has a bunker but no water. Water is drawn on traced holes only (Farmington Woods, #94, see "Water and the collar on Farmington Woods" below).
 - The "nearest in loft" fallback when a chip or pitch club isn't owned. The owner specified a fallback only for sand.
 - A putt shows no strength percent.
 
@@ -58,6 +58,18 @@ On a hole whose course has traced shapes (`holeShapes`, Drumlins only), the shor
 - **The map is drawn play-up**, the line of play (tee to green) pointing up the screen. Distance and lie do not depend on this.
 - **Placeholders that stay:** slope and grade (a 5% fall toward the bottom of the map), the one-yard fringe, the distance cutoffs.
 - **Source and credit:** traced by colour from OpenStreetMap screenshots, © OpenStreetMap contributors (ODbL); approximate and not surveyed. The page's legend, "Drumlins, hole N · Shapes approximate, from © OpenStreetMap contributors · Dashed ring: 30 yards" (shortened by the owner on 2026-12-09), says so and links the credit to https://www.openstreetmap.org/copyright. No map tiles are loaded and the recommendation path still has no network call.
+## Water and the collar on Farmington Woods (#94, 2026-12-10)
+
+Farmington Woods is the second traced course. Two rules are new; the rest of the section above applies unchanged. Both were the owner's call on 2026-12-10.
+
+- **Water.** A hole's shape may list `water` ovals (at most 8), the ponds and thin streams traced from the blue in the OpenStreetMap screenshots. Only water that lies inside the 60 by 52 yard map is traced (the ponds on holes 4 and 18 are 40 or more yards from the green, so they are not).
+  - **Lies on a traced hole, in this order:** sand, green, fringe, **water**, fairway, else rough. Water comes after the fringe so an approximate oval that clips a green's edge never makes a putt read "water", and before the fairway so water wins over the collar.
+  - **A ball in water** is not a shot: the answer is "Penalty drop", the reason is "In the water: take a penalty drop.", with no club and no power. The app names no rule (stroke and distance, lateral relief) because that depends on the course.
+  - **Water between the ball and the pin** sets the same obstacle flag as a bunker, so the shot is a Pitch ("with sand or water in the way"). Water that only clips the green does not count where the line runs over the green, and a ball already in water is not "in the way" of itself.
+  - **Grey and beige areas** (roads, parking, land off the course) are not traced and give no message; they read rough like anything no oval covers. Out of bounds depends on local rules the app cannot know.
+- **The collar.** Each hole's fairway list starts with a collar: an oval centred on the green, with the green's rotation, wider and deeper by twice the measured gap between the green's edge and the darker fairway in the screenshot (the narrowest clear gap, the 10th percentile of the distances where the fairway is not touching the green). It counts as fairway, and the one-yard fringe band is unchanged. Holes 7 and 15, with no fairway near the green, use the median measured gap (2.0 yards). Holes 9 and 16, where the fairway touches the green, have no gap and no collar. Hole 17's gap (5.3 yards) is the largest: its strip ends well short of the green.
+- **Long greens.** Holes 4, 10 and 11 have greens 44 to 47 yards long; the owner checked hole 4 on the course and they stay as traced.
+
 
 ## Why
 

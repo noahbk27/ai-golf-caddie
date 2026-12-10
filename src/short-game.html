@@ -71,6 +71,7 @@
       fairway: 'in the fairway',
       rough: 'in the rough',
       sand: 'in the sand',
+      water: 'in the water',
       fringe: 'on the fringe',
     };
 
@@ -116,9 +117,12 @@
         }));
       }
 
+      // Water is drawn under the green, so an approximate oval that clips a green's edge never covers it.
+      obstacles.filter((o) => o.kind === 'water').forEach((o) => svg.appendChild(ellipseEl(o, 'zone-water')));
+
       svg.appendChild(ellipseEl(green, 'zone-green'));
 
-      obstacles.forEach((o) => {
+      obstacles.filter((o) => o.kind !== 'water').forEach((o) => {
         svg.appendChild(ellipseEl(o, `zone-${o.kind}`));
       });
 

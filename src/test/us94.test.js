@@ -1,0 +1,247 @@
+// US05c issue 2 (#94): Farmington Woods gets traced short-game shapes, with a collar round each green and, new,
+// water. The shapes are approximate (colour tracing of OpenStreetMap screenshots that are not in the repo), so these
+// tests check the rules the data and the code follow, not that a pond is exactly where the real one is.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { validateFile, validateCourse, SHAPE_LIMITS } = require('../../scripts/courses-lib.js');
+const {
+  readSituation, lieAtPoint, geometryFor, shortGameApproach, inEllipse, GEOMETRY,
+} = require('../assets/shortgame.js');
+
+const ROOT = path.join(__dirname, '..', '..');
+const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'courses-data.json'), 'utf8'));
+const DRUMLINS = DATA.find((c) => c.id === 'drumlins');
+const FARM = DATA.find((c) => c.id === 'farmington-woods');
+const PAGE = fs.readFileSync(path.join(ROOT, 'src', 'short-game.html'), 'utf8');
+const LOGIC = fs.readFileSync(path.join(ROOT, 'src', 'assets', 'shortgame.js'), 'utf8');
+const near = (a, b, eps) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
+
+// Measured from the owner's screenshots (not in the repo), see docs/test-plan.md.
+// The traced green areas, yards squared, at about 6.13 pixels per yard.
+const TRACED_GREEN_AREA = [658, 715, 433, 937, 564, 828, 496, 583, 585, 783, 641, 910, 791, 661, 768, 592, 521, 836];
+// The collar width per hole, yards: the measured gap between the green's edge and the darker fairway. 0 where the
+// fairway touches the green (no gap, no collar); 2.0 (the median of the measured gaps) where none is near the green.
+const COLLAR_GAP = [2.8, 2.7, 1.3, 2, 1.1, 1, 2, 2.9, 0, 2.1, 1, 2.5, 1.5, 2.9, 2, 0, 5.3, 1];
+const NO_FAIRWAY_NEAR = [7, 15]; // holes given the median gap
+// The holes where blue lies inside the map (60 by 52 yards round the green). The ponds on holes 4 and 18 are 40 yards or more away.
+const WATER_HOLES = [2, 5, 6, 13, 15];
+const DRUMLINS_SHAPES_HASH = '826bbcfe426356669441b3d51fe6aba708763f3b7cbed5a9f69bc7e0e84727e1';
+
+const area = (o) => (Math.PI * o.width * o.depth) / 4;
+const shapes = FARM.holeShapes;
+
+// ---- the data ----
+
+test('#94 AC1: Farmington Woods has 18 holeShapes, valid, with a green, bunkers and fairway on every hole', () => {
+  assert.deepEqual(validateFile(DATA), []);
+  assert.equal(shapes.length, 18);
+  for (const s of shapes) {
+    assert.ok(s.green && Array.isArray(s.bunkers) && Array.isArray(s.fairway));
+    assert.ok(s.fairway.length >= 1 && s.fairway.length <= SHAPE_LIMITS.fairwayMax);
+  }
+  assert.deepEqual(FARM.holeYards, [335, 390, 450, 182, 282, 464, 353, 145, 402, 351, 387, 512, 142, 366, 371, 372, 139, 476], 'holeYards is still the scorecard');
+});
+
+test('#94 AC2: every green is within 10% of the traced area, sized in yards, and the long greens (holes 4, 10, 11) are kept', () => {
+  shapes.forEach((s, i) => {
+    near(area(s.green) / TRACED_GREEN_AREA[i], 1, 0.10);
+    assert.ok(s.green.width >= 15 && s.green.depth <= 50, `hole ${i + 1} green ${s.green.width} x ${s.green.depth}`);
+  });
+  for (const hole of [4, 10, 11]) assert.ok(shapes[hole - 1].green.depth > 43, `hole ${hole} keeps its long green`);
+});
+
+test('#94 AC2: bunker centres lie outside the green, and the shapes sit near it', () => {
+  shapes.forEach((s, i) => {
+    const g = geometryFor(FARM, i + 1);
+    for (const b of g.obstacles.filter((o) => o.kind === 'sand')) {
+      assert.equal(inEllipse({ x: b.cx, y: b.cy }, g.green), false, `hole ${i + 1}: a bunker centre is on the green`);
+    }
+    for (const o of [...s.bunkers, ...s.fairway, ...(s.water || [])]) assert.ok(Math.hypot(o.x, o.y) <= 60, `hole ${i + 1}: an oval centre 60+ yards away`);
+  });
+});
+
+test('#94 AC3: each hole has a collar the width of its measured gap, shaped and turned like the green, and none where the fairway touches the green', () => {
+  shapes.forEach((s, i) => {
+    const gap = COLLAR_GAP[i];
+    const collars = s.fairway.filter((o) => o.x === 0 && o.y === 0 && o.rotation === s.green.rotation);
+    if (gap === 0) {
+      assert.equal(collars.length, 0, `hole ${i + 1} has no gap, so no collar`);
+      return;
+    }
+    assert.equal(collars.length, 1, `hole ${i + 1} collar`);
+    near(collars[0].width, s.green.width + 2 * gap, 0.2);
+    near(collars[0].depth, s.green.depth + 2 * gap, 0.2);
+  });
+  for (const hole of NO_FAIRWAY_NEAR) assert.equal(COLLAR_GAP[hole - 1], 2, `hole ${hole} uses the median gap`);
+});
+
+test('#94 AC3 (negative): the collar counts as fairway, never rough, and the one-yard fringe band is unchanged', () => {
+  shapes.forEach((s, i) => {
+    const gap = COLLAR_GAP[i];
+    const g = geometryFor(FARM, i + 1);
+    const { green } = g;
+    const at = (d, t) => {
+      const a = (green.rot * Math.PI) / 180;
+      const lx = (green.rx + d * g.scale) * Math.cos(t);
+      const ly = (green.ry + d * g.scale) * Math.sin(t);
+      return { x: green.cx + lx * Math.cos(a) - ly * Math.sin(a), y: green.cy + lx * Math.sin(a) + ly * Math.cos(a) };
+    };
+    for (let k = 0; k < 24; k += 1) {
+      const t = (k * Math.PI) / 12;
+      const lie1 = lieAtPoint(at(0.5, t), g);
+      assert.ok(['fringe', 'sand', 'water'].includes(lie1), `hole ${i + 1}: half a yard outside the green reads ${lie1}`);
+      if (gap >= 1.5) {
+        const lie2 = lieAtPoint(at(1.4, t), g);
+        assert.notEqual(lie2, 'rough', `hole ${i + 1}: the collar reads rough at ${k * 15} degrees`);
+      }
+    }
+  });
+});
+
+test('#94 AC4: water is traced on holes 2, 5, 6, 13 and 15 only, and the other 13 holes have none (negative)', () => {
+  assert.deepEqual(shapes.map((s, i) => (s.water ? i + 1 : 0)).filter(Boolean), WATER_HOLES);
+  for (const hole of WATER_HOLES) {
+    const w = shapes[hole - 1].water;
+    assert.ok(w.length >= 1 && w.length <= SHAPE_LIMITS.waterMax);
+  }
+  assert.equal(shapes[3].water, undefined, 'hole 4: the pond is beyond the map');
+  assert.equal(shapes[17].water, undefined, 'hole 18: the pond is beyond the map');
+});
+
+test('#94 AC4 (negative): water never covers the pin, and clips under 5% of any green', () => {
+  for (const hole of WATER_HOLES) {
+    const g = geometryFor(FARM, hole);
+    const water = g.obstacles.filter((o) => o.kind === 'water');
+    assert.equal(lieAtPoint(g.hole, g), 'green', `hole ${hole}: the pin starts on the green`);
+    let inGreen = 0;
+    let clipped = 0;
+    for (let x = g.green.cx - g.green.rx; x <= g.green.cx + g.green.rx; x += 2) {
+      for (let y = g.green.cy - g.green.ry; y <= g.green.cy + g.green.ry; y += 2) {
+        if (!inEllipse({ x, y }, g.green)) continue;
+        inGreen += 1;
+        if (water.some((o) => inEllipse({ x, y }, o))) clipped += 1;
+      }
+    }
+    assert.ok(clipped / inGreen < 0.05, `hole ${hole}: ${Math.round((100 * clipped) / inGreen)}% of the green is under water ovals`);
+  }
+});
+
+test('#94 AC7 (negative): nothing grey (roads, parking) is traced; a hole holds only a green, bunkers, fairway and water', () => {
+  for (const s of shapes) assert.deepEqual(Object.keys(s).filter((k) => !['green', 'bunkers', 'fairway', 'water'].includes(k)), []);
+});
+
+test('#94 AC9 (negative): the Drumlins holeShapes are byte-for-byte what they were, with no water', () => {
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify(DRUMLINS.holeShapes)).digest('hex'), DRUMLINS_SHAPES_HASH);
+  assert.ok(DRUMLINS.holeShapes.every((s) => s.water === undefined));
+  assert.equal(DRUMLINS.holeYards.length, 18);
+});
+
+// ---- the validator takes an optional water list ----
+
+const GOOD_SHAPE = { green: { width: 20, depth: 30, rotation: 0 }, bunkers: [], fairway: [] };
+const courseWith = (shape) => ({ id: 't', name: 'T', holes: 1, par: 36, slope: 100, holeShapes: [shape] });
+const waterOval = { x: 10, y: 5, width: 8, depth: 12, rotation: 90 };
+
+test('#94 AC1: a water list is optional and valid; a hole without one is still valid', () => {
+  assert.deepEqual(validateCourse(courseWith(GOOD_SHAPE)), []);
+  assert.deepEqual(validateCourse(courseWith({ ...GOOD_SHAPE, water: [waterOval, waterOval] })), []);
+  assert.deepEqual(validateCourse(courseWith({ ...GOOD_SHAPE, water: [] })), []);
+});
+
+test('#94 AC1 (negative): a bad water list is named: too many ovals, not a list, an oval out of range or with an extra key', () => {
+  const bad = (water) => validateCourse(courseWith({ ...GOOD_SHAPE, water })).join(' | ');
+  assert.match(bad(Array(SHAPE_LIMITS.waterMax + 1).fill(waterOval)), /water must be a list of at most 8 ovals/);
+  assert.match(bad('pond'), /water must be a list/);
+  assert.match(bad([{ ...waterOval, width: -1 }]), /water 1: width/);
+  assert.match(bad([{ ...waterOval, depth: 500 }]), /water 1: depth/);
+  assert.match(bad([{ ...waterOval, rotation: 180 }]), /water 1: rotation/);
+  assert.match(bad([{ ...waterOval, x: 300 }]), /water 1: x/);
+  assert.match(bad([{ ...waterOval, colour: 'blue' }]), /unknown key "colour"/);
+  assert.match(bad([null]), /must be an oval/);
+});
+
+// ---- the map and the short game ----
+
+// A synthetic hole: a tee due south, a green 20 by 30 yards, and a pond (20 by 20) a few yards north-east of the green.
+const TEE = { lat: 43.0, lng: -76.1 };
+const GREEN_AT = { lat: 43.002, lng: -76.1 };
+const WATER_SHAPE = {
+  green: { width: 20, depth: 30, rotation: 0 },
+  bunkers: [],
+  fairway: [{ x: 0, y: -15, width: 20, depth: 40, rotation: 0 }],
+  water: [{ x: 22, y: 8, width: 20, depth: 20, rotation: 0 }],
+};
+const hole = (shape = WATER_SHAPE) => geometryFor({ id: 'x', holes: 1, holeTees: [TEE], holeGreens: [GREEN_AT], holeShapes: [shape] }, 1);
+const pointAt = (g, eastYards, northYards) => ({ x: g.hole.x + 5 * eastYards, y: g.hole.y - 5 * northYards });
+
+test('#94 AC5: a tap in water reads water, and Get guidance gives the penalty drop with no club and no power', () => {
+  const g = hole();
+  const ball = pointAt(g, 22, 8);
+  const read = readSituation(ball, g.hole, g);
+  assert.equal(read.lie, 'water');
+  for (const clubs of [[], [{ name: 'Sand Wedge', distance: 80 }, { name: 'Gap Wedge', distance: 95 }]]) {
+    const result = shortGameApproach(clubs, read);
+    assert.equal(result.shot, 'Penalty drop');
+    assert.equal(result.club, null);
+    assert.equal(result.power, null);
+    assert.equal(result.reason, 'In the water: take a penalty drop.');
+  }
+});
+
+test('#94 AC5 (negative): water never wins over the green, the fringe or sand, and the pin starts on the green', () => {
+  // A pond that overlaps the green's east edge and a bunker inside it.
+  const g = hole({ ...WATER_SHAPE, bunkers: [{ x: 14, y: 8, width: 6, depth: 6, rotation: 0 }], water: [{ x: 12, y: 0, width: 20, depth: 20, rotation: 0 }] });
+  assert.equal(lieAtPoint(g.hole, g), 'green');
+  assert.equal(lieAtPoint(pointAt(g, 8, 0), g), 'green', 'water that clips the green does not make it water');
+  assert.equal(lieAtPoint(pointAt(g, 10.5, 0), g), 'fringe');
+  assert.equal(lieAtPoint(pointAt(g, 14, 8), g), 'sand', 'sand beats water');
+  assert.equal(lieAtPoint(pointAt(g, 18, 0), g), 'water');
+});
+
+test('#94 AC3 (negative): water wins over the collar (fairway) where they overlap', () => {
+  const g = hole({ ...WATER_SHAPE, fairway: [{ x: 0, y: 0, width: 24, depth: 34, rotation: 0 }], water: [{ x: 12, y: 0, width: 8, depth: 8, rotation: 0 }] });
+  assert.equal(lieAtPoint(pointAt(g, 12.5, 0), g), 'water');
+  assert.equal(lieAtPoint(pointAt(g, -11.5, 0), g), 'fairway');
+});
+
+test('#94 AC6: water between the ball and the pin counts as an obstacle, like a bunker, so the shot is a Pitch', () => {
+  const g = hole({ ...WATER_SHAPE, water: [{ x: 0, y: -22, width: 6, depth: 30, rotation: 90 }] }); // a stream running east-west, south of the green
+  const ball = pointAt(g, 0, -28);
+  const read = readSituation(ball, g.hole, g);
+  assert.notEqual(read.lie, 'water');
+  assert.equal(read.obstacle, true);
+  const result = shortGameApproach([{ name: 'Sand Wedge', distance: 80 }, { name: 'Pitching Wedge', distance: 105 }], read);
+  assert.equal(result.shot, 'Pitch');
+  assert.match(result.reason, /sand or water in the way/);
+});
+
+test('#94 AC6 (negative): water that only clips the green is not in the way, and a ball in water is not blocked by that water', () => {
+  const g = hole({ ...WATER_SHAPE, water: [{ x: 12, y: 0, width: 20, depth: 20, rotation: 0 }] });
+  const ballOnTheOtherSide = pointAt(g, -14, 0);
+  assert.equal(readSituation(ballOnTheOtherSide, g.hole, g).obstacle, false, 'the line to the pin runs over the green only');
+  const inWater = pointAt(g, 20, 0);
+  assert.equal(readSituation(inWater, g.hole, g).lie, 'water');
+  assert.equal(readSituation(inWater, g.hole, g).obstacle, false);
+});
+
+test('#94 AC7: a tap where no oval lies reads rough, and a hole without water behaves as before', () => {
+  const g = hole({ ...GOOD_SHAPE, fairway: [] });
+  assert.equal(lieAtPoint(pointAt(g, 0, 22), g), 'rough');
+  assert.equal(g.obstacles.some((o) => o.kind === 'water'), false);
+  assert.equal(lieAtPoint(pointAt(g, 0, 0), GEOMETRY), 'green', 'the placeholder map is unchanged');
+});
+
+test('#94 AC5: the page names the water lie, draws water under the green, and the pure code has no network call', () => {
+  assert.match(PAGE, /water: 'in the water'/);
+  assert.ok(PAGE.indexOf("o.kind === 'water'") < PAGE.indexOf("ellipseEl(green, 'zone-green')"), 'water is drawn before the green');
+  assert.doesNotMatch(LOGIC, /fetch\(|XMLHttpRequest|localStorage|firebase|import /);
+});
+
+test('#94 AC8: the legend code is unchanged, so Farmington Woods reads "Farmington Woods, hole N" and Drumlins still reads Drumlins', () => {
+  assert.match(PAGE, /replace\(\/\\s\+\(Country Club\|Golf Club\|Golf Course\)\$\/i, ''\)/);
+  assert.equal(FARM.name.replace(/\s+(Country Club|Golf Club|Golf Course)$/i, ''), 'Farmington Woods');
+  assert.equal(DRUMLINS.name.replace(/\s+(Country Club|Golf Club|Golf Course)$/i, ''), 'Drumlins');
+});

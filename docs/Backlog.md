@@ -242,7 +242,7 @@ The real screenshots show a band of fairway colour about 2 yards wide all round 
 
 ### US05c · Farmington Woods is a second real course (#91)
 
-Version v1.4.0. Added 2026-12-09 (owner). Two issues, in this order: **#91** (data) then a shapes issue (after the owner sends the OSM screenshots). Goes before #66. **Issue 1 (#91) shipped 2026-12-09** (PR #92; the live `courses/farmington-woods` was added and `courses/drumlins` read back unchanged, see `docs/changelog.md`). Issue 2 is not started.
+Version v1.4.0. Added 2026-12-09 (owner). Two issues, in this order: **#91** (data) then **#94** (shapes, with water, after the owner sent the OSM screenshots). Goes before #66. **Issue 1 (#91) shipped 2026-12-09** (PR #92; the live `courses/farmington-woods` was added and `courses/drumlins` read back unchanged, see `docs/changelog.md`). Issue 2 is not started.
 
 **Story.** As a golfer at Farmington Woods, I want to find the course in the picker and get its real par, yardage and short-game map, so that the app works at my course as it does at Drumlins.
 
@@ -264,7 +264,22 @@ Version v1.4.0. Added 2026-12-09 (owner). Two issues, in this order: **#91** (da
 7. Given the live dry run, when I read the plan, then it says add `farmington-woods` and `drumlins` unchanged, and nothing is written before the owner's yes.
 8. Given the live site after the owner's yes, when I read `courses/`, then both courses are there and `courses/drumlins` is unchanged.
 
-**Issue 2 (shapes, number to come): the Farmington Woods map draws the real green, bunkers and fairway.** Follows #78. Its acceptance criteria are written when the owner sends the screenshots.
+**Issue 2 (#94): Farmington Woods short-game shapes, with water and a collar round each green**
+
+Version v1.5.0 (water is new behaviour for golfers). The owner sent 18 OpenStreetMap screenshots on 2026-12-10 (kept outside the repo). The owner's calls: same approach as Drumlins (ovals for greens, bunkers and fairway, play-up, the shortened legend crediting © OpenStreetMap contributors); scale 20 m = 137 px at Drumlins, about 134 px at Farmington's latitude (all screenshots at one zoom); teal is green, the darker green is fairway, the lightest green is rough, tan is sand, blue is water (ponds and thin streams); the **collar** is a ring round each green as wide as the measured gap between the green and the darker fairway, shaped like the green, counted as fairway, with the one-yard fringe band unchanged; the flag, the hole line, the dashed boundary and red-dashed lines are ignored; the long greens on holes 4, 10 and 11 are real and stay as traced. The owner approved the water proposal on 2026-12-10: water is an optional `water` list on a hole's shape; the lie order is sand, green, fringe, water, fairway, rough; a ball in water gets "In the water: take a penalty drop." with no club and no power; water between the ball and the pin is an obstacle like a bunker; grey and beige areas (roads, parking, land off the course) are not traced and read rough; a hole with no fairway near the green gets the median collar width.
+
+1. Given the Farmington Woods entry, when I read `holeShapes`, then it has 18 entries, each a green, a list of bunkers and a list of fairway ovals (and a `water` list where blue lies inside the map), and `validateFile` finds no problems; `holeYards` is still the scorecard.
+2. Given each hole, when the tests run, then the green is an oval within 10% of the traced area, bunker centres lie outside it, and the long greens on holes 4, 10 and 11 are kept. (Sizes are yards at about 6.13 pixels per yard.)
+3. Given each hole, when I read its fairway ovals, then one is a collar centred on the green with the green's rotation, wider and deeper than it by twice the measured gap; holes 7 and 15, with no fairway near the green, use the median gap (2.0 yards); holes 9 and 16, where the fairway touches the green, have no gap and no collar. The one-yard fringe band still reads "fringe", and the collar never reads rough. (negative)
+4. Given the holes with blue inside the 60 by 52 yard map (2, 5, 6, 13 and 15), when I read them, then each has `water` ovals (1 to 8) tracing the pond or stream, they do not cover the pin and clip under 5% of a green; the other 13 holes have none. The ponds on holes 4 and 18 lie 40 or more yards from the green, beyond the map, so they are not traced. (negative)
+5. Given a tap in water, when I tap Get guidance, then the page says "In the water: take a penalty drop." with no club and no power; a tap on the green, fringe or sand never reads water, and water wins over the collar. (negative)
+6. Given water between the ball and the pin, when guidance is computed, then `obstacle` is true and the shot is a Pitch; water that only clips the green does not count, and a ball in water is not blocked by that water. (negative)
+7. Given grey, beige or off-course areas, when I read the data, then none are traced and a tap with no oval under it reads rough. (negative)
+8. Given a Farmington Woods hole, when short game opens, then the map is play-up, the pin starts at the green centre, water is drawn under the green, and the legend reads "Farmington Woods, hole N · Shapes approximate, from © OpenStreetMap contributors · Dashed ring: 30 yards" with the link on the credit; the Drumlins legend and the generic legend are unchanged. (negative)
+9. Given Drumlins, when the tests run, then its `holeShapes` and `holeYards` are what they were (hash), it has no water, and `recommendClub` and `shortGameApproach` have no network call. (negative)
+10. Given short game at 375 px on all 18 Farmington Woods holes, then there is no horizontal scrolling and the green is inside the map (`npm run test:map`).
+11. Given `src/`, the repo and the deployed site, when I search them, then no OSM screenshot, key path or tracing tool is among them. (negative)
+12. Given the live site after the owner's yes, when I read `courses/farmington-woods`, then `holeShapes` has 18 entries, `holeYards` still equals the scorecard, and `courses/drumlins` is unchanged.
 
 **Definition of Done.** Per issue: tests pass, the emulators and the app run without error, and the backlog, test plan, architecture doc, README, change log and todo are updated. The live database is not touched until the owner says yes.
 
