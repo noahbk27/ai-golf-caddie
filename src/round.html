@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Your round — Caddie</title>
   <link rel="stylesheet" href="assets/styles.css" />
+  <style>
+    [hidden] { display: none !important; }
+    .hole-nav { justify-content: space-between; }
+    .link-btn { background: none; border: 0; padding: 10px 0; margin: -10px 0; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--turf-600); cursor: pointer; }
+    .link-btn:disabled { color: var(--ink-500); cursor: default; }
+    .hole-nav .link-btn { margin-left: auto; }
+    .link-btn:focus-visible { outline: 2px solid var(--brass-500); outline-offset: 2px; }
+    .confirm-row { margin: 12px 0 6px; }
+    .confirm-row p { margin: 0 0 8px; }
+    .confirm-buttons { display: flex; flex-wrap: nowrap; gap: 8px; }
+    .confirm-buttons button { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--turf-600); background: none; color: var(--turf-600); cursor: pointer; white-space: nowrap; }
+  </style>
 </head>
 <body>
   <main class="card">
@@ -29,16 +41,29 @@
 
     <a class="continue-btn" href="enter-score.html" id="score-link">Enter score</a>
 
-    <div class="editor-actions hole-actions">
+    <div class="editor-actions hole-nav">
+      <a class="back-link" href="enter-score.html" id="prev-hole" hidden>← Previous hole</a>
+      <button type="button" class="link-btn" id="next-hole" hidden>Next hole →</button>
+    </div>
+    <div class="confirm-row" id="confirm-skip" hidden>
+      <p id="confirm-skip-text"></p>
+      <div class="confirm-buttons">
+        <button type="button" id="skip-yes">Skip hole</button>
+        <button type="button" id="skip-no">Cancel</button>
+      </div>
+    </div>
+
+    <div class="editor-actions hole-end">
       <a class="back-link" href="dashboard.html" id="end-round">End round</a>
     </div>
   </main>
 
   <script src="assets/back.js"></script>
   <script src="assets/round-logic.js"></script>
+  <script src="assets/hole-view.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
-    import { getActiveRound, endRound } from './assets/rounds.js';
+    import { getActiveRound, endRound, skipHole } from './assets/rounds.js';
     import { getScoresForRound } from './assets/scores.js';
     const session = await requireSession();
     const uid = session.uid;
@@ -49,25 +74,84 @@
     const courseName = document.getElementById('course-name');
     const roundSummary = document.getElementById('round-summary');
     const standingLine = document.getElementById('standing-line');
+    const prevHole = document.getElementById('prev-hole');
+    const nextHole = document.getElementById('next-hole');
+    const confirmSkip = document.getElementById('confirm-skip');
+    let shown = null;   // the active round this page is showing
+    let renderSeq = 0;  // a refresh that finishes after a newer one started is stale and is dropped
+    let skipping = false;
 
     async function render() {
+      const mine = ++renderSeq;
       const active = await getActiveRound(uid);
+      if (mine !== renderSeq) return;
       if (!active) {
         window.location.href = 'start-round.html';
         return;
       }
 
+      shown = active;
+      // The hole in view: the current hole, or an earlier one (?hole=N from Previous hole). The tools below all follow it.
+      const view = viewedHole(active);
       courseName.textContent = active.course.name;
-      holeNumber.textContent = active.currentHole;
+      holeNumber.textContent = view.hole;
+      showEarlierMarker(view);
+      for (const [id, page] of [['recommend-link', 'recommend.html'], ['short-game-link', 'short-game.html'], ['putting-link', 'putting.html'], ['score-link', 'enter-score.html']]) {
+        document.getElementById(id).href = holeUrl(page, view);
+      }
       roundSummary.textContent = `${active.course.holes} holes, par ${active.course.par}, slope ${active.course.slope}.`;
 
-      const { holesPlayed, totalStrokes, relativeToPar } = standing(await getScoresForRound(uid, active.id), active.course);
+      // Previous hole opens the full screen of the hole before the one in view; there is none on the hole the round started at.
+      const previous = previousHole(active.startHole, view.hole);
+      prevHole.hidden = previous === null;
+      if (previous !== null) prevHole.href = `round.html?hole=${previous}`;
+
+      const scores = await getScoresForRound(uid, active.id);
+      if (mine !== renderSeq) return;
+      const { holesPlayed, totalStrokes, relativeToPar } = standing(scores, active.course);
       if (holesPlayed > 0) {
         const sign = relativeToPar > 0 ? '+' : '';
         standingLine.textContent = `${totalStrokes} strokes, ${sign}${relativeToPar} through ${holesPlayed} hole${holesPlayed === 1 ? '' : 's'}.`;
         standingLine.hidden = false;
+      } else {
+        standingLine.hidden = true;
       }
+
+      // Next hole belongs to the current hole, so it is not offered while an earlier hole is in view, nor when the round is complete, nor on a skipped hole.
+      nextHole.hidden = view.earlier || active.complete || active.skippedHoles.includes(active.currentHole);
+      confirmSkip.hidden = true;
     }
+
+    // Next hole: ask first, then mark the hole skipped (no score is written) and show the next one.
+    nextHole.addEventListener('click', () => {
+      if (skipping || !shown) return;
+      document.getElementById('confirm-skip-text').textContent = `Skip hole ${shown.currentHole} with no score?`;
+      confirmSkip.hidden = false;
+    });
+    document.getElementById('skip-no').addEventListener('click', () => { confirmSkip.hidden = true; });
+    document.getElementById('skip-yes').addEventListener('click', async () => {
+      if (skipping) return;
+      skipping = true;
+      const asked = shown.currentHole; // the hole the golfer was asked about
+      confirmSkip.hidden = true;
+      nextHole.disabled = true; // no second tap while the skip is being saved and the page refreshes
+      try {
+        // Re-read the round: skip only that hole, and only if it is still the open current hole.
+        const fresh = await getActiveRound(uid);
+        if (fresh && !fresh.complete && fresh.currentHole === asked) {
+          await skipHole(uid, fresh.id, asked);
+        }
+        const after = await getActiveRound(uid);
+        if (after && after.complete) {
+          window.location.href = 'enter-score.html'; // the last hole was skipped: Round complete
+          return;
+        }
+        await render();
+      } finally {
+        skipping = false;
+        nextHole.disabled = false;
+      }
+    });
 
     // "End round" is a link; finish the write before following it.
     document.getElementById('end-round').addEventListener('click', async (event) => {

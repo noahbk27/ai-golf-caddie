@@ -44,11 +44,12 @@
       <p class="result-reason" id="speed-reason"></p>
     </div>
 
-    <a class="back-link" href="round.html">Back to the hole</a>
+    <a class="back-link" href="round.html" id="back-to-hole">Back to the hole</a>
   </main>
 
   <script src="assets/back.js"></script>
   <script src="assets/round-logic.js"></script>
+  <script src="assets/hole-view.js"></script>
   <script src="assets/putting.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
@@ -77,9 +78,14 @@
 
     // Deterministic per hole — the same green reads the same way every visit.
     const active = await getActiveRound(uid);
+    const view = active ? viewedHole(active) : null; // the current hole, or an earlier one opened from its hole screen
+    if (view) {
+      showEarlierMarker(view);
+      document.getElementById('back-to-hole').href = holeUrl('round.html', view);
+    }
     const slope = slopeForHole(
       active ? active.courseId : 'practice',
-      active ? active.currentHole : 1
+      view ? view.hole : 1
     );
 
     function drawDefs() {

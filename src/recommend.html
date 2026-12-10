@@ -77,13 +77,14 @@
         <p class="using-club" id="using-club"></p>
       </section>
 
-      <a class="back-link" href="round.html">Back to the hole</a>
+      <a class="back-link" href="round.html" id="back-to-hole">Back to the hole</a>
     </div>
   </main>
 
   <script src="assets/back.js"></script>
   <script src="assets/recommend.js"></script>
   <script src="assets/round-logic.js"></script>
+  <script src="assets/hole-view.js"></script>
   <script src="assets/profile-logic.js"></script>
   <script type="module">
     import { requireSession, signOut } from './assets/auth.js';
@@ -238,9 +239,12 @@
         active = null; // no scorecard prefill; the golfer types the distance
       }
       if (active) {
-        teeYards = holeYardage(active.course, active.currentHole);
+        const view = viewedHole(active); // the current hole, or an earlier one opened from its hole screen
+        showEarlierMarker(view);
+        document.getElementById('back-to-hole').href = holeUrl('round.html', view);
+        teeYards = holeYardage(active.course, view.hole);
         if (teeYards !== null) {
-          distanceHint.textContent = `Hole ${active.currentHole}: ${teeYards} yards from the tee to the middle of the green (scorecard, blue tees). Change it if you need to.`;
+          distanceHint.textContent = `Hole ${view.hole}: ${teeYards} yards from the tee to the middle of the green (scorecard, blue tees). Change it if you need to.`;
           distanceHint.hidden = false;
           selectLie('tee');
         }

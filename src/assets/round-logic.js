@@ -25,6 +25,29 @@ function currentHole(startHole, scoredCount, holes) {
 }
 
 /**
+ * Where a round stands once holes can be skipped (US08c). `scoredHoles` and
+ * `skipped` are lists of hole numbers (numbers or numeric text). The current
+ * hole is the first hole from `startHole` to the last that is neither scored
+ * nor skipped, so for a round with no skips it is the same hole as
+ * currentHole() gives (start hole plus scored count). When every hole is
+ * scored or skipped the round is complete and the current hole stays on the
+ * last hole. `skippedHoles` are the skipped holes in the round (start hole
+ * to the last) that still have no score, in hole order.
+ */
+function roundProgress(startHole, holes, scoredHoles, skipped) {
+  const scored = new Set((scoredHoles || []).map(Number));
+  const skips = new Set((skipped || []).map(Number));
+  let first = null;
+  const skippedHoles = [];
+  for (let hole = startHole; hole <= holes; hole += 1) {
+    if (scored.has(hole)) continue;
+    if (skips.has(hole)) skippedHoles.push(hole);
+    else if (first === null) first = hole;
+  }
+  return { currentHole: first === null ? holes : first, skippedHoles, complete: first === null };
+}
+
+/**
  * Scorecard yardage (tee to middle of the green) for `hole` on `course`, or
  * null when the course has no hole data (the placeholder courses) or the
  * hole is out of range. Not distance to the pin; the golfer can overwrite it.
@@ -121,9 +144,56 @@ function holeRows(scores, course) {
     .map((hole) => ({ hole, strokes: scores[hole], par: holePar(course, hole) }));
 }
 
+/**
+ * The hole before `currentHole` on the score page's Previous hole link, or null
+ * on the hole the round started at (there is nothing before it to open).
+ */
+function previousHole(startHole, currentHole) {
+  return currentHole > startHole ? currentHole - 1 : null;
+}
+
+/**
+ * Whether the score page may open `hole` as an earlier hole of the active round: a
+ * hole from the start hole up to the one before the current hole, or a hole
+ * skipped with no score yet (the last hole, once the round is complete).
+ */
+function canOpenHole(startHole, currentHole, skippedHoles, hole) {
+  if (!Number.isInteger(hole)) return false;
+  return (hole >= startHole && hole < currentHole) || skippedHoles.includes(hole);
+}
+
+/**
+ * Which hole a page shows (US08c): `rawParam` is the page address's ?hole=N. An
+ * earlier hole the golfer may open (see canOpenHole) is shown as an earlier
+ * hole; anything else, or no parameter, shows the current hole.
+ * Returns { hole, earlier, current }.
+ */
+function holeInView(startHole, currentHole, skippedHoles, rawParam) {
+  const text = rawParam === null || rawParam === undefined ? '' : String(rawParam).trim();
+  const asked = text === '' ? NaN : Number(text);
+  if (asked !== currentHole && canOpenHole(startHole, currentHole, skippedHoles, asked)) {
+    return { hole: asked, earlier: true, current: currentHole };
+  }
+  return { hole: currentHole, earlier: false, current: currentHole };
+}
+
+/**
+ * Every hole on the course in order, for the history detail (US08c): { hole, strokes, par }.
+ * `strokes` is null for a hole with no score (skipped, picked up or never reached,
+ * holes before the start hole included). par is null when the course has no per-hole pars.
+ */
+function allHoleRows(scores, course) {
+  const rows = [];
+  for (let hole = 1; hole <= course.holes; hole += 1) {
+    const strokes = scores[hole];
+    rows.push({ hole, strokes: strokes === undefined ? null : strokes, par: holePar(course, hole) });
+  }
+  return rows;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    filterCourses, currentHole, holeYardage, holePar, validateScore, standing,
-    relativeLabel, finishedRounds, summarizeRound, holeRows,
+    filterCourses, currentHole, roundProgress, previousHole, canOpenHole, holeInView, holeYardage, holePar, validateScore, standing,
+    relativeLabel, finishedRounds, summarizeRound, holeRows, allHoleRows,
   };
 }

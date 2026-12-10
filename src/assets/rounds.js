@@ -5,18 +5,21 @@
  *   users/{uid}/rounds/{roundId}    courseId, startHole, startedAt, endedAt
  *
  * `endedAt` is null while a round is in progress. The active round is the
- * latest round with no `endedAt`. The current hole is not stored: it is
- * derived from the start hole and the scores saved so far (round-logic.js
- * currentHole), so saving a score is the only write that advances a round.
+ * latest round with no `endedAt`. `skipped` (US08c) is an optional list of hole
+ * numbers the golfer moved past without a score; rounds saved before that have
+ * none. The current hole is not stored: it is derived from the start hole, the
+ * scores saved and the skipped list (round-logic.js roundProgress), so saving a
+ * score or skipping a hole are the only writes that advance a round.
  *
  * Pages that import this module must also load assets/round-logic.js as a
- * plain script first: getActiveRound uses its currentHole() global.
+ * plain script first: getActiveRound uses its roundProgress() global.
  */
 import {
   doc,
   getDocs,
   setDoc,
   deleteDoc,
+  arrayUnion,
   collection,
   query,
   orderBy,
@@ -45,8 +48,8 @@ export async function startRound(uid, courseId, startHole) {
 }
 
 /**
- * Resolves the active round merged with its course and its derived
- * `currentHole`, or null if none is in progress.
+ * Resolves the active round merged with its course, its derived `currentHole`,
+ * `skippedHoles` (skipped, still unscored) and `complete`, or null if none is in progress.
  */
 export async function getActiveRound(uid) {
   const latest = await getDocs(
@@ -61,8 +64,20 @@ export async function getActiveRound(uid) {
   const course = (await getCourses()).find((c) => c.id === round.courseId);
   if (!course) return null;
 
-  const scored = Object.keys(await getScoresForRound(uid, round.id)).length;
-  return { ...round, course, currentHole: currentHole(round.startHole, scored, course.holes) };
+  const scored = Object.keys(await getScoresForRound(uid, round.id));
+  const progress = roundProgress(round.startHole, course.holes, scored, round.skipped);
+  return { ...round, course, ...progress };
+}
+
+/**
+ * Marks `hole` skipped: the golfer moved on with no score (skipped, picked up or
+ * not played all look the same). Writes only the round's `skipped` list, never a
+ * score, so every total that reads scores stays right. Safe to repeat.
+ */
+export function skipHole(uid, roundId, hole) {
+  return writeWithoutBlocking(
+    setDoc(doc(db, 'users', uid, 'rounds', roundId), { skipped: arrayUnion(hole) }, { merge: true })
+  );
 }
 
 /**

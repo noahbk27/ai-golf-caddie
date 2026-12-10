@@ -292,7 +292,7 @@ test('#78 AC4: the page credits © OpenStreetMap contributors, links the copyrig
   assert.match(PAGE, /https:\/\/www\.openstreetmap\.org\/copyright/);
   assert.match(PAGE, /Shapes approximate, from /);
   assert.match(PAGE, /Dashed ring: \$\{geo\.areaYards\} yards/);
-  assert.match(PAGE, /\$\{courseName\}, hole \$\{active\.currentHole\} · /);
+  assert.match(PAGE, /\$\{courseName\}, hole \$\{view\.hole\} · /);
   // The colour and fringe explanations were dropped on purpose (owner, 2026-12-09).
   assert.doesNotMatch(PAGE.slice(PAGE.indexOf('function showTracedLegend')), /putting surface|counts as on the fringe|darker green/);
   assert.match(PAGE, /target = '_blank';\s*credit\.rel = 'noopener'/);
@@ -301,7 +301,7 @@ test('#78 AC4: the page credits © OpenStreetMap contributors, links the copyrig
 test('#78 AC5 (negative): the generic legend, "Placeholder map, not a real course", is still the default text', () => {
   assert.match(PAGE, /<p class="map-legend" id="map-legend">Placeholder map, not a real course\./);
   // The traced legend is only set from showTracedLegend, which only runs when geometryFor found a shape.
-  assert.match(PAGE, /if \(traced\) \{[\s\S]*?showTracedLegend\(active\);[\s\S]*?\}/);
+  assert.match(PAGE, /if \(traced\) \{[\s\S]*?showTracedLegend\(active, view\);[\s\S]*?\}/);
 });
 
 test('#78 AC6 (negative): an unreadable round falls back to the generic map and never throws out of the page', () => {

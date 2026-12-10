@@ -51,7 +51,7 @@ test('US08b AC2: tapping a round shows the strokes for each hole played, in hole
   // page wiring: tapping a row opens the detail view (source check only)
   const page = read('history.html');
   assert.match(page, /addEventListener\('click', \(\) => showDetail\(/);
-  assert.match(page, /holeRows\(current\.scores, current\.course\)/);
+  assert.match(page, /allHoleRows\(current\.scores, current\.course\)/); // US08c: the detail lists every hole, scored or not
 });
 
 test('US08b AC3 (negative): with no finished round the page says "No finished rounds yet" and links to start one', () => {
