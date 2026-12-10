@@ -211,7 +211,7 @@ Starts after #75 is merged and the owner has sent the screenshots. Per hole it a
 10. Given `src/`, the repo and the deployed site, when I search them, then no OSM screenshot, key path or tracing tool is among them. (negative)
 11. Given the live site after the owner's yes, when I read `courses/drumlins`, then `holeShapes` has 18 entries and `holeYards` still equals the scorecard.
 
-**Issue 3 (#82): redraw Drumlins hole 10's fairway and hole 16's green** (v1.2.1, a data fix after the owner checked every hole on a phone)
+**Issue 3 (#82): redraw Drumlins hole 10's fairway and hole 16's green, shipped 2026-12-09** (v1.2.1, a data fix after the owner checked every hole on a phone)
 
 Hole 10 had two stray fairway ovals (a thin line across the hole and a ring just larger than the green); hole 16's green was drawn about 21 by 29 yards when the real surface is close to round. `hole16.png` has one green region of about 491 square yards (23 by 28 yards), so nothing else had been merged into it: the moment fit stretched an egg shape into a long oval. The other 16 holes stay as they are.
 
