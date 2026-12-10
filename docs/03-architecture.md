@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.25, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.26, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -170,7 +170,7 @@ All three use placeholder values (lie factors, green geometry, slope seed). Outp
 | Back end | Firebase | Own server (FastAPI, Django) | No server to build or host. Auth, database, and hosting come together | Vendor lock-in. Firestore is a document store, so queries across rounds (US08 stats) are less flexible than SQL |
 | Where recommendation logic runs | On device | Cloud Function | Must work offline and return in under 10 s | The rules ship inside the app. Changing them means a new release, not a server edit |
 | Prototype storage | Firestore behind modules (it was localStorage in the first prototype) | localStorage, mock server | Real sign-in and saved data without changing the pages: the modules were the seam for the swap (`decisions/web-first-on-firebase.md`) | Every read is asynchronous, so pages await. A page's first load needs a network, and offline use depends on the browser's cache and Firestore persistence |
-| Club distance | Single yardage | Min–max range | See `decisions/club-distance-single-value.md` | Gives up the range the PRD and interviews describe, so the "outside the golfer's range" wording in US04 needs rewording (§9) |
+| Club distance | Single yardage | Min–max range | See `decisions/club-distance-single-value.md` | Gives up the range the PRD and interviews describe |
 | Course data | Small seeded catalog in Firestore `courses/`, plus free-text "course not found" | Real course API or database | PRD §8 fallback. Course-specific data is not needed for US04 or US05 | US03 is demo-grade beyond the seeded courses |
 | Distance to pin | Manual yardage entry is the default; an optional "Use my location" button (US04c, #40) fills the distance to the middle of the green from the browser's geolocation | GPS only, or a map with saved pins (Mapbox, dropped: `decisions/mapbox-dropped.md`) | Keeps the recommendation path offline, free of any outside service, and never blocked by a permission or a weak signal. The GPS read is a page-side assist: the pure `distanceYards` and `gpsFill` in `geo.js` take a position and a green and return a number, and `recommendClub` never sees GPS | The golfer must allow location, and on a phone turn on Precise Location for the browser. A fix worse than ±30 yards, a denied permission or no fix in 5 seconds leaves the field alone and asks for a typed distance. It measures to the green center, not the pin |
 
@@ -241,3 +241,4 @@ The PRD said these until v1.3 (2026-12-10), which now matches this document, wit
 | 2026-12-10 | v0.23 (§9 and this line only): the lie-precision question moves to resolved, and the PRD mismatches are marked as fixed in PRD v1.3 | rubric review, GitHub issue #110 |
 | 2026-12-10 | v0.24 (change log only): added the missing Why cell to the v0.16, v0.17 and v0.18 rows (GitHub issues #88, #91 and #94) and put the rows in date order, which moves v0.17 (2026-12-09) above v0.16 (2026-12-10); the version numbers are unchanged | rubric review, GitHub issue #110 |
 | 2026-12-10 | v0.25 (§7 distance row, the §9 GPS lines and this line only): the distance-to-pin row records the optional "Use my location" button (US04c, #40): browser geolocation, to the green center, filled only when tapped, with the ±30 yard, 600 yard and 5-second limits, and no network call | `decisions/mapbox-dropped.md`, GitHub issue #40 |
+| 2026-12-10 | v0.26 (§7 club-distance row and this line only): the row no longer says the US04 wording "needs rewording (§9)"; it was reworded when the single-yardage decision was applied (§9 lists it) | `decisions/club-distance-single-value.md`, docs batch 3, GitHub issue #117 |
