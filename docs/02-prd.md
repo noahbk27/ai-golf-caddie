@@ -1,6 +1,6 @@
 # Product Requirements Document — CP-M2
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.5, 2026-12-10 · **Status.** Living — revised as the build teaches us things.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.6, 2026-12-10 · **Status.** Living — revised as the build teaches us things.
 
 **Inputs.** 01-concept-brief.md · research/interview-01.md, research/interview-02.md · backlog.md (stories US01–US10, MoSCoW, MVP slice).
 
@@ -71,6 +71,8 @@ Stories added since October, all built (backlog.md has their acceptance criteria
 | US01b | A golfer creates an account with an email and a password | Sign-in needs accounts; each golfer's data is theirs (#45) |
 | US01c | A golfer resets a forgotten password | The live site has real accounts and no way back in (#61) |
 | US04b | Club selection follows the golfer's own rules (five lies, lighter swing, driver only off the tee) | The owner's rules replaced "closest club" (`decisions/club-selection-own-rules.md`) |
+| US04c | A golfer can fill in the distance from the phone's GPS with a "Use my location" button | A rangefinder is not always to hand, and the stored green coordinates make a distance possible with no map and no network call (#40, #113) |
+| US04d | Separate Tee shot and Approach shot buttons, and Next shot → after a tee shot | The two shots start in different places: the hole's yardage off the tee, a blank distance after it (#115) |
 | US05b | Short-game maps of the real Drumlins holes, traced from OpenStreetMap | A believable map for the demo course (#75, #78) |
 | US05c | Farmington Woods as a second real course, with its own traced maps, water and a penalty drop | A second course shows the approach is not one hard-coded hole (#91, #94) |
 | US08b | Past rounds: list, view and fix a score, delete | Rounds were saved but could not be seen again (#42) |
@@ -125,7 +127,7 @@ Wireframes for steps 4, 5, 6, and 7 land in docs/design/wireframes/ by Lab 6.
 - **Club** — belongs to one golfer; has name (e.g., "7 Iron") and one carry distance in whole yards. Golfer may own 14 clubs or 6.
 - **Round** — golfer, course, starting hole, date. A round is 9 or 18 holes.
 - **Score** — round, hole number, number of strokes. Empty until played.
-- **Recommendation** — not stored. Computed from (golfer's clubs, distance, lie, handicap, current hole).
+- **Recommendation** — not stored. Computed from (golfer's clubs, distance, lie). The current hole is not an input; it is only used to prefill the distance from the hole's scorecard yardage.
 
 Later stories add: Round.opponent_score (US07), Round.learning_history (US09). None of them change the five above.
 
@@ -172,3 +174,5 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-12-10 | v1.3 — §3: removed the Apple Watch sentence from the voice non-goal; nothing in the product or the backlog uses a watch | rubric review, #110 |
 | 2026-12-10 | v1.4 (§6 step 4 and this line only) — the recommendation page gains a "Use my location" button that fills the distance to the middle of the green from the phone's GPS, as an assist: typing stays the default, nothing fills until tapped, and the recommendation stays offline with no network call | `decisions/mapbox-dropped.md`, US04c in the backlog, GitHub issue #40 |
 | 2026-12-10 | v1.5 (§6 step 4 and this line only) — the hole screen's "Recommend club" becomes two buttons, Tee shot and Approach shot: the tee shot starts from the hole's yardage and the Tee lie, the approach shot from a blank distance and the Fairway lie (no Tee option); a tee shot result offers Next shot →. The calculation is unchanged | US04d in the backlog, GitHub issue #115 |
+| 2026-12-10 | v1.6 (§7 Recommendation line and this line only) — the recommendation is computed from the golfer's clubs, distance and lie; handicap and current hole are removed from the list because `recommendClub(clubs, distance, lie)` uses neither (the Handicap line above already says so for handicap; the current hole is only used to prefill the distance) | `src/assets/recommend.js`, docs batch 3, GitHub issue #117 |
+| 2026-12-10 | v1.6 (§4 and this line only) — the table of stories added since October gains US04c (GPS distance) and US04d (Tee shot and Approach shot), both built, with why each exists | US04c and US04d in the backlog, GitHub issues #40, #113 and #115 |

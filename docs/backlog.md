@@ -248,7 +248,7 @@ Version v1.7.0. Added 2026-12-10 (owner). Issue #115. **Shipped 2026-12-10** (PR
 
 ### US05b · Drumlins greens match the real course (#75, #78)
 
-Version v1.2.0. Added 2026-12-09 (owner). Two issues, in this order: **#75** (data) then **#78** (the map, after the owner sent the screenshots). **Part 1 (#75) shipped 2026-12-09** (PR #76; the live Drumlins document has the coordinates and an unchanged `holeYards`, see `docs/changelog.md`). **Part 2 (#78) shipped 2026-12-09** (PRs #79 and #80; deployed to Hosting, and the live Drumlins document has `holeShapes` with `holeYards` unchanged, see `docs/changelog.md`). The owner's check of a few holes on a phone is still to come.
+Version v1.2.0. Added 2026-12-09 (owner). Two issues, in this order: **#75** (data) then **#78** (the map, after the owner sent the screenshots). **Part 1 (#75) shipped 2026-12-09** (PR #76; the live Drumlins document has the coordinates and an unchanged `holeYards`, see `docs/changelog.md`). **Part 2 (#78) shipped 2026-12-09** (PRs #79 and #80; deployed to Hosting, and the live Drumlins document has `holeShapes` with `holeYards` unchanged, see `docs/changelog.md`). The owner then checked every Drumlins hole on a phone, which led to #82 (holes 10 and 16) and the fixes in v1.2.1 (see `docs/changelog.md`).
 
 **Story.** As a golfer at Drumlins, I want the short-game map to look like the green I'm standing at, so that the distance, lie and obstacles it reads match what I see.
 
@@ -685,7 +685,7 @@ Not to be worked on now. `src/test/us01b.test.js` (US01b AC1) passes only if `in
 
 ### Low priority note · US04 offline: the recommendation form sometimes waits on the profile read, up to 15 s once (found in the #65 offline check)
 
-**Low priority (owner, 2026-12-09): not planned.** It is rare and usually adds about a second, and the answer is always right. It was ranked next earlier the same day and moved down; #66 is next. Not started, no issue. If it is ever picked up, no fix until the measurement below is done, the issue is made then, the version is set then, and the time limits in AC2 stay placeholders.
+**Low priority (owner, 2026-12-09): not planned.** It is rare and usually adds about a second, and the answer is always right. It was ranked next earlier the same day and moved down; #66, which was to come first, was later closed as not planned (2026-12-10), so nothing is ahead of it. Not started, no issue. If it is ever picked up, no fix until the measurement below is done, the issue is made then, the version is set then, and the time limits in AC2 stay placeholders.
 
 **Story.** As a golfer on the course with no signal, I want the club recommendation form to appear straight away every time, so that the one screen I rely on never makes me wait. CLAUDE.md says the recommendation path has no network call; today `getProfile` reads the profile with `getDoc`, which asks the server first.
 
@@ -830,11 +830,11 @@ With today's rules a signed-in golfer writing their own data should not be rejec
 | US03 start round | US05c Farmington Woods as a second course (built) | | Fitness tracking or step counting. Outside the decision-making mission. |
 | US04 club recommendation | US08b round history (built) | | Integrations with other golf apps. The MVP is standalone. |
 | US04b club selection rules (built) | US08c skip a hole (built) | | Voice or hands-free interface. The phone screen works; voice adds complexity. |
-| US05 short game guidance | | | Pro-tour comparison or coaching from tour data. The app is about the golfer's own decisions. |
-| US08 score entry | | | |
+| US05 short game guidance | US04c GPS distance (built) | | Pro-tour comparison or coaching from tour data. The app is about the golfer's own decisions. |
+| US08 score entry | US04d tee shot and approach shot (built) | | |
 | US06 putting guidance | | | |
 
-Rows marked (built) were added after October and are shipped; the owner placed none of them in the MoSCoW table at the time, so the column each sits in here is the doc's reading (the sub-stories of a Must are Must; features that improve a built Must are Should) and is for the owner to confirm.
+Rows marked (built) were added after October and are shipped. Placed by the owner, 2026-12-10: the sub-stories of a Must are Must (US01b, US04b), and features that improve a built Must are Should (US01c, US04c, US04d, US05b, US05c, US08b, US08c).
 
 ### Why Should isn't Must
 

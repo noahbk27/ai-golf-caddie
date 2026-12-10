@@ -18,3 +18,5 @@ Mapbox gives satellite imagery, which would help a golfer see the green; OpenStr
 - **No token and no `src/assets/config.js`.** The local file was deleted and its `.gitignore` line removed. The owner revokes the token in their Mapbox account; the repo cannot do that.
 - **The research note stays** at `docs/research/mapbox-api-notes.md` with a "not used" banner, as a record of the 2026-11-02 exploration.
 - **When OpenStreetMap is built,** check its tile usage policy (attribution, light use, no heavy bulk loading) and note that satellite imagery is not part of it. The map would sit on its own screen, never on the recommendation path, which keeps its "no network call" rule.
+
+Updated 2026-12-10: US04c built GPS distance with browser geolocation and no map, so Leaflet was not needed.

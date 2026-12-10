@@ -49,7 +49,7 @@ Every number below is a placeholder, not measured, and the schematic green is no
 
 ## Real greens on Drumlins (#78, 2026-12-09)
 
-On a hole whose course has traced shapes (`holeShapes`, Drumlins only), the short-game map is drawn from them instead of the placeholder. The rules above do not change; what changes is where the lie comes from.
+On a hole whose course has traced shapes (`holeShapes`, on Drumlins and Farmington Woods), the short-game map is drawn from them instead of the placeholder. The rules above do not change; what changes is where the lie comes from.
 
 - **Lies on a traced hole, in this order:** sand (a bunker oval), green (the green oval), fringe (the one-yard band round the green), fairway (inside a fairway oval), else rough. The placeholder map keeps its own order (sand, green, fringe, the rough rectangle, else fairway).
 - **Rough is everything the ovals do not cover.** The owner: the lightest green in the OpenStreetMap screenshots is rough, the darker green is fairway, and everything that is not green, fairway, bunker or tee is rough. So the 1.15 rough factor can apply on Drumlins.
@@ -96,3 +96,5 @@ Direct instruction from the product owner, who wants short-game advice to match 
 - `docs/03-architecture.md` §5 and its change log.
 - `docs/todo.md`: the US05 checklist.
 - Code, tests and the `short-game.html` placeholder label change with the issue that implements them.
+
+**Applied in:** `3c47120` (2026-11-12, the short game built on these rules), `18ba9f9` (2026-11-12, the owner confirmed the placeholders), the traced Drumlins maps in #75 and #78 (PRs #76, #79 and #80, 2026-12-09) and the traced Farmington Woods maps in #91, #94 and #97 (PRs #92, #95 and #98, 2026-12-09 and 2026-12-10).
