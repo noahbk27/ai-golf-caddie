@@ -165,6 +165,28 @@ function recommendClub(clubs, distanceToPin, lie) {
   return { club, power, reason: reasonFor(distanceToPin) + swingNote(power) };
 }
 
+const DISTANCE_MIN_YARDS = 1;
+const DISTANCE_MAX_YARDS = 700;
+const DISTANCE_MESSAGES = {
+  blank: 'Distance to pin?',
+  range: 'Enter a distance from 1 to 700 yards',
+};
+
+/**
+ * Checks the distance to the pin as typed (#134). Pure: no network, no storage.
+ * Returns { ok: true, yards } or { ok: false, message }. Blank asks "Distance to pin?"; anything that is
+ * not a number, is under 1 (0, negatives, 0.5) or is over 700 yards is "Enter a distance from 1 to 700 yards".
+ * recommendClub is unchanged: the page calls this first.
+ */
+function validateDistance(raw) {
+  const text = raw === null || raw === undefined ? '' : String(raw).trim();
+  if (!text) return { ok: false, message: DISTANCE_MESSAGES.blank };
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(text)) return { ok: false, message: DISTANCE_MESSAGES.range };
+  const yards = Number(text);
+  if (yards < DISTANCE_MIN_YARDS || yards > DISTANCE_MAX_YARDS) return { ok: false, message: DISTANCE_MESSAGES.range };
+  return { ok: true, yards };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { recommendClub, CLUB_ORDER };
+  module.exports = { recommendClub, validateDistance, DISTANCE_MESSAGES, DISTANCE_MIN_YARDS, DISTANCE_MAX_YARDS, CLUB_ORDER };
 }

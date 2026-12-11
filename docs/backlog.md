@@ -118,6 +118,7 @@ Items here come before everything else in this file.
 - Given the system recommended a 7 Iron, when I believe a different club is better, then I can select a different club from my bag.
 - Given I only have certain clubs in my bag, when I request a recommendation, then it only recommends clubs I actually own. (negative)
 - Given I'm off the fairway, when I request a recommendation, then the suggestion accounts for my lie (tee, fairway, rough, deep rough or sand) in the club choice.
+- Given I enter a distance of 0, a negative number, something that is not a number, or more than 700 yards, when I request a recommendation, then I see "Enter a distance from 1 to 700 yards" and no club is recommended. Blank still asks "Distance to pin?". (negative; #134, v1.7.5)
 
 **Evidence.** I1-#1 "ask a friend… if I've been hitting a certain club well"; I2-#1 "use a rangefinder… usually drop down a club"; I1-#2 "chose the wrong club… [led to] bad position for the next shot."
 
