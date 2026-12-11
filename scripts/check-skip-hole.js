@@ -311,7 +311,7 @@ async function main() {
       await noSideways('score page for an earlier hole'); await shot('previous-hole-score');
       await click('#save-score'); await sleep(600);
       const msg = squash(await text('#score-error'));
-      if (msg !== 'Score must be 0 or greater') throw new Error(`message "${msg}"`);
+      if (msg !== 'Enter your score as a whole number') throw new Error(`message "${msg}"`);
       let r = await serverRound(1);
       if (J(r.scored) !== '[1]' || J(r.skipped) !== '[2]') throw new Error(`scored ${J(r.scored)}, skipped ${J(r.skipped)}`);
       await setValue('#strokes', '6'); await clickNav('#save-score');
@@ -340,7 +340,7 @@ async function main() {
       await clickNav('#score-link'); await scorePageReady(); await sleep(400);
       if ((await ev("document.querySelector('#strokes').value")) !== '6') throw new Error('hole 2 does not show 6');
       await setValue('#strokes', ''); await click('#save-score'); await sleep(600);
-      if (squash(await text('#score-error')) !== 'Score must be 0 or greater') throw new Error('no message for a blank score');
+      if (squash(await text('#score-error')) !== 'Enter your score as a whole number') throw new Error('no message for a blank score');
       let r = await serverRound(1);
       if (r.strokes[2] !== 6) throw new Error(`blank save changed hole 2 to ${r.strokes[2]}`);
       await setValue('#strokes', '4'); await clickNav('#save-score');
@@ -472,12 +472,12 @@ async function main() {
       await noSideways('history detail'); await shot('history-detail');
       return `${n} rows, ${blank} without a score; ${summary}`;
     });
-    await step('AC12 a blank score in history shows "Score must be 0 or greater" and keeps the old value', async () => {
+    await step('AC12 a blank score in history shows "Enter your score as a whole number" and keeps the old value', async () => {
       await ev("(() => { const li = document.querySelectorAll('#holes li')[16]; li.querySelector('input').value = ''; li.querySelector('button').click(); })()");
       await sleep(600);
       const msg = squash(await text('#edit-error'));
       const kept = await ev("document.querySelectorAll('#holes li')[16].querySelector('input').value");
-      if (msg !== 'Score must be 0 or greater' || kept !== '5') throw new Error(`message "${msg}", hole 17 shows "${kept}"`);
+      if (msg !== 'Enter your score as a whole number' || kept !== '5') throw new Error(`message "${msg}", hole 17 shows "${kept}"`);
       return `${msg}; hole 17 still 5`;
     });
     await step('AC11 AC4 adding scores in history (holes 1 and 3, both before the start hole) counts them: through 4 holes, 18 strokes', async () => {

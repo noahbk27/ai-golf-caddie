@@ -475,7 +475,9 @@ Found while checking (owner asked for the list before any change): other fairway
 - Given I've finished a hole, when I open the app or navigate to scoring, then it prompts me to enter my score for that hole.
 - Given I'm entering scores, when I view the scoring screen, then it displays hole number, par, my score, and opponent's score (if in match mode).
 - Given I've entered my score, when I submit, then the app records it and the standing is updated.
-- Given I enter a negative score, when I submit, then I see "Score must be 0 or greater". (negative)
+- Given I enter a negative score or 0, when I submit, then I see "Score must be at least 1". (negative) Why (#133, v1.7.5): a hole always takes at least one stroke, and a hole you picked up or skipped uses Next hole (US08c), never 0. This replaces "Score must be 0 or greater".
+- Given I leave the score blank, type something that is not a number, or type a decimal such as 4.5, when I submit, then I see "Enter your score as a whole number" and nothing is saved (a decimal is rejected, not cut to 4). (negative; #133, v1.7.5)
+- Given I enter a score over 20, when I submit, then I see "Score can't be more than 20". (negative; #133, v1.7.5)
 - Given I've entered a score already, when I enter a different score, then the new score replaces the old one (mistakes get fixed).
 
 **Evidence.** CB — score tracking enables learning and statistics.
@@ -496,7 +498,7 @@ Found while checking (owner asked for the list before any change): other fairway
 - Given I'm offline, when I open Round history, then I still see the rounds this device has already loaded.
 - Given I'm on a 375-px-wide screen, when I open Round history or a round, then nothing scrolls sideways.
 - Given I'm viewing a round, when I change the strokes on a hole and save, then the new score replaces the old one and the round's total and score against par update.
-- Given I'm editing a hole, when I enter a negative or blank score and save, then I see "Score must be 0 or greater" and the old score is kept. (negative)
+- Given I'm editing a hole, when I enter a blank, non-numeric, decimal, 0, negative or over-20 score and save, then I see the message for it (US08 above: "Enter your score as a whole number", "Score must be at least 1" or "Score can't be more than 20") and the old score is kept. (negative; messages changed in #133, v1.7.5)
 - Given I'm viewing a round, when I tap Delete round and confirm, then the round and all its scores are removed and it no longer appears in my history.
 - Given I tap Delete round, when I cancel, then the round and its scores are kept. (negative)
 - Given another golfer's round, when I try to change or delete it, then it is refused. (negative)
@@ -528,12 +530,12 @@ Version v1.3.0. Added 2026-12-10 (owner). Issue #88. **Shipped 2026-12-10** (PR 
 4. Given a hole was skipped, picked up or never played, when I look at the round total, par so far, "through N holes", the history list and the history detail, then it counts for nothing: only scored holes add strokes, par and holes.
 5. Given I skipped holes, when I open the hole page, then it shows no list of skipped holes. (negative) Round history and Previous hole are the ways back.
 6. Given I'm past the start hole, when I tap Previous hole, then the full hole screen of the hole before the one I was on opens (hole number, Tee shot, Approach shot, Short game, Read the green, Enter score), with "Playing hole 2 · You were on hole 3" and a "Back to hole 3" link; every tool on it works for that hole (its yardage, its green, its score); saving its score returns to the current hole's screen, and the current hole is unchanged.
-7. Given I'm on an earlier hole, when I save a blank or negative score, then I see "Score must be 0 or greater" and nothing changes: a score is never deleted and a skipped hole is never un-skipped except by giving it a score. (negative) Previous hole is hidden on the hole the round started at. (negative)
+7. Given I'm on an earlier hole, when I save a blank, non-numeric, decimal, 0, negative or over-20 score, then I see the message for it (US08 above) and nothing changes: a score is never deleted and a skipped hole is never un-skipped except by giving it a score. (negative) Previous hole is hidden on the hole the round started at. (negative)
 8. Given I'm on an earlier hole's screen that is not the start hole, when I look at it, then it has its own "← Previous hole", so I can step back to the start hole one hole at a time; there is none on the start hole, and Next hole is not offered on an earlier hole. Holes before the start hole are reachable from Round history only.
 9. Given every hole from the start hole through the course's last hole is scored or skipped, when I open the hole page, then Next hole is not offered. (negative)
 10. Given I skip the last hole, when I confirm, then I see "Round complete" with the total through scored holes, the skipped holes with Enter score links (styled like the app's other text links) and End round; scoring a hole from that list returns to Round complete with the total updated and that hole off the list; End round works with gaps and no confirm.
 11. Given I open a finished round in Round history, when I look at the detail, then every hole on the course is listed, holes before the start hole and holes never reached included, each with its score or a box to enter one; saving a valid score replaces or adds it, and the total, score against par and "through N holes" update.
-12. Given I enter a negative or blank score in history, when I save, then I see "Score must be 0 or greater" and the old value is kept. (negative)
+12. Given I enter a blank, non-numeric, decimal, 0, negative or over-20 score in history, when I save, then I see the message for it (US08 above) and the old value is kept. (negative)
 13. Given rounds saved before this feature, when I open them (active or finished), then the current hole and every total are exactly what they were. (negative)
 14. Given I tap Skip hole and then tap Next hole again before the page has refreshed, or the hole changed elsewhere while the confirm was open, when the skip runs, then at most the hole the confirm named is skipped, only if it is still the open current hole, and the current hole is never a hole that is already skipped unless the round is complete. (negative)
 15. Given I'm offline, when I skip a hole or add a score, then it is saved on the device and syncs later; the recommendation path still has no network call.

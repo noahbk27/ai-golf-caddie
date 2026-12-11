@@ -176,7 +176,9 @@ The slope is synthetic: it comes from a hash of the course and hole, not from re
 | 1 | After a hole, the app prompts for the score | None automated. The score page loaded with the hole | B |
 | 2 | Shows hole number, par, my score (opponent score only in match mode) | `#27 AC1: standing uses the real par of each hole scored`; `#27 AC2: a course without holePars keeps the proportional placeholder`; `#27 AC2: holePar is null with no pars, no course, or a hole out of range`. The page's "hole N · par P" line was not checked | L |
 | 3 | Submitting records the score and updates the standing | `US08 AC7: standing totals strokes and tracks holes played`; `standing is zeroed out with no scores yet`; `#27 AC1: skipped holes only count the holes actually scored`. Saving a score was done in the browser ("5 strokes, 0 through 1 hole"). The write to Firestore is not unit-tested | L, B |
-| 4 | Negative score: "Score must be 0 or greater" (negative) | `US08 AC8: validateScore rejects a negative score with the exact backlog message`; `validateScore accepts zero`; `validateScore rejects a blank or non-numeric score`; `validateScore keeps whole strokes only`. An empty score showed "Score must be 0 or greater" in the browser | L, B |
+| 4 | 0 or a negative score: "Score must be at least 1" (negative; changed in #133, v1.7.5: a hole always takes a stroke, and picked-up or skipped holes use Next hole) | `US08 AC8 (negative, #133): 0 and a negative score are rejected with "Score must be at least 1"` | L |
+| 10 | Blank, non-numeric or decimal score: "Enter your score as a whole number", decimals rejected not cut (negative; #133) | `US08 AC10 (negative, #133): blank, non-numeric and decimal scores are rejected ...` | L |
+| 11 | Over 20: "Score can't be more than 20" (negative; #133) | `US08 AC11 (negative, #133): a score over 20 is rejected ...`; `US08 AC7 (#133)` checks 1 and 20 are accepted | L |
 | 5 | A different score replaces the old one | `US08 AC9: a corrected score counts once in the standing`. The replacing write is not tested | L |
 
 The scores tests are labelled US08 AC7, AC8 and AC9, which are the backlog's AC3, AC4 and AC5. The labels come from an earlier AC list and were not renumbered.
@@ -196,7 +198,7 @@ Tests are in `src/test/us08b.test.js` and `scripts/rules.test.js`. The browser c
 | 7 | 375 px, no sideways scroll | `US08b AC7` checks the viewport tag and text wrapping (source text). Browser: no horizontal overflow on the list, the round detail and the dashboard | P, B |
 
 | 8 | Changing a hole's strokes replaces the old score; total and score against par update | `US08b AC8: changing a hole's strokes replaces the old score ...` (logic, plus the save call by source text); rules test `US08b AC8/AC10/AC12`. Browser: hole 2 changed from 3 to 6 gave "15 strokes, +2", and the list showed "15 (+2)" after a reload | L, P, R, B |
-| 9 | Negative or blank edit shows "Score must be 0 or greater", old score kept (negative) | `US08b AC9 (negative) ...` (`validateScore` on `-1`, blank and spaces; source text that validation comes before saving). Browser: "-1" showed the message and hole 1 stayed 5 | L, P, B |
+| 9 | A blank, decimal, 0, negative or over-20 edit shows its message (US08 AC8, AC10, AC11), old score kept (negative; messages changed in #133) | `US08b AC9 (negative, #133) ...` (`validateScore` on blank, spaces, `4.5`, `0`, `-1`, `21`; source text that validation comes before saving). Browser (`test:skip` AC12): a blank score shows "Enter your score as a whole number" and hole 17 stays 5 | L, P, B |
 | 10 | Delete round and confirm removes the round and all its scores | `US08b AC10 ...` (source text of `deleteRound`: score documents, then the round); rules test `US08b AC8/AC10/AC12`. Browser: the round vanished at once and after a reload, and a query of all `scores` documents found none left over from it | P, R, B |
 | 11 | Delete round, then Cancel keeps it (negative) | `US08b AC11 (negative) ...` (source text: Delete only shows the question, one call site of `deleteRound`). Browser: asked, cancelled, the round was still listed | P, B |
 | 12 | Another golfer's round cannot be changed or deleted (negative) | Rules test `US08b AC8/AC10/AC12` (user A's set and delete on user B's round and scores refused; signed out refused); `US08b AC12 (negative)` checks the page builds no paths of its own | R, P |
@@ -606,7 +608,7 @@ The assignment's check: break something on a covered path, run the suite, it mus
 | US03 | Round never advances | `US03 AC3: started at hole 7, after scoring hole 7 the round is on hole 8 with no confirmation step` (and one more) |
 | US03 | Round advances past the last hole | `the round never advances past the last hole` |
 | US08 | Negative score accepted | `US08 AC8: validateScore rejects a negative score with the exact backlog message` |
-| US08 | "Score must be 0 or greater" text changed | the same test (and one more) |
+| US08 | A score of 0, a decimal or over 20 accepted, or the old shared message back | `US08 AC8`, `AC10`, `AC11` and `AC7 (#133)` in `scores.test.js` |
 | US08 | Standing adds par instead of subtracting it | `US08 AC7: standing totals strokes and tracks holes played` (and three more) |
 | US08 | Standing sums strokes wrongly | the same test (and four more) |
 | US04b | Rough factor 0.92 changed to 1 | `US04b AC3: each lie divides the distance by its own factor` (and two more) |
