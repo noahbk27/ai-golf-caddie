@@ -35,9 +35,31 @@ function parseHandicap(raw) {
   if (Number.isNaN(magnitude)) return null;
 
   let value = isPlus ? -magnitude : magnitude;
-  if (value > HANDICAP_MAX) value = HANDICAP_MAX;
+  if (Math.abs(value) > HANDICAP_MAX) value = Math.sign(value) * HANDICAP_MAX; // a plus handicap caps at +54 too (#132)
 
   return Math.round(value * 10) / 10;
+}
+
+const HANDICAP_MESSAGES = {
+  blank: 'Enter a handicap, or leave it unchanged',
+  notNumber: 'Enter a handicap as a number, like 14.2 or +2.3',
+  capped: "Handicap can't be more than 54, so it was set to 54",
+};
+
+/**
+ * What the handicap field does with what was typed (#132). Pure.
+ * Returns { ok: true, value, message } (message is '' unless the value was capped to 54 and the
+ * golfer must be told), or { ok: false, message } meaning: save nothing and keep the saved handicap.
+ * Blank is rejected, never saved as "no handicap"; a saved handicap can be changed but not cleared.
+ * Only digits with an optional decimal point and one optional leading + or - are numbers, so
+ * "abc", "Infinity", "1e3" and "0x10" are rejected.
+ */
+function checkHandicapInput(raw) {
+  const text = String(raw === null || raw === undefined ? '' : raw).trim();
+  if (!text) return { ok: false, message: HANDICAP_MESSAGES.blank };
+  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(text)) return { ok: false, message: HANDICAP_MESSAGES.notNumber };
+  const magnitude = Math.abs(Number(text.replace(/^[+-]/, '')));
+  return { ok: true, value: parseHandicap(text), message: magnitude > HANDICAP_MAX ? HANDICAP_MESSAGES.capped : '' };
 }
 
 /** The reverse of parseHandicap: -2.3 displays as "+2.3", 12 displays as "12.0". */
@@ -133,6 +155,8 @@ if (typeof module !== 'undefined' && module.exports) {
     withoutClub,
     CLUB_CATALOG,
     parseHandicap,
+    checkHandicapInput,
+    HANDICAP_MESSAGES,
     formatHandicap,
     validateClubDistance,
     sortClubsByDistance,

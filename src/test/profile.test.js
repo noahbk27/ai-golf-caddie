@@ -114,3 +114,54 @@ test('US02 AC1: the club catalog offers clubs to add and has no putter', () => {
   assert.ok(CLUB_CATALOG.includes('Driver'));
   assert.ok(!CLUB_CATALOG.some((c) => /putter/i.test(c)));
 });
+
+// #132: the handicap field never wipes or corrupts the saved handicap, and says when it capped.
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { checkHandicapInput, HANDICAP_MESSAGES } = require('../assets/profile-logic.js');
+
+test('US02 AC4 (negative, #132): a blank handicap is rejected with the leave-unchanged message', () => {
+  for (const raw of ['', '   ', null, undefined]) {
+    const r = checkHandicapInput(raw);
+    assert.equal(r.ok, false);
+    assert.equal(r.message, 'Enter a handicap, or leave it unchanged');
+  }
+});
+
+test('US02 AC5 (negative, #132): non-numeric, Infinity and exponent input are rejected with the number message', () => {
+  for (const raw of ['abc', 'Infinity', '-Infinity', '+Infinity', '1e3', '0x10', '+', '-', '.', '12.4.5', '1 2']) {
+    const r = checkHandicapInput(raw);
+    assert.equal(r.ok, false, raw);
+    assert.equal(r.message, 'Enter a handicap as a number, like 14.2 or +2.3', raw);
+  }
+});
+
+test('US02 AC6 (#132): over 54 saves 54 and says so; 54 itself and below say nothing', () => {
+  const r = checkHandicapInput('99');
+  assert.deepEqual([r.ok, r.value, r.message], [true, 54, "Handicap can't be more than 54, so it was set to 54"]);
+  assert.equal(checkHandicapInput('+99').value, -54);
+  assert.equal(checkHandicapInput('+99').message, HANDICAP_MESSAGES.capped);
+  assert.equal(checkHandicapInput('54').message, '');
+});
+
+test('US02 AC1 (#132): a valid handicap is accepted as before (one decimal, plus handicaps, spaces trimmed)', () => {
+  assert.equal(checkHandicapInput('12').value, 12);
+  assert.equal(checkHandicapInput(' 12.46 ').value, 12.5);
+  assert.equal(checkHandicapInput('+2.3').value, -2.3);
+  assert.equal(checkHandicapInput('-2.3').value, -2.3);
+  assert.equal(checkHandicapInput('0').value, 0);
+  assert.equal(checkHandicapInput('.5').value, 0.5);
+  assert.equal(checkHandicapInput('12').message, '');
+});
+
+test('US02 AC4 and AC5 (page, #132): club-setup shows the message, keeps the saved handicap and never saves a rejected value', () => {
+  const page = fs.readFileSync(path.join(__dirname, '..', 'club-setup.html'), 'utf8');
+  const handler = page.slice(page.indexOf("handicapInput.addEventListener('change'"), page.indexOf("await refresh();\n    render();"));
+  assert.match(page, /id="handicap-error"/);
+  assert.match(handler, /checkHandicapInput\(handicapInput\.value\)/);
+  const rejected = handler.slice(handler.indexOf('if (!check.ok)'), handler.indexOf('saveHandicap'));
+  assert.match(rejected, /formatHandicap\(current\.handicap\)/);
+  assert.match(rejected, /return;/);
+  assert.doesNotMatch(handler, /parseHandicap\(/); // the old path that saved null for blank and junk
+});

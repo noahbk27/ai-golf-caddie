@@ -84,6 +84,9 @@ Items here come before everything else in this file.
 - Given I am signed in for the first time, when I complete setup, then I can enter a handicap and add clubs from a list.
 - Given I've added a club to my bag, when I tap on it, then I can input the distance it generally travels in yards (e.g., "7 Iron: 150 yards").
 - Given I leave the distance blank, when I submit, then the club is not saved and I see "Distance is required". (negative)
+- Given I clear the handicap field or leave it blank, when I leave the field, then my saved handicap is kept, the field shows it again, and I see "Enter a handicap, or leave it unchanged". A saved handicap can be changed but not cleared. (negative; #132, v1.7.5)
+- Given I type something that is not a number, such as "abc" or "Infinity", when I leave the handicap field, then nothing is saved, the saved handicap is kept, and I see "Enter a handicap as a number, like 14.2 or +2.3". (negative; #132, v1.7.5)
+- Given I type a handicap over 54 (or a plus handicap over +54), when I leave the field, then 54 (or +54) is saved and I see "Handicap can't be more than 54, so it was set to 54". (#132, v1.7.5)
 
 **Evidence.** I2-#1 — "I use a rangefinder to look at the distance."
 
