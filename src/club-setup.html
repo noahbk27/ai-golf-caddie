@@ -28,6 +28,7 @@
           aria-label="Handicap"
         />
       </div>
+      <p class="error-message" id="handicap-error" role="alert"></p>
     </section>
 
     <section id="clubs-section">
@@ -91,6 +92,7 @@
     });
 
     const handicapInput = document.getElementById('handicap');
+    const handicapError = document.getElementById('handicap-error');
     const pillGrid = document.getElementById('pill-grid');
     const editor = document.getElementById('distance-editor');
     const editorTitle = document.getElementById('editor-title');
@@ -262,7 +264,14 @@
     document.getElementById('cancel-distance').addEventListener('click', closeEditor);
 
     handicapInput.addEventListener('change', async () => {
-      const value = parseHandicap(handicapInput.value);
+      const check = checkHandicapInput(handicapInput.value);
+      handicapError.textContent = check.message;
+      handicapError.classList.toggle('visible', !!check.message);
+      if (!check.ok) { // blank, not a number or Infinity: keep the saved handicap and put it back in the field (#132)
+        handicapInput.value = formatHandicap(current.handicap);
+        return;
+      }
+      const value = check.value;
       readSeq++;
       current = { ...current, handicap: value };
       handicapInput.value = formatHandicap(value);

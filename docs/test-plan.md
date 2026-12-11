@@ -105,6 +105,14 @@ Unit and source tests in `src/test/back-arrow.test.js` (5 tests; 169 logic tests
 | 2 | Tap a club and enter its distance in yards | `US02 AC2: a normal distance is accepted as whole yards`; `validateClubDistance rounds a decimal to the nearest whole yard`. Tapping a club was not exercised in the browser | L |
 | 3 | Blank distance: club not saved, "Distance is required" (negative) | `US02 AC3: a blank distance is rejected with "Distance is required"`; `US02 AC3: a whitespace-only distance is rejected with "Distance is required"` | L |
 
+Added with #132 (v1.7.5): the handicap field no longer wipes a saved handicap, rejects non-numbers and Infinity, and says when it caps at 54. The tests are in `src/test/profile.test.js`.
+
+| AC | Criterion | Test | Check |
+| --- | --- | --- | --- |
+| 4 | Blank handicap: saved value kept, "Enter a handicap, or leave it unchanged" (negative) | `US02 AC4 (negative, #132): a blank handicap is rejected ...`; `US02 AC4 and AC5 (page, #132)` checks by source text that the page restores the saved value, returns and never saves | B (source text for the page) |
+| 5 | Non-numeric, "Infinity", "1e3": nothing saved, "Enter a handicap as a number, like 14.2 or +2.3" (negative) | `US02 AC5 (negative, #132): non-numeric, Infinity and exponent input are rejected ...` | B |
+| 6 | Over 54 (or plus 54): 54 saved and "Handicap can't be more than 54, so it was set to 54" | `US02 AC6 (#132): over 54 saves 54 and says so ...` (also caught that `+99` used to save as -99, because the cap ignored plus handicaps) | B |
+
 ### US03 · Start a round and select a course
 
 | AC | Criterion | Test | Check |
