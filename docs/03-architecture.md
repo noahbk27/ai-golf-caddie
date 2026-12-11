@@ -1,6 +1,6 @@
 # Architecture — CP-M3
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.26, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 0.27, 2026-12-10 · **Status.** Living. Describes what is built today and the target stack it is moving to.
 
 **Inputs.** 02-prd.md (§5 constraints, §7 data shape) · backlog.md · decisions/stack-flutter-firebase.md · src/README.md (tech stack notes).
 
@@ -171,7 +171,7 @@ All three use placeholder values (lie factors, green geometry, slope seed). Outp
 | Where recommendation logic runs | On device | Cloud Function | Must work offline and return in under 10 s | The rules ship inside the app. Changing them means a new release, not a server edit |
 | Prototype storage | Firestore behind modules (it was localStorage in the first prototype) | localStorage, mock server | Real sign-in and saved data without changing the pages: the modules were the seam for the swap (`decisions/web-first-on-firebase.md`) | Every read is asynchronous, so pages await. A page's first load needs a network, and offline use depends on the browser's cache and Firestore persistence |
 | Club distance | Single yardage | Min–max range | See `decisions/club-distance-single-value.md` | Gives up the range the PRD and interviews describe |
-| Course data | Small seeded catalog in Firestore `courses/`, plus free-text "course not found" | Real course API or database | PRD §8 fallback. Course-specific data is not needed for US04 or US05 | US03 is demo-grade beyond the seeded courses |
+| Course data | Small seeded catalog in Firestore `courses/`; a name that matches nothing shows "Course not found" with a support link | Real course API or database | PRD §8 fallback. Course-specific data is not needed for US04 or US05 | US03 is demo-grade beyond the seeded courses |
 | Distance to pin | Manual yardage entry is the default; an optional "Use my location" button (US04c, #40) fills the distance to the middle of the green from the browser's geolocation | GPS only, or a map with saved pins (Mapbox, dropped: `decisions/mapbox-dropped.md`) | Keeps the recommendation path offline, free of any outside service, and never blocked by a permission or a weak signal. The GPS read is a page-side assist: the pure `distanceYards` and `gpsFill` in `geo.js` take a position and a green and return a number, and `recommendClub` never sees GPS | The golfer must allow location, and on a phone turn on Precise Location for the browser. A fix worse than ±30 yards, a denied permission or no fix in 5 seconds leaves the field alone and asks for a typed distance. It measures to the green center, not the pin |
 
 **The Nov 1 tripwire fired, and web-first was taken.** The stack decision said that if the Flutter port was not on track the web prototype would ship on Firebase Hosting instead. The port had not started and a live, real-auth app had been asked for directly, so on 2026-10-27, before the Nov 1 date itself, I took that fallback rather than wait for CP-M4 (Nov 22). The back end moved first, behind the prototype's existing modules: Firebase Authentication and Firestore replaced the mock auth and localStorage, and Firebase Hosting serves `src/`. See `decisions/web-first-on-firebase.md`. The Flutter port is deferred, not cancelled. The pure logic stays storage-free so a later Dart version is a translation.
@@ -194,7 +194,7 @@ Resolved by this document:
 |---|---|
 | Rewrite in Flutter, or ship the web prototype? | **Superseded 2026-10-27:** the Nov 1 tripwire fired and the web prototype ships on Firebase Hosting first. Flutter stays the later target, deferred, not cancelled. See §7 and `decisions/web-first-on-firebase.md` |
 | Which story closes the MVP loop first? | US08, scores. It is in the MVP slice and G4 needs it, so it comes before any Should |
-| Course list or free text (PRD §8)? | Small seeded list plus free-text fallback |
+| How is a course chosen (PRD §8)? | Searching a small seeded list; "Course not found" with a support link when nothing matches |
 | Club or shot (PRD §8)? | Club only for MVP |
 | Putting in MVP or Should (PRD §8)? | **Superseded 2026-10-22:** moved to Must — see `decisions/putting-promoted-to-must.md`. The elevation-data gap is covered by the same kind of placeholder already used for lie factors. |
 | GPS and elevation? | Manual input for MVP. GPS distance came after the MVP as an optional button (US04c, v1.6.0); elevation is still not collected |
@@ -242,3 +242,4 @@ The PRD said these until v1.3 (2026-12-10), which now matches this document, wit
 | 2026-12-10 | v0.24 (change log only): added the missing Why cell to the v0.16, v0.17 and v0.18 rows (GitHub issues #88, #91 and #94) and put the rows in date order, which moves v0.17 (2026-12-09) above v0.16 (2026-12-10); the version numbers are unchanged | rubric review, GitHub issue #110 |
 | 2026-12-10 | v0.25 (§7 distance row, the §9 GPS lines and this line only): the distance-to-pin row records the optional "Use my location" button (US04c, #40): browser geolocation, to the green center, filled only when tapped, with the ±30 yard, 600 yard and 5-second limits, and no network call | `decisions/mapbox-dropped.md`, GitHub issue #40 |
 | 2026-12-10 | v0.26 (§7 club-distance row and this line only): the row no longer says the US04 wording "needs rewording (§9)"; it was reworded when the single-yardage decision was applied (§9 lists it) | `decisions/club-distance-single-value.md`, docs batch 3, GitHub issue #117 |
+| 2026-12-10 | v0.27 (§7 course-data row, the course question in §9 and this line only): removes the free-text "course not found" fallback; courses are chosen by searching the seeded list, and a name that matches nothing shows "Course not found" with a link to contact support | PRD v1.7, US03 in the backlog, GitHub issues #136 and #145 |

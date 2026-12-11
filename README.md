@@ -6,7 +6,7 @@ A mobile-first golf app that helps recreational golfers make better club and sho
 
 **What it is.** A phone-first web app that tells a recreational golfer which club to hit and what short-game shot to play, from their own club distances, the distance to the pin and the lie. It is decision support, not swing coaching.
 
-**Live:** https://ai-golf-caddie-281e1.web.app runs on a real Firebase project (Authentication, Firestore, Hosting). Tap "Create account" to make your own account; your handicap, clubs and rounds are saved to it and are there whenever you sign in again. The live course list is Drumlins Country Club and Farmington Woods, and "course not found" lets you type any other. The steps below run a copy on your own machine against the Firebase emulators, which is what the tests use. Your data is stored in Firestore, not in the page; the browser keeps an offline copy of it so the app still works with no signal after one online visit. Only the web build works.
+**Live:** https://ai-golf-caddie-281e1.web.app runs on a real Firebase project (Authentication, Firestore, Hosting). Tap "Create account" to make your own account; your handicap, clubs and rounds are saved to it and are there whenever you sign in again. The live course list is Drumlins Country Club and Farmington Woods, and you find your course by searching the list: a name that matches nothing shows "Course not found" with a link to contact support. The steps below run a copy on your own machine against the Firebase emulators, which is what the tests use. Your data is stored in Firestore, not in the page; the browser keeps an offline copy of it so the app still works with no signal after one online visit. Only the web build works.
 
 **1. You need**
 - Git
@@ -114,7 +114,7 @@ They are not a pro. They play once or twice a week, use a rangefinder, and want 
 - **Sign-in** (US01) — email and password through Firebase Authentication.
 - **Create account** (US01b) — on the sign-in page, choose "Create account", enter an email and a password of at least 6 characters, and you land on club setup. Each account's handicap, clubs and rounds are saved to that account and are there the next time it signs in. On the live site (https://ai-golf-caddie-281e1.web.app) accounts are real and anyone can make one; on the emulators they live on this machine only.
 - **Handicap and clubs** (US02) — a signed handicap with one decimal (negative is a plus handicap) and one carry yardage per club.
-- **Start a round** (US03) — pick a course by name: the live list is Drumlins Country Club and Farmington Woods (white tees, par 72), each with its real par and yardage per hole, or type a free-text course ("course not found"). The eight made-up placeholder courses (Pine Hollow and others) exist only in the emulators.
+- **Start a round** (US03) — pick a course by name: the live list is Drumlins Country Club and Farmington Woods (white tees, par 72), each with its real par and yardage per hole. A name that matches nothing shows "Course not found" with a link to contact support; you cannot type in a course of your own. The eight made-up placeholder courses (Pine Hollow and others) exist only in the emulators.
 - **Record score** (US08) — enter a score per hole and see the running score.
 - **Next hole and Previous hole** (US08c) — **Next hole →** asks "Skip hole N with no score?" and moves on without recording a score; skipped holes add no strokes or par. **← Previous hole** opens the full hole screen of the earlier hole (club, short game, putting and score for that hole) without changing which hole is current. Nothing deletes a score or un-skips a hole.
 - **Round complete** — when every hole is scored or skipped, the Round complete page lists the skipped holes, and you can score one from there.
@@ -139,7 +139,7 @@ Both identified decision-making — not swing mechanics — as the primary block
 
 ## Status
 
-CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the live URL, due Dec 11, is already up. The MVP slice (US01 to US05, US08, US06) is built and shipped through v1.7.4, with sign-in, password reset, round history, skipping a hole (US08c), the traced short-game maps for Drumlins and Farmington Woods, the "Use my location" GPS distance (US04c) and separate Tee shot and Approach shot buttons (US04d). v1.7.1 to v1.7.4 are field fixes after the owner's iPhone check: a wider distance field, pages that never wait forever, a diagnostics page, and version-stamped deploys. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, hole skipping, the course data) and the Firestore security rules, and the real pages run in headless Chrome at 375 px against the emulators. The app is live at https://ai-golf-caddie-281e1.web.app ([issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11)); the live rules and the course script are tested, and the site was checked in a browser at 375 px including offline.
+CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the live URL, due Dec 11, is already up. The MVP slice (US01 to US05, US08, US06) is built and shipped through v1.7.5, with sign-in, password reset, round history, skipping a hole (US08c), the traced short-game maps for Drumlins and Farmington Woods, the "Use my location" GPS distance (US04c) and separate Tee shot and Approach shot buttons (US04d). v1.7.1 to v1.7.4 are field fixes after the owner's iPhone check: a wider distance field, pages that never wait forever, a diagnostics page, and version-stamped deploys. v1.7.5 tightens what the forms accept: the handicap, the score (a whole number from 1 to 20), the distance to the pin (1 to 700 yards) and the starting hole each show a message instead of saving or changing something silently. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, hole skipping, the course data) and the Firestore security rules, and the real pages run in headless Chrome at 375 px against the emulators. The app is live at https://ai-golf-caddie-281e1.web.app ([issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11)); the live rules and the course script are tested, and the site was checked in a browser at 375 px including offline.
 
 | Milestone | File | State |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the li
 | CP-M2 | docs/02-prd.md | done |
 | CP-M3 | docs/03-architecture.md | done |
 | CP-M4 | src/, src/test/, scripts/, docs/test-plan.md | MVP built; logic, script, rules and browser tests pass; test plan written |
-| Live URL | https://ai-golf-caddie-281e1.web.app | live (#11); v1.7.4 (version-stamped scripts and styles on deploy, #125) is the latest shipped version; was due Dec 11 |
+| Live URL | https://ai-golf-caddie-281e1.web.app | live (#11); v1.7.5 (input checks for handicap, score, distance and starting hole, #132 to #135) is the latest shipped version; was due Dec 11 |
 
 
 ## Repository map
