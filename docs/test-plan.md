@@ -119,6 +119,7 @@ Added with #132 (v1.7.5): the handicap field no longer wipes a saved handicap, r
 | --- | --- | --- | --- |
 | 1 | Search for a course by name and select it | `US03 AC1: searching by part of a name finds the course, ignoring case`; `US03 AC1: a shared word finds every matching course`. Searched "Drumlins" and selected it | L, B |
 | 2 | Starting hole defaults to 1 and can be changed | `US03 AC2: with nothing scored, the round is on the hole it started at (default 1)`. The round began on hole 1; changing the starting hole was not exercised | L, B (partly) |
+| 5 | A starting hole that is not a whole number from 1 to the course's holes: "Enter a hole from 1 to N", no round starts, nothing is clamped; blank means hole 1 (negative; #135, v1.7.5) | `US03 AC5 (negative, #135): ...`, `US03 AC5 (#135): blank means hole 1 ...` and `US03 AC5 (page, #135)` (source text: the page validates before `startRound` and no longer clamps) | L, P |
 | 3 | Start at hole 7, then hole 8 comes up with no confirmation | `US03 AC3: started at hole 7, after scoring hole 7 the round is on hole 8 with no confirmation step`; `the round never advances past the last hole`. After saving a score the round moved from hole 1 to hole 2 | L, B |
 | 4 | Unknown course: "Course not found" with a way to contact support (negative) | `US03 AC4 (negative): an unknown course matches nothing, so the page shows "Course not found"`; `a blank search matches nothing`. The message and the contact-support link are not tested | L |
 

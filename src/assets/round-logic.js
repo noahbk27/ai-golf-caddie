@@ -57,6 +57,22 @@ function holeYardage(course, hole) {
   return Number.isInteger(yards) && yards > 0 ? yards : null;
 }
 
+/**
+ * Checks the starting hole as typed on the start-round screen (#135). Pure.
+ * Blank means hole 1 (the screen says so). Otherwise it must be a whole number from 1 to the course's
+ * holes: anything else (0, -3, 99, 2.5, text) returns { ok: false, message: "Enter a hole from 1 to N" }
+ * instead of being clamped to a hole the golfer did not ask for.
+ */
+function validateStartingHole(raw, holes) {
+  const text = raw === null || raw === undefined ? '' : String(raw).trim();
+  if (text === '') return { ok: true, hole: 1 };
+  const hole = Number(text);
+  if (!/^\+?\d+(\.0*)?$/.test(text) || hole < 1 || hole > holes) {
+    return { ok: false, message: `Enter a hole from 1 to ${holes}` };
+  }
+  return { ok: true, hole };
+}
+
 const SCORE_MIN = 1; // a hole always takes at least one stroke; a hole picked up or skipped uses Next hole, not 0 (#133)
 const SCORE_MAX = 20;
 const SCORE_MESSAGES = {
@@ -203,7 +219,7 @@ function allHoleRows(scores, course) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    filterCourses, currentHole, roundProgress, previousHole, canOpenHole, holeInView, holeYardage, holePar, validateScore, SCORE_MESSAGES, SCORE_MIN, SCORE_MAX, standing,
+    filterCourses, currentHole, roundProgress, previousHole, canOpenHole, holeInView, holeYardage, holePar, validateStartingHole, validateScore, SCORE_MESSAGES, SCORE_MIN, SCORE_MAX, standing,
     relativeLabel, finishedRounds, summarizeRound, holeRows, allHoleRows,
   };
 }
