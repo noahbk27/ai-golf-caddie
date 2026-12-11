@@ -258,6 +258,22 @@ Tests are in `scripts/rules-runner.test.js` (the runner's helpers and promises, 
 
 **Not tested:** other operating systems (the cleanup is Windows only); a window closed or a process tree killed (skips the save and the cleanup, by design); a failure partway through the cleanup other than "something else holds the port".
 
+### M · Owner's field check at Drumlins on a real phone (2026-12-10, #127)
+
+**What was checked.** The owner tested the live site at Drumlins on an iPhone (iOS 27.2.1, Safari) on 2026-12-10 and reported that everything worked:
+
+| What the owner exercised | Story | Check |
+| --- | --- | --- |
+| Use my location, on the tees and on the fairways | US04c (#40) | M |
+| Tee shot and Approach shot, from the hole screen | US04d (#115) | M |
+| The short-game map | US05b (#78) | M |
+| Skipping a hole, then Previous hole | US08c (#88) | M |
+| End round | US08 | M |
+
+**What this proves.** The features worked once on a real iPhone, on the live site, at the course, which the headless Chrome checks cannot show.
+
+**What it does not prove.** Nothing was recorded beyond "worked": no GPS accuracies, distances, hole numbers, timings, or which holes had the map tried. It is not repeatable from the repo, and no script or output is saved. Not checked on a real phone: Android, a weak or dropped signal on the course, and a first-ever sign-in on a fresh phone.
+
 ## 4. Negative cases
 
 | Story | Negative case | Test |
@@ -547,6 +563,7 @@ Checked by hand against the real emulators, not by an automated test (the repo h
 - **Break tests did not cover everything.** See section 7 for what was broken and what was not.
 - **Numbering:** the rules tests (US01) and the scores tests (US08) use AC numbers that do not match the backlog (see section 3). CLAUDE.md says tests map to the backlog by story and AC number, so these should be renamed.
 - **US04b has no Given/When/Then.** The backlog still says "to be written", so its tests number the rule bullets.
+- **The only real-phone check is manual.** The owner's field check at Drumlins (2026-12-10, section 3) is tagged M: it worked once and left no saved output.
 - **The browser check is not repeatable from the repo.** The script that ran it lives outside the repository.
 
 ## 7. Break-test results

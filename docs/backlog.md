@@ -155,6 +155,8 @@ Also tested, unnumbered: below the shortest club it is that club with a lighter 
 
 Version v1.6.0. Added 2026-12-10 (owner). Issue #40. **Shipped 2026-12-10** (PR #112; deployed to Hosting, see `docs/changelog.md`). Replaces the dropped Mapbox design (`decisions/mapbox-dropped.md`): no map, no saved pins, no outside service or token.
 
+**Field check (owner, 2026-12-10, M).** The owner tried "Use my location" on the live site at Drumlins, on an iPhone (iOS 27.2.1, Safari), on the tees and on the fairways, and it worked. Manual check on a real device: no script, no saved output, and no accuracies, distances or hole numbers were recorded. It is not repeatable from the repo; `npm run test:gps` still covers the logic and the layout in headless Chrome. See `docs/test-plan.md`, "Owner's field check at Drumlins".
+
 **Story.** As a golfer on the course, I want a "Use my location" button next to the distance field that fills in my distance to the middle of the green from my phone's GPS, so that I don't have to type a rangefinder yardage.
 
 **Decisions (owner, 2026-12-10).**
@@ -295,6 +297,8 @@ Version v1.7.0. Added 2026-12-10 (owner). Issue #115. **Shipped 2026-12-10** (PR
 ### US05b · Drumlins greens match the real course (#75, #78)
 
 Version v1.2.0. Added 2026-12-09 (owner). Two issues, in this order: **#75** (data) then **#78** (the map, after the owner sent the screenshots). **Part 1 (#75) shipped 2026-12-09** (PR #76; the live Drumlins document has the coordinates and an unchanged `holeYards`, see `docs/changelog.md`). **Part 2 (#78) shipped 2026-12-09** (PRs #79 and #80; deployed to Hosting, and the live Drumlins document has `holeShapes` with `holeYards` unchanged, see `docs/changelog.md`). The owner then checked every Drumlins hole on a phone, which led to #82 (holes 10 and 16) and the fixes in v1.2.1 (see `docs/changelog.md`).
+
+**Field check (owner, 2026-12-10, M).** The owner used the short-game map at Drumlins on the live site, on an iPhone (iOS 27.2.1, Safari), and it worked. Manual check on a real device with no script and no saved output; which holes were tried was not recorded. The earlier check of every hole on a phone (#82, 2026-12-09) is separate. See `docs/test-plan.md`, "Owner's field check at Drumlins".
 
 **Story.** As a golfer at Drumlins, I want the short-game map to look like the green I'm standing at, so that the distance, lie and obstacles it reads match what I see.
 
