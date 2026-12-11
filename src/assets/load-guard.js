@@ -37,8 +37,18 @@
 
   function pageReady() {
     ready = true;
+    if (window.name === 'caddie-rebuilt') window.name = '';
     window.__pageReady = true; // for the browser check (npm run test:limit)
     if (banner && !sticky) banner.hidden = true;
+  }
+
+  // A page and its scripts from different builds (new HTML with an old script, or the reverse, after a deploy): reload once,
+  // which fetches the page again, and only once (window.name remembers), so it can never loop (#125). "dev" is an unstamped checkout.
+  var pageBuild = document.documentElement.getAttribute('data-build');
+  var mixed = pageBuild && pageBuild !== 'dev' && window.BUILD_ID !== pageBuild;
+  if (mixed && window.name !== 'caddie-rebuilt') {
+    window.name = 'caddie-rebuilt';
+    window.location.reload();
   }
 
   setTimeout(function () { if (!ready) showLoadFailure(); }, PAGE_MS);

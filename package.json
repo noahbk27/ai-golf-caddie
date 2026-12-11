@@ -16,7 +16,8 @@
     "test:reset": "node scripts/check-password-reset.js",
     "test:gps": "node scripts/check-gps-distance.js",
     "test:shots": "node scripts/check-shot-types.js",
-    "test:limit": "node scripts/check-load-limit.js"
+    "test:limit": "node scripts/check-load-limit.js",
+    "test:stale": "node scripts/check-stale-build.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",

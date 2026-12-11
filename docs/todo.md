@@ -2,6 +2,6 @@
 
 Items move here from `docs/backlog.md` when work starts, and from here into `docs/changelog.md` once the issue is closed.
 
-In progress: #123 (diagnostics page waits for sign-in, v1.7.3). Next: the offline load-time question (cache first, then refresh), then fix 1, version query strings (v1.7.4), as its own issue. #121 (v1.7.2) shipped and moved to `docs/changelog.md`.
+In progress: #125 (version-stamped scripts and styles, v1.7.4). #121 and #123 shipped and are in `docs/changelog.md`. Waiting on the owner: whether to build cache-first loading (see the note in `docs/backlog.md` under issue 6).
 
 Nothing is queued. #66 (rejected saves shown to the golfer) is not planned and is a low-priority note in `docs/backlog.md`.

@@ -92,6 +92,7 @@ async function main() {
     if (!target) throw new Error('Chrome did not start');
 
     const held = []; // ids of the requests held so far
+    const trail = [];
     let holding = false;
     const socket = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((r) => socket.addEventListener('open', r));
@@ -102,6 +103,7 @@ async function main() {
       if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
       // A held request is simply never answered: this is the "read that never comes back".
       if (msg.method === 'Fetch.requestPaused') held.push(msg.params.requestId);
+      if (msg.method === 'Page.frameNavigated' && !msg.params.frame.parentId) trail.push(msg.params.frame.url.replace(BASE, '')); // where the page has been, for a failure note
     });
     await send('Runtime.enable'); await send('Page.enable');
     await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
@@ -138,7 +140,7 @@ async function main() {
       await send('Fetch.disable');
       for (const id of held.splice(0)) await send('Fetch.failRequest', { requestId: id, errorReason: 'Failed' }).catch(() => {});
     };
-    const step = async (name, fn) => { try { check(name, true, (await fn()) || ''); } catch (e) { check(name, false, e.message); } };
+    const step = async (name, fn) => { try { check(name, true, (await fn()) || ''); } catch (e) { let seen = ''; try { seen = ' | page: ' + (await ev('location.pathname + " " + document.body.innerText.slice(0, 200)')).replace(/\s+/g, ' '); } catch { /* none */ } check(name, false, e.message + seen + ` | pages visited: ${trail.slice(-6).join(' > ')}`); } };
     const signUp = async (email, password) => {
       const r = await (await fetch(SIGNUP_REST, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: J({ email, password, returnSecureToken: true }) })).json();
       if (!r.localId) throw new Error('could not create the account: ' + J(r));
@@ -212,6 +214,7 @@ async function main() {
     });
     await step('AC4 End round with nothing cached and no answer: "Couldn\'t end the round. Tap to retry." within 12 s, and the golfer stays on the hole screen', async () => {
       await go('/round.html');
+      await sleep(1500); // the End round link is a plain link until the page's module has run and attached its handler (see the backlog note)
       await ev("document.querySelector('#end-round').click()");
       await waitFor("document.querySelector('.load-failure:not([hidden])')?.textContent.includes('end the round')", 'the End round message', LIMIT_MS);
       await sleep(4000); // past the page watchdog (9 s): the specific message must stay
