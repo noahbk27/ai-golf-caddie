@@ -111,11 +111,12 @@ test('US08b AC8: changing a hole\'s strokes replaces the old score and the total
   assert.match(page, /current\.scores\[hole\] = check\.strokes;/);
 });
 
-test('US08b AC9 (negative): a negative or blank edit shows "Score must be 0 or greater" and saves nothing', () => {
-  for (const raw of ['-1', '', '   ']) {
+test('US08b AC9 (negative, #133): a blank, decimal, 0, negative or over-20 edit shows its message and saves nothing', () => {
+  const expected = { '': 'Enter your score as a whole number', '   ': 'Enter your score as a whole number', '4.5': 'Enter your score as a whole number', '0': 'Score must be at least 1', '-1': 'Score must be at least 1', '21': "Score can't be more than 20" };
+  for (const [raw, message] of Object.entries(expected)) {
     const r = validateScore(raw);
     assert.equal(r.ok, false);
-    assert.equal(r.message, 'Score must be 0 or greater');
+    assert.equal(r.message, message);
   }
   const page = read('history.html');
   const fn = page.slice(page.indexOf('async function saveHole'));

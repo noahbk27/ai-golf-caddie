@@ -57,19 +57,29 @@ function holeYardage(course, hole) {
   return Number.isInteger(yards) && yards > 0 ? yards : null;
 }
 
+const SCORE_MIN = 1; // a hole always takes at least one stroke; a hole picked up or skipped uses Next hole, not 0 (#133)
+const SCORE_MAX = 20;
+const SCORE_MESSAGES = {
+  wholeNumber: 'Enter your score as a whole number',
+  tooLow: 'Score must be at least 1',
+  tooHigh: "Score can't be more than 20",
+};
+
 /**
- * Validates a typed score. Returns { ok: true, strokes } (a whole number,
- * 0 or more) or { ok: false, message }.
+ * Validates a typed score (#133). Returns { ok: true, strokes } (a whole number from 1 to 20) or
+ * { ok: false, message }. Blank, non-numeric and decimal input (4.5 is rejected, not cut to 4) get the
+ * whole-number message; 0 and negatives get the at-least-1 message; over 20 gets the too-high message.
  */
 function validateScore(strokesRaw) {
   const text = strokesRaw === null || strokesRaw === undefined ? '' : String(strokesRaw).trim();
+  if (!/^[+-]?\d+(\.\d+)?$/.test(text)) return { ok: false, message: SCORE_MESSAGES.wholeNumber };
+
   const strokes = Number(text);
+  if (!Number.isInteger(strokes)) return { ok: false, message: SCORE_MESSAGES.wholeNumber };
+  if (strokes < SCORE_MIN) return { ok: false, message: SCORE_MESSAGES.tooLow };
+  if (strokes > SCORE_MAX) return { ok: false, message: SCORE_MESSAGES.tooHigh };
 
-  if (text === '' || Number.isNaN(strokes) || strokes < 0) {
-    return { ok: false, message: 'Score must be 0 or greater' };
-  }
-
-  return { ok: true, strokes: Math.trunc(strokes) };
+  return { ok: true, strokes };
 }
 
 /**
@@ -193,7 +203,7 @@ function allHoleRows(scores, course) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    filterCourses, currentHole, roundProgress, previousHole, canOpenHole, holeInView, holeYardage, holePar, validateScore, standing,
+    filterCourses, currentHole, roundProgress, previousHole, canOpenHole, holeInView, holeYardage, holePar, validateScore, SCORE_MESSAGES, SCORE_MIN, SCORE_MAX, standing,
     relativeLabel, finishedRounds, summarizeRound, holeRows, allHoleRows,
   };
 }

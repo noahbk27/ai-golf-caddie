@@ -128,8 +128,8 @@ test('US08c AC11/AC12: the history detail uses allHoleRows, saves with the same 
   assert.match(page, /allHoleRows\(current\.scores, current\.course\)/);
   assert.match(page, /validateScore\(raw\)/);
   assert.equal(validateScore('').ok, false);
-  assert.equal(validateScore('').message, 'Score must be 0 or greater');
-  assert.equal(validateScore('-1').message, 'Score must be 0 or greater');
+  assert.equal(validateScore('').message, 'Enter your score as a whole number'); // #133: separate messages
+  assert.equal(validateScore('-1').message, 'Score must be at least 1');
   assert.match(page, /'No score'/);
 });
 
