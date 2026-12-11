@@ -1,6 +1,6 @@
 # Product Requirements Document — CP-M2
 
-**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.6, 2026-12-10 · **Status.** Living — revised as the build teaches us things.
+**Product.** AI Golf Caddie · **Author.** Noah Kallor · **Version.** 1.7, 2026-12-10 · **Status.** Living — revised as the build teaches us things.
 
 **Inputs.** 01-concept-brief.md · research/interview-01.md, research/interview-02.md · backlog.md (stories US01–US10, MoSCoW, MVP slice).
 
@@ -137,12 +137,12 @@ Later stories add: Round.opponent_score (US07), Round.learning_history (US09). N
 
 | Question | Why it matters | Resolve by |
 | --- | --- | --- |
-| Where does a real course database come from? | The seeded courses (two real, Drumlins and Farmington Woods, plus a free-text "course not found") are enough for the demo, not for a golfer at any other course. | After MVP. |
+| Where does a real course database come from? | The seeded courses (two real, Drumlins and Farmington Woods; a name that matches nothing shows "Course not found" with a support link) are enough for the demo, not for a golfer at any other course. | After MVP. |
 | When a golfer enters a club distance, how do we know it's honest? | Garbage in, garbage out. If they say "7 Iron: 200–220 yards" when it's actually 150–165, recommendations will be wrong. | After MVP. Suggest a validation round where the golfer records actual distances, or offer a PGA table as a baseline. |
 
 **Resolved:**
 
-- Searchable list or free text for course selection? Both: a searchable list of seeded courses (Drumlins and Farmington Woods are real, with par and yardage per hole) and a free-text "course not found" fallback. The list-of-1000 idea stays post-MVP (architecture doc §7).
+- How does the golfer choose a course? By searching a list of seeded courses (Drumlins and Farmington Woods are real, with par and yardage per hole). A name that matches nothing shows "Course not found" with a link to contact support; the golfer cannot type in a course of their own (a typed-in course was planned and never built, see US03 in the backlog). The list-of-1000 idea stays post-MVP (architecture doc §7).
 - How precise should lie selection be? Five categories — tee, fairway, rough, deep rough, sand — per `decisions/club-selection-own-rules.md`; the short game has its own four (fringe, fairway, rough, sand) per `decisions/short-game-own-rules.md`. The plan to test this with one golfer before Lab 5 left no record in the repo, so the five are decided on the owner's own rules, not on a test.
 - A club or a shot? A club with a swing percent for the full shot (US04b), and a shot type with a club and strength for the short game (US05). Neither suggests a swing length beyond that percent.
 - Should putting guidance (US06) be in MVP or Should? Moved to Must on 2026-10-22 — see `decisions/putting-promoted-to-must.md`. The elevation-data concern that kept it in Should is handled with a deterministic placeholder slope (per-hole, not real contour data), the same kind of stand-in already used for lie factors and short-game geometry.
@@ -176,3 +176,4 @@ Shoulds and Coulds shipped by Dec 11 are a bonus. A Should that half-works costs
 | 2026-12-10 | v1.5 (§6 step 4 and this line only) — the hole screen's "Recommend club" becomes two buttons, Tee shot and Approach shot: the tee shot starts from the hole's yardage and the Tee lie, the approach shot from a blank distance and the Fairway lie (no Tee option); a tee shot result offers Next shot →. The calculation is unchanged | US04d in the backlog, GitHub issue #115 |
 | 2026-12-10 | v1.6 (§7 Recommendation line and this line only) — the recommendation is computed from the golfer's clubs, distance and lie; handicap and current hole are removed from the list because `recommendClub(clubs, distance, lie)` uses neither (the Handicap line above already says so for handicap; the current hole is only used to prefill the distance) | `src/assets/recommend.js`, docs batch 3, GitHub issue #117 |
 | 2026-12-10 | v1.6 (§4 and this line only) — the table of stories added since October gains US04c (GPS distance) and US04d (Tee shot and Approach shot), both built, with why each exists | US04c and US04d in the backlog, GitHub issues #40, #113 and #115 |
+| 2026-12-10 | v1.7 (§8 course questions and this line only) — removes the free-text "course not found" fallback: the app has only a searchable list of seeded courses, and a name that matches nothing shows "Course not found" with a link to contact support. A typed-in course was planned and never built; an empty or unmatched name cannot start a round | US03 AC4, AC6 and AC7 in the backlog, GitHub issues #136 and #145 |

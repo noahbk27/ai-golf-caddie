@@ -103,7 +103,7 @@ Items here come before everything else in this file.
 - Given I enter a starting hole that is not a whole number from 1 to the course's last hole (0, a negative, a decimal, or more holes than the course has), when I tap Begin round, then I see "Enter a hole from 1 to N" (N is the course's holes) and no round starts; the number is not quietly changed to another hole. Blank still means hole 1. (negative; #135, v1.7.5)
 - Given I start a round at hole 7, when I proceed to hole 8, then the app auto-advances without asking for confirmation.
 - Given the course does not exist in the system, when I search for it, then I see "Course not found" with an option to contact support. (negative) The support address in the prototype, `support@caddie.app`, is a placeholder, not a monitored inbox.
-- Given I leave the course search empty or type only spaces, then no course is listed, no "Course not found" box shows, and I cannot begin a round: a round starts only from a course picked from the list. There is no free-text course (checked in #136, v1.7.5: an empty name is never accepted, so nothing was changed in the app). (negative)
+- Given I leave the course search empty or type only spaces, then no course is listed, no "Course not found" box shows, and I cannot begin a round: a round starts only from a course picked from the list. The golfer cannot type in a course of their own (checked in #136, v1.7.5: an empty name is never accepted, so nothing was changed in the app). (negative)
 - Given a name that matches no course, when I search, then I see "Course not found" and no round starts. (negative; this is AC4 as built)
 
 **Evidence.** CB — course data includes yardage, par, hazards, and slope (for putting).

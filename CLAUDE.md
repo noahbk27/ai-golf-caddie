@@ -98,4 +98,4 @@ Gotchas:
 
 ## Open questions (don't resolve these by guessing)
 
-- Where a real course database comes from (after MVP; for now two real courses, Drumlins and Farmington Woods, eight placeholders in the emulators, and a free-text "course not found" fallback).
+- Where a real course database comes from (after MVP; for now two real courses, Drumlins and Farmington Woods, eight placeholders in the emulators; a name that matches nothing shows "Course not found" with a contact-support link, and you cannot type in a course of your own).
