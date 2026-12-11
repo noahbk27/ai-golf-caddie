@@ -48,6 +48,7 @@
         />
       </div>
       <p class="section-hint">Defaults to hole 1 — change it if you're joining partway through.</p>
+      <p class="error-message" id="hole-error" role="alert"></p>
 
       <div class="editor-actions">
         <button type="button" class="save-btn" id="begin-round">Begin round</button>
@@ -79,6 +80,7 @@
     const holeSection = document.getElementById('hole-section');
     const courseSummary = document.getElementById('course-summary');
     const startingHoleInput = document.getElementById('starting-hole');
+    const holeError = document.getElementById('hole-error');
 
     let selectedCourse = null;
     let courses = [];
@@ -130,6 +132,8 @@
 
     function selectCourse(course) {
       selectedCourse = course;
+      holeError.textContent = '';
+      holeError.classList.remove('visible');
       searchSection.hidden = true;
       holeSection.hidden = false;
       courseSummary.textContent = `${course.name} — ${course.holes} holes, par ${course.par}, slope ${course.slope}.`;
@@ -137,6 +141,8 @@
       startingHoleInput.max = course.holes;
       startingHoleInput.focus();
     }
+
+    startingHoleInput.addEventListener('input', () => { holeError.textContent = ''; holeError.classList.remove('visible'); });
 
     document.getElementById('change-course').addEventListener('click', () => {
       selectedCourse = null;
@@ -147,9 +153,15 @@
 
     document.getElementById('begin-round').addEventListener('click', async () => {
       if (!selectedCourse) return;
-      const raw = Math.trunc(Number(startingHoleInput.value));
-      const hole = Math.min(Math.max(raw || 1, 1), selectedCourse.holes);
-      await startRound(uid, selectedCourse.id, hole);
+      // Not a whole hole from 1 to the course's last: say so and start nothing (#135). Blank means hole 1.
+      const check = validateStartingHole(startingHoleInput.value, selectedCourse.holes);
+      holeError.textContent = check.ok ? '' : check.message;
+      holeError.classList.toggle('visible', !check.ok);
+      if (!check.ok) {
+        startingHoleInput.focus();
+        return;
+      }
+      await startRound(uid, selectedCourse.id, check.hole);
       window.location.href = 'round.html';
     });
 

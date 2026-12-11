@@ -54,3 +54,38 @@ test('#26 AC4: holeYardage is null with no hole data, no course, or a hole out o
   assert.equal(holeYardage(YARDS_COURSE, 4), null);
   assert.equal(holeYardage(YARDS_COURSE, 0), null);
 });
+
+// ---- #135 (v1.7.5): an invalid starting hole is refused with a message, never clamped ----
+
+const fsHole = require('node:fs');
+const pathHole = require('node:path');
+const { validateStartingHole } = require('../assets/round-logic.js');
+
+test('US03 AC5 (negative, #135): a starting hole that is not a whole number from 1 to the last hole is "Enter a hole from 1 to N"', () => {
+  for (const raw of ['0', '-3', '19', '99', '2.5', 'abc', '1e1', 'Infinity', '1 2', '--1']) {
+    const r = validateStartingHole(raw, 18);
+    assert.equal(r.ok, false, raw);
+    assert.equal(r.message, 'Enter a hole from 1 to 18', raw);
+  }
+  assert.equal(validateStartingHole('10', 9).message, 'Enter a hole from 1 to 9'); // N is the course's holes
+});
+
+test('US03 AC5 (#135): blank means hole 1, and a whole hole from 1 to N is accepted as typed', () => {
+  for (const raw of ['', '   ', null, undefined]) assert.deepEqual(validateStartingHole(raw, 18), { ok: true, hole: 1 });
+  assert.deepEqual(validateStartingHole('1', 18), { ok: true, hole: 1 });
+  assert.deepEqual(validateStartingHole('7', 18), { ok: true, hole: 7 });
+  assert.deepEqual(validateStartingHole(' 18 ', 18), { ok: true, hole: 18 });
+  assert.deepEqual(validateStartingHole('9', 9), { ok: true, hole: 9 });
+  assert.deepEqual(validateStartingHole('3.0', 18), { ok: true, hole: 3 });
+});
+
+test('US03 AC5 (page, #135): Begin round validates before startRound, shows the message, and no longer clamps', () => {
+  const page = fsHole.readFileSync(pathHole.join(__dirname, '..', 'start-round.html'), 'utf8');
+  const handler = page.slice(page.indexOf("getElementById('begin-round')"), page.indexOf("queryInput.addEventListener('input'"));
+  assert.ok(handler.indexOf('validateStartingHole(startingHoleInput.value, selectedCourse.holes)') > 0);
+  assert.ok(handler.indexOf('validateStartingHole') < handler.indexOf('startRound('), 'validate before starting');
+  assert.match(handler, /if \(!check\.ok\) \{[\s\S]*?return;/);
+  assert.match(handler, /startRound\(uid, selectedCourse\.id, check\.hole\)/);
+  assert.doesNotMatch(handler, /Math\.min|Math\.max/); // the silent clamp
+  assert.match(page, /id="hole-error"/);
+});
