@@ -118,6 +118,8 @@ async function main() {
       }
     });
     await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Log.enable');
+    // Chrome's cache must be off: Hosting caches build.js for an hour, and a cached copy never reaches Fetch.requestPaused, so the fake old build.js was never served (#131).
+    await send('Network.setCacheDisabled', { cacheDisabled: true });
     await send('Fetch.enable', { patterns: [{ urlPattern: `${BASE}/*.html*` }, { urlPattern: `${BASE}/assets/build.js*` }] });
     await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
     const J = JSON.stringify;
