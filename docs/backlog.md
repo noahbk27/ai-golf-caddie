@@ -231,6 +231,8 @@ Covered by `src/test/us123.test.js` (source checks, plus a parse check of the pa
 
 Not covered: `index.html` (sign-in) has no build check, because it has no guard script; it is stamped like the others. Covered by `src/test/us125.test.js` and `npm run test:stale` (3 of 8 steps fail on the old code).
 
+**Low-priority note (found 2026-12-10 while testing #125, not fixed): End round can skip ending the round.** On the hole screen, End round is a plain link to the dashboard until the page's module has run and attached its handler (the module first waits for the sign-in check). A golfer who taps it in that moment goes to the dashboard without the round being ended. `test:limit` hit this on a slow start and now waits 1.5 s before tapping. The fix would be to make the link do nothing until the handler is attached; it needs its own issue.
+
 **Note (2026-12-10, owner question): offline load time.** With a connection that hangs (not one that is simply off), a page waits the 6 s server limit before using the cache (measured: 6.0 s, `test:limit` AC1). With no signal at all the read fails at once and the page shows in about 0.15 s (`test:offline`, 15 of 15, nine runs). Proposal, not built: use the cache at once and refresh in the background. It changes every page's data flow and needs its own issue; ask the owner first.
 
 ---
