@@ -34,7 +34,7 @@ Should: US07 match mode. Could: US09 shot learning, US10 public summary.
 - **Passwords:** Firebase Authentication holds them (since #8 and #11); the app never sees or stores one. Never write real passwords into seed data or tests. The emulators keep made-up accounts in the git-ignored `emulator-data/`.
 - **Recommendation path has no network call.** Don't add one.
 - **Phone-first:** every MVP screen works at 375 px with no horizontal scrolling.
-- **Every screen has an empty state** ("Start a round first") **and every form has a defined error message**, as listed per story in the backlog.
+- **Every screen has an empty state** ("Start a round first") **and every form has a defined error message**, as listed per story in the backlog. The one exception is short game and putting: they open in practice mode with no active round (a generic map and a placeholder slope) and never redirect, which is intended. The hole screen and enter score send the golfer to start a round. The recommendation page also opens with no round (typed distance, no scorecard prefill).
 - **Firestore web offline persistence must be enabled explicitly** (off by default on web). A new device needs one online session to cache clubs.
 
 ## Conventions

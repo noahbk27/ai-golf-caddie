@@ -278,6 +278,8 @@ Version v1.7.0. Added 2026-12-10 (owner). Issue #115. **Shipped 2026-12-10** (PR
 
 **Rules.** Decided in `decisions/short-game-own-rules.md`. All numbers are placeholders, not measured, and the map is a schematic.
 
+**Practice mode (intended, #137, v1.7.5).** With no active round, short game opens anyway in practice mode: the generic placeholder map, the golfer's own clubs, no hole shown. It does not redirect to start a round and does not say "Start a round first".
+
 - Lies are fringe, fairway, rough and sand, read from where the golfer taps the ball. Shots are Putt, Bump & run (Pitching Wedge), Chip (Gap Wedge) and Pitch (Sand Wedge, else Lob Wedge).
 - Which shot, first match wins: sand means Sand Wedge (or the owned club with the most loft); fringe means Putt; an obstacle between ball and pin, or a short-sided pin, means Pitch; plenty of green means Bump & run; otherwise 10 yards or less Chip, 11 to 20 Bump & run, over 20 Pitch.
 - Strength is a percent of a full swing of that club from the golfer's own bag, to the nearest 5%, never above 100. Rough adds distance here (factor 1.15, lighter swing). Uphill adds 5, 10 or 15% (slight, moderate, steep); downhill takes off 7, 15 or 25%.
@@ -435,6 +437,8 @@ Found while checking (owner asked for the list before any change): other fairway
 ---
 
 ### US06 · Putting guidance with slope and line
+
+**Practice mode (intended, #137, v1.7.5).** With no active round, putting opens anyway in practice mode with a placeholder slope. It does not redirect to start a round and does not say "Start a round first".
 
 **Story.** As a golfer standing over a putt, I want to see the line and speed guidance for my putt so that I can make better read decisions instead of guessing on the green.
 
