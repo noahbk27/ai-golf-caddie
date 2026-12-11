@@ -144,3 +144,18 @@ test('US06 AC6 (undo): when I tap the ball marker, I can move it to the correct 
   assert.notEqual(distanceInFeet(wrong), distanceInFeet(right));
   assert.notDeepEqual(puttingLine(wrong, slope).controlPoint, puttingLine(right, slope).controlPoint);
 });
+
+// ---- #137 (v1.7.5): short game and putting open in practice mode with no round; round pages redirect ----
+
+test('US05 and US06 practice mode (#137): short game and putting never redirect without a round; the hole screen and enter score do', () => {
+  const page = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  for (const f of ['short-game.html', 'putting.html']) {
+    assert.doesNotMatch(page(f), /window\.location\.href\s*=\s*'start-round\.html'/, `${f} must open in practice mode`);
+    assert.match(page(f), /getActiveRound\(/); // it still looks for a round and uses it when there is one
+    assert.match(page(f), /active \? /); // and copes with there being none
+  }
+  for (const f of ['round.html', 'enter-score.html']) {
+    assert.match(page(f), /window\.location\.href\s*=\s*'start-round\.html'/, `${f} sends the golfer to start a round`);
+  }
+  assert.match(page('putting.html'), /'practice'/); // the placeholder slope key
+});

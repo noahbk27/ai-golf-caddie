@@ -173,6 +173,8 @@ US04b rules, all logic tests in `recommend.test.js`: AC1 longer club with a ligh
 
 The slope is synthetic: it comes from a hash of the course and hole, not from real green data. The tests check how the slope is used, not that it describes a real green.
 
+Practice mode (#137, v1.7.5): short game and putting open with no active round and never redirect; the hole screen and enter-score pages do (the recommendation page also opens with no round, with no scorecard prefill). Pinned by `US05 and US06 practice mode (#137)` in `src/test/us06.test.js`, by source text.
+
 ### US08 · Record score
 
 | AC | Criterion | Test | Check |
