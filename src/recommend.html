@@ -271,12 +271,20 @@
         return;
       }
 
+      // 0, a negative, not a number, or over 700 yards: say so and recommend nothing (#134).
+      const check = validateDistance(raw);
+      if (!check.ok) {
+        showAskError(check.message);
+        distanceInput.focus();
+        return;
+      }
+
       if (!selectedLie) {
         showAskError('Are you in the fairway?');
         return;
       }
 
-      const distance = Number(raw);
+      const distance = check.yards;
       const recommendation = recommendClub(clubs, distance, selectedLie);
       showRecommendation(recommendation.club, recommendation.reason);
     });

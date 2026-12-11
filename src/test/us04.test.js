@@ -65,3 +65,39 @@ test('US04 AC5: off the fairway, the suggestion accounts for my lie', () => {
   assert.equal(recommendClub(wedgeBag, 92, 'fairway').club.name, '9 Iron');
   assert.equal(recommendClub(wedgeBag, 92, 'rough').club.name, '8 Iron');
 });
+
+// ---- #134 (v1.7.5): the distance to the pin is checked before a recommendation is made ----
+
+const { validateDistance, DISTANCE_MESSAGES } = require('../assets/recommend.js');
+const fsDist = require('node:fs');
+const pathDist = require('node:path');
+
+test('US04 AC6 (negative, #134): 0, a negative, non-numeric or over 700 yards is "Enter a distance from 1 to 700 yards"', () => {
+  for (const raw of ['0', '-50', '-1', '0.5', 'abc', 'Infinity', '1e3', '701', '5000', '12.3.4', '1 0']) {
+    const r = validateDistance(raw);
+    assert.equal(r.ok, false, raw);
+    assert.equal(r.message, 'Enter a distance from 1 to 700 yards', raw);
+  }
+});
+
+test('US04 AC6 (#134): blank still asks "Distance to pin?" and 1 to 700 is accepted', () => {
+  for (const raw of ['', '   ', null, undefined]) {
+    assert.deepEqual(validateDistance(raw), { ok: false, message: DISTANCE_MESSAGES.blank });
+  }
+  assert.equal(DISTANCE_MESSAGES.blank, 'Distance to pin?');
+  assert.deepEqual(validateDistance('1'), { ok: true, yards: 1 });
+  assert.deepEqual(validateDistance(' 150 '), { ok: true, yards: 150 });
+  assert.deepEqual(validateDistance('700'), { ok: true, yards: 700 });
+  assert.deepEqual(validateDistance('150.5'), { ok: true, yards: 150.5 });
+});
+
+test('US04 AC6 (page, #134): the page validates the distance before choosing a club, and recommendClub is unchanged and pure', () => {
+  const page = fsDist.readFileSync(pathDist.join(__dirname, '..', 'recommend.html'), 'utf8');
+  const click = page.slice(page.indexOf("getElementById('get-recommendation')"));
+  assert.ok(click.indexOf('validateDistance(raw)') > 0);
+  assert.ok(click.indexOf('validateDistance(raw)') < click.indexOf('recommendClub('), 'validate before recommending');
+  assert.match(click, /if \(!check\.ok\) \{\s*showAskError\(check\.message\);[\s\S]*?return;/);
+  assert.match(click, /recommendClub\(clubs, distance, selectedLie\)/);
+  const src = fsDist.readFileSync(pathDist.join(__dirname, '..', 'assets', 'recommend.js'), 'utf8');
+  assert.doesNotMatch(src, /fetch\(|localStorage|XMLHttpRequest|firebase/i);
+});
