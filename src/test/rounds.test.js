@@ -89,3 +89,24 @@ test('US03 AC5 (page, #135): Begin round validates before startRound, shows the 
   assert.doesNotMatch(handler, /Math\.min|Math\.max/); // the silent clamp
   assert.match(page, /id="hole-error"/);
 });
+
+// ---- #136 (v1.7.5): there is no free-text course; an empty or unknown name never starts a round ----
+
+test('US03 AC6 (negative, #136): an empty or whitespace search lists nothing, and the page shows no results and no not-found box', () => {
+  for (const q of ['', '   ', '\t', null, undefined]) assert.deepEqual(filterCourses(COURSES, q === null || q === undefined ? '' : q), []);
+  const page = fsHole.readFileSync(pathHole.join(__dirname, '..', 'start-round.html'), 'utf8');
+  const render = page.slice(page.indexOf('function renderResults()'), page.indexOf('function selectCourse'));
+  assert.match(render, /if \(!query\.trim\(\)\) \{\s*resultsList\.hidden = true;\s*notFound\.hidden = true;\s*return;/);
+});
+
+test('US03 AC7 (negative, #136): a name that matches nothing shows "Course not found" and the only way to a round is a listed course', () => {
+  assert.deepEqual(filterCourses(COURSES, 'no such course'), []);
+  const page = fsHole.readFileSync(pathHole.join(__dirname, '..', 'start-round.html'), 'utf8');
+  assert.match(page, /Course not found/);
+  // The one startRound call uses the selected course's id, and does nothing until a course is selected:
+  assert.equal(page.split('startRound(').length - 1, 1); // exactly one call
+  assert.match(page, /if \(!selectedCourse\) return;/);
+  assert.match(page, /startRound\(uid, selectedCourse\.id, check\.hole\)/);
+  // No free-text course: nothing in the page builds a course from what was typed.
+  assert.doesNotMatch(page, /name:\s*queryInput\.value|course-name-input|id="free-text/);
+});
