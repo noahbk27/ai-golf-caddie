@@ -274,6 +274,20 @@ Tests are in `scripts/rules-runner.test.js` (the runner's helpers and promises, 
 
 **What it does not prove.** Nothing was recorded beyond "worked": no GPS accuracies, distances, hole numbers, timings, or which holes had the map tried. It is not repeatable from the repo, and no script or output is saved. Not checked on a real phone: Android, a weak or dropped signal on the course, and a first-ever sign-in on a fresh phone.
 
+### M · Owner's fresh-machine check of the README (2026-12-10, #129)
+
+**What was checked.** The owner followed the README from scratch on a separate Windows computer on 2026-12-10: install, `npm run emulators`, `node scripts/seed-courses.js`, and creating an account and signing in at 127.0.0.1:5000. Everything worked.
+
+| What the owner exercised | Check |
+| --- | --- |
+| The README's install steps on a machine that had never run the project | M |
+| `npm run emulators`, then the course seed | M |
+| Signing in at http://127.0.0.1:5000 | M |
+
+**What this proves.** The README's first four steps are enough for someone with nothing set up, on Windows.
+
+**What it does not prove.** Nothing was recorded beyond "worked": no versions of Node, Java or the Firebase CLI, no timings, no output saved. The tests (step 5), the "Try it" section, macOS and Linux were not exercised, and it is not repeatable from the repo.
+
 ## 4. Negative cases
 
 | Story | Negative case | Test |
@@ -564,6 +578,7 @@ Checked by hand against the real emulators, not by an automated test (the repo h
 - **Numbering:** the rules tests (US01) and the scores tests (US08) use AC numbers that do not match the backlog (see section 3). CLAUDE.md says tests map to the backlog by story and AC number, so these should be renamed.
 - **US04b has no Given/When/Then.** The backlog still says "to be written", so its tests number the rule bullets.
 - **The only real-phone check is manual.** The owner's field check at Drumlins (2026-12-10, section 3) is tagged M: it worked once and left no saved output.
+- **The fresh-machine README check is manual.** The owner's run of the README on a second Windows computer (2026-12-10, section 3) is tagged M: it worked once and left no saved output.
 - **The browser check is not repeatable from the repo.** The script that ran it lives outside the repository.
 
 ## 7. Break-test results

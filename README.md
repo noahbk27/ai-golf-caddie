@@ -8,13 +8,13 @@ A mobile-first golf app that helps recreational golfers make better club and sho
 
 **Live:** https://ai-golf-caddie-281e1.web.app runs on a real Firebase project (Authentication, Firestore, Hosting). Tap "Create account" to make your own account; your handicap, clubs and rounds are saved to it and are there whenever you sign in again. The live course list is Drumlins Country Club and Farmington Woods, and "course not found" lets you type any other. The steps below run a copy on your own machine against the Firebase emulators, which is what the tests use. Your data is stored in Firestore, not in the page; the browser keeps an offline copy of it so the app still works with no signal after one online visit. Only the web build works.
 
-**1. Install first**
+**1. You need**
 - Git
 - Node.js 22 or newer
 - Java 21 or newer (the Firestore emulator needs it)
 - Firebase CLI 15 or newer: `npm install -g firebase-tools` (no `firebase login` needed)
 
-**2. Get the code**
+**2. Get the code and install**
 
 ```
 git clone https://github.com/noahbk27/ai-golf-caddie.git
@@ -24,13 +24,13 @@ npm install
 
 `npm install` runs once at the repo root. It takes about 2 minutes, and npm may print warnings about skipped install scripts, which are harmless.
 
-**3. Set up the environment file**
+**3. Secrets**
 
 ```
 cp .env.example .env
 ```
 
-(On Windows without Git Bash: `copy .env.example .env`.) No secrets are needed to run this project. The emulators use the demo project `demo-ai-golf-caddie`, so there is no key and no `firebase login`. `.env.example` lists the only environment variable anything reads, an optional `CHROME_PATH` for the browser tests. Fill it in only if you want it, but nothing loads `.env` for you (there is no dotenv): set `CHROME_PATH` in your shell instead (for example `set CHROME_PATH=C:\path\to\chrome.exe` on Windows). `.env` is in `.gitignore`.
+(On Windows without Git Bash: `copy .env.example .env`.) No secrets are needed to run this project. The emulators use the demo project `demo-ai-golf-caddie`, so there is no key and no `firebase login`. `.env.example` lists every environment variable the code reads, and all are optional: `CHROME_PATH` (where Chrome is, for the browser tests), `SHOTS` and `GPS_SHOTS` (a folder for screenshots from some browser tests), `FIRESTORE_EMULATOR_HOST` (the emulator's address, set for you by the rules test) and `LOCALAPPDATA` (a standard Windows folder variable the browser tests use to find Chrome). Fill in only what you want, but nothing loads `.env` for you (there is no dotenv): set the variable in your shell instead (for example `set CHROME_PATH=C:\path\to\chrome.exe` on Windows). `.env` is in `.gitignore`.
 
 The Firebase web config in `src/assets/firebase.js` (including the `apiKey`) is not a secret. A Firebase web API key only identifies the project; access to the data is controlled by `firestore.rules` and by Authentication. The only real secret is the service-account key the owner uses to publish courses (`scripts/upsert-courses.js --key`): it is kept outside the repo, `*admin*.json` is git-ignored, and it is never committed.
 
@@ -43,11 +43,28 @@ The Firebase web config in `src/assets/firebase.js` (including the `apiKey`) is 
 
 If a port is already in use when you start, `npm run emulators` does not start. It lists each port with the process ID holding it. For a Firestore emulator left behind by an earlier crash it prints the command to stop it (`taskkill /pid <pid> /T /F`); run that yourself and start again. It never stops anything for you, and it leaves any other program on a port alone.
 
-**Windows, macOS and Linux.** The project is built and tested on Windows. The runners that start the emulators (`npm run emulators`, `npm run test:rules`, `node scripts/smoke.js`) use `netstat`, PowerShell and `taskkill` only to find and stop a Firestore emulator that Firebase leaves behind on Windows; their port checks and the emulators themselves are the same on every system. The runners have not been tested on macOS or Linux, so on those systems start the emulators with the plain `firebase emulators:start` command in step 3.1 (stop with `Ctrl+C` and wait for the prompt, as in step 3.4), then seed and open the app as above, and run the logic tests with `cd src/test && npm test`. The browser tests (`test:reset`, `test:clubs`, `test:skip`, `test:map`, `test:offline`) are Windows only.
+**Windows, macOS and Linux.** The project is built and tested on Windows. The runners that start the emulators (`npm run emulators`, `npm run test:rules`, `node scripts/smoke.js`) use `netstat`, PowerShell and `taskkill` only to find and stop a Firestore emulator that Firebase leaves behind on Windows; their port checks and the emulators themselves are the same on every system. The runners have not been tested on macOS or Linux, so on those systems start the emulators with the plain `firebase emulators:start` command in step 4.1 (stop with `Ctrl+C` and wait for the prompt, as in step 4.4), then seed and open the app as above, and run the logic tests with `cd src/test && npm test`. The browser tests (`test:reset`, `test:clubs`, `test:skip`, `test:map`, `test:offline`, `test:gps`, `test:shots`, `test:limit`, `test:stale`) are Windows only.
 
 **Saved data.** The data lives in `emulator-data/` (ignored by git, local to your machine). It is written only when the emulators stop cleanly with `Ctrl+C`. If you close the window or kill the process, that run is not saved. To save while they are running, use `npm run emulators:save` in another terminal. To start again from nothing, stop the emulators, delete the `emulator-data/` folder and run `node scripts/seed-courses.js` again. `firebase emulators:start` on its own still starts empty and saves nothing. The folder holds the emulator's sign-in accounts with their passwords in plain text (made-up accounts). Don't share the folder, and don't force-add it to git (`git add -f`); the live site never uses it.
 
 If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.
+
+**Try it**
+
+*An account.* The app starts with no accounts. Open http://127.0.0.1:5000, tap "Create account" and enter any made-up email and a password of at least 6 characters (these exist only on your machine's emulators). You land on club setup.
+
+*Sample data.* The app starts with no courses until you run the seed in step 4.2 (`node scripts/seed-courses.js`): that loads Drumlins and Farmington Woods and eight placeholder courses, and nothing else. It creates no clubs, so add a few yourself on club setup, for example a Driver (240), a 7 Iron (150) and a Pitching Wedge (110), with the yards you carry each. Handicap is optional.
+
+*A round.* From the dashboard start a round, pick **Drumlins**, and begin at hole 1. On the hole screen try, in this order:
+
+1. **Tee shot**: the hole's yardage and the Tee lie are filled in; you get a club from your own clubs. **Next shot →** goes on to the approach.
+2. **Approach shot**: enter a distance to the pin and pick the lie.
+3. **Short game, within 30 yards**: tap on the map where the ball is to get a putt, bump & run, chip or pitch.
+4. **Read the green**: slope arrows, the putting line and a speed.
+5. Enter a score for the hole, then **Next hole →** (it asks to confirm if you skip) and **← Previous hole** to look back at the earlier hole.
+6. **End round**, then open the round from the dashboard's history to see every hole's score.
+
+*GPS without being on the course.* On the recommendation page, "Use my location" fills the distance to the middle of the green of the hole you are on, from the phone's GPS. To fake a position in Chrome: open DevTools (F12) → the three-dot menu → More tools → Sensors → Location → **Other…**, enter latitude `43.016864`, longitude `-76.106088` (near the hole 1 green) and accuracy `5`, then tap "Use my location". The distance fills in with "±5 yds"-style accuracy. Set the accuracy to something large, such as `50` (metres), and the weak-signal message appears instead, because the app fills nothing when the accuracy is worse than ±30 yards (an accuracy over about 28 m; the limit is `MAX_ACCURACY_YARDS` in `src/assets/geo.js`).
 
 **5. Run the tests** (stop the emulators first: the smoke test needs those ports free, and the rules test refuses to start while they are up). Each command ends with its own pass or fail: the logic tests print their pass and fail counts, the rules test ends with "Script exited successfully (code 0)" and a "Cleanup" line, and the smoke test prints PASS lines ending with "emulators stopped, ports released". A non-zero exit code or a FAIL line means a failure.
 
@@ -122,7 +139,7 @@ Both identified decision-making — not swing mechanics — as the primary block
 
 ## Status
 
-CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the live URL, due Dec 11, is already up. The MVP slice (US01 to US05, US08, US06) is built and shipped through v1.7.0, with sign-in, password reset, round history, skipping a hole (US08c), the traced short-game maps for Drumlins and Farmington Woods, the "Use my location" GPS distance (US04c) and separate Tee shot and Approach shot buttons (US04d). Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, hole skipping, the course data) and the Firestore security rules, and the real pages run in headless Chrome at 375 px against the emulators. The app is live at https://ai-golf-caddie-281e1.web.app ([issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11)); the live rules and the course script are tested, and the site was checked in a browser at 375 px including offline.
+CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the live URL, due Dec 11, is already up. The MVP slice (US01 to US05, US08, US06) is built and shipped through v1.7.4, with sign-in, password reset, round history, skipping a hole (US08c), the traced short-game maps for Drumlins and Farmington Woods, the "Use my location" GPS distance (US04c) and separate Tee shot and Approach shot buttons (US04d). v1.7.1 to v1.7.4 are field fixes after the owner's iPhone check: a wider distance field, pages that never wait forever, a diagnostics page, and version-stamped deploys. Tests cover the pure logic modules (recommendation, short game, putting, profile, rounds, scores, round history, hole skipping, the course data) and the Firestore security rules, and the real pages run in headless Chrome at 375 px against the emulators. The app is live at https://ai-golf-caddie-281e1.web.app ([issue #11](https://github.com/noahbk27/ai-golf-caddie/issues/11)); the live rules and the course script are tested, and the site was checked in a browser at 375 px including offline.
 
 | Milestone | File | State |
 | --- | --- | --- |
@@ -132,7 +149,7 @@ CP-M4 was due Nov 22 (`docs/02-prd.md` and `docs/03-architecture.md`) and the li
 | CP-M2 | docs/02-prd.md | done |
 | CP-M3 | docs/03-architecture.md | done |
 | CP-M4 | src/, src/test/, scripts/, docs/test-plan.md | MVP built; logic, script, rules and browser tests pass; test plan written |
-| Live URL | https://ai-golf-caddie-281e1.web.app | live (#11); v1.7.0 (separate Tee shot and Approach shot buttons, #115) is the latest change; was due Dec 11 |
+| Live URL | https://ai-golf-caddie-281e1.web.app | live (#11); v1.7.4 (version-stamped scripts and styles on deploy, #125) is the latest shipped version; was due Dec 11 |
 
 
 ## Repository map
@@ -167,10 +184,28 @@ ai-golf-caddie/
 │   ├── check-password-reset.js  browser check: forgot password (test:reset)
 │   ├── check-short-game-map.js  browser check: the traced short-game maps (test:map)
 │   ├── check-skip-hole.js    browser check: skipping holes and history (test:skip)
+│   ├── check-gps-distance.js browser check: Use my location with a location override (test:gps)
+│   ├── check-shot-types.js   browser check: Tee shot and Approach shot (test:shots)
+│   ├── check-load-limit.js   browser check: a page never waits forever (test:limit)
+│   ├── check-stale-build.js  browser check: a mixed-build page reloads once (test:stale)
+│   ├── stamp-version.js      stamps scripts and styles with a build id on deploy, and removes it
 │   └── rules.test.js         Firestore rules tests
 ├── src/                      the prototype: plain HTML and JS, no build step
 │   ├── *.html                one page per screen
-│   ├── assets/               modules the pages call (recommend, shortgame, putting, rounds, ...)
+│   ├── debug.html            diagnostics page (not linked from the app): sign-in, IndexedDB and Firestore timings
+│   ├── assets/               modules the pages call; the main ones:
+│   │   ├── recommend.js, shortgame.js, putting.js  the pure recommendation logic
+│   │   ├── geo.js               GPS distance to the green (pure; the 30-yard accuracy limit)
+│   │   ├── build.js             this script's build id; a page from another build reloads once
+│   │   ├── auth.js, auth-logic.js  Firebase sign-in, and the pure sign-up and reset checks
+│   │   ├── db.js                the Firestore instance, with offline persistence switched on
+│   │   ├── profile.js, profile-logic.js  handicap and clubs, and the pure checks for them
+│   │   ├── rounds.js, scores.js, round-logic.js  courses, rounds and scores, and the pure round rules
+│   │   ├── hole-view.js         viewing an earlier hole (Previous hole)
+│   │   ├── load-guard.js, limit-logic.js  a page never waits forever (#121)
+│   │   ├── back.js              the back arrow
+│   │   ├── styles.css           the one stylesheet
+│   │   ├── firebase.js          the Firebase web config (public, not a secret)
 │   │   ├── drumlins-holes.js    reference scorecard for Drumlins (rating, stroke index, tee)
 │   │   └── farmington-holes.js  reference scorecard for Farmington Woods (white tees)
 │   ├── README.md             the prototype's tech stack notes (not served by Hosting)
