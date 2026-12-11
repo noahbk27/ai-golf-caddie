@@ -43,7 +43,7 @@ The Firebase web config in `src/assets/firebase.js` (including the `apiKey`) is 
 
 If a port is already in use when you start, `npm run emulators` does not start. It lists each port with the process ID holding it. For a Firestore emulator left behind by an earlier crash it prints the command to stop it (`taskkill /pid <pid> /T /F`); run that yourself and start again. It never stops anything for you, and it leaves any other program on a port alone.
 
-**Windows, macOS and Linux.** The project is built and tested on Windows. The runners that start the emulators (`npm run emulators`, `npm run test:rules`, `node scripts/smoke.js`) use `netstat`, PowerShell and `taskkill` only to find and stop a Firestore emulator that Firebase leaves behind on Windows; their port checks and the emulators themselves are the same on every system. The runners have not been tested on macOS or Linux, so on those systems start the emulators with the plain `firebase emulators:start` command in step 4.1 (stop with `Ctrl+C` and wait for the prompt, as in step 4.4), then seed and open the app as above, and run the logic tests with `cd src/test && npm test`. The browser tests (`test:reset`, `test:clubs`, `test:skip`, `test:map`, `test:offline`) are Windows only.
+**Windows, macOS and Linux.** The project is built and tested on Windows. The runners that start the emulators (`npm run emulators`, `npm run test:rules`, `node scripts/smoke.js`) use `netstat`, PowerShell and `taskkill` only to find and stop a Firestore emulator that Firebase leaves behind on Windows; their port checks and the emulators themselves are the same on every system. The runners have not been tested on macOS or Linux, so on those systems start the emulators with the plain `firebase emulators:start` command in step 4.1 (stop with `Ctrl+C` and wait for the prompt, as in step 4.4), then seed and open the app as above, and run the logic tests with `cd src/test && npm test`. The browser tests (`test:reset`, `test:clubs`, `test:skip`, `test:map`, `test:offline`, `test:gps`, `test:shots`, `test:limit`, `test:stale`) are Windows only.
 
 **Saved data.** The data lives in `emulator-data/` (ignored by git, local to your machine). It is written only when the emulators stop cleanly with `Ctrl+C`. If you close the window or kill the process, that run is not saved. To save while they are running, use `npm run emulators:save` in another terminal. To start again from nothing, stop the emulators, delete the `emulator-data/` folder and run `node scripts/seed-courses.js` again. `firebase emulators:start` on its own still starts empty and saves nothing. The folder holds the emulator's sign-in accounts with their passwords in plain text (made-up accounts). Don't share the folder, and don't force-add it to git (`git add -f`); the live site never uses it.
 
@@ -167,10 +167,28 @@ ai-golf-caddie/
 │   ├── check-password-reset.js  browser check: forgot password (test:reset)
 │   ├── check-short-game-map.js  browser check: the traced short-game maps (test:map)
 │   ├── check-skip-hole.js    browser check: skipping holes and history (test:skip)
+│   ├── check-gps-distance.js browser check: Use my location with a location override (test:gps)
+│   ├── check-shot-types.js   browser check: Tee shot and Approach shot (test:shots)
+│   ├── check-load-limit.js   browser check: a page never waits forever (test:limit)
+│   ├── check-stale-build.js  browser check: a mixed-build page reloads once (test:stale)
+│   ├── stamp-version.js      stamps scripts and styles with a build id on deploy, and removes it
 │   └── rules.test.js         Firestore rules tests
 ├── src/                      the prototype: plain HTML and JS, no build step
 │   ├── *.html                one page per screen
-│   ├── assets/               modules the pages call (recommend, shortgame, putting, rounds, ...)
+│   ├── debug.html            diagnostics page (not linked from the app): sign-in, IndexedDB and Firestore timings
+│   ├── assets/               modules the pages call; the main ones:
+│   │   ├── recommend.js, shortgame.js, putting.js  the pure recommendation logic
+│   │   ├── geo.js               GPS distance to the green (pure; the 30-yard accuracy limit)
+│   │   ├── build.js             this script's build id; a page from another build reloads once
+│   │   ├── auth.js, auth-logic.js  Firebase sign-in, and the pure sign-up and reset checks
+│   │   ├── db.js                the Firestore instance, with offline persistence switched on
+│   │   ├── profile.js, profile-logic.js  handicap and clubs, and the pure checks for them
+│   │   ├── rounds.js, scores.js, round-logic.js  courses, rounds and scores, and the pure round rules
+│   │   ├── hole-view.js         viewing an earlier hole (Previous hole)
+│   │   ├── load-guard.js, limit-logic.js  a page never waits forever (#121)
+│   │   ├── back.js              the back arrow
+│   │   ├── styles.css           the one stylesheet
+│   │   ├── firebase.js          the Firebase web config (public, not a secret)
 │   │   ├── drumlins-holes.js    reference scorecard for Drumlins (rating, stroke index, tee)
 │   │   └── farmington-holes.js  reference scorecard for Farmington Woods (white tees)
 │   ├── README.md             the prototype's tech stack notes (not served by Hosting)
