@@ -222,7 +222,7 @@ Covered by `src/test/us121.test.js` and `npm run test:limit` (nine of fifteen st
 
 Covered by `src/test/us123.test.js` (source checks, plus a parse check of the page script).
 
-**Issue 6 (#125): scripts and styles are version-stamped on deploy, and a mixed page reloads once, v1.7.4.** Added 2026-12-10 (owner). After clearing Safari's website data the owner's phone worked, so the likeliest cause of the earlier hang is a stale mix of cached files (Hosting serves everything with `max-age=3600`). The change to Safari's cache mode (fix 4) is dropped.
+**Issue 6 (#125): scripts and styles are version-stamped on deploy, and a mixed page reloads once, v1.7.4.** Added 2026-12-10 (owner). After clearing Safari's website data the owner's phone worked, so the likeliest cause of the earlier hang is a stale mix of cached files (Hosting serves everything with `max-age=3600`). The change to Safari's cache mode (fix 4) is dropped. **Shipped 2026-12-10** (see `docs/changelog.md`).
 
 1. Given a deploy, then every local script, stylesheet and module import carries `?v=<build id>`, stamped by a predeploy step and removed by a postdeploy step, so git never holds a stamp.
 2. Given stamping twice, or unstamping, then the result is the same as once and the files return byte for byte; remote addresses never change. (negative)
