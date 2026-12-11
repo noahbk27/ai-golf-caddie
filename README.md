@@ -8,13 +8,13 @@ A mobile-first golf app that helps recreational golfers make better club and sho
 
 **Live:** https://ai-golf-caddie-281e1.web.app runs on a real Firebase project (Authentication, Firestore, Hosting). Tap "Create account" to make your own account; your handicap, clubs and rounds are saved to it and are there whenever you sign in again. The live course list is Drumlins Country Club and Farmington Woods, and "course not found" lets you type any other. The steps below run a copy on your own machine against the Firebase emulators, which is what the tests use. Your data is stored in Firestore, not in the page; the browser keeps an offline copy of it so the app still works with no signal after one online visit. Only the web build works.
 
-**1. Install first**
+**1. You need**
 - Git
 - Node.js 22 or newer
 - Java 21 or newer (the Firestore emulator needs it)
 - Firebase CLI 15 or newer: `npm install -g firebase-tools` (no `firebase login` needed)
 
-**2. Get the code**
+**2. Get the code and install**
 
 ```
 git clone https://github.com/noahbk27/ai-golf-caddie.git
@@ -24,7 +24,7 @@ npm install
 
 `npm install` runs once at the repo root. It takes about 2 minutes, and npm may print warnings about skipped install scripts, which are harmless.
 
-**3. Set up the environment file**
+**3. Secrets**
 
 ```
 cp .env.example .env
@@ -48,6 +48,23 @@ If a port is already in use when you start, `npm run emulators` does not start. 
 **Saved data.** The data lives in `emulator-data/` (ignored by git, local to your machine). It is written only when the emulators stop cleanly with `Ctrl+C`. If you close the window or kill the process, that run is not saved. To save while they are running, use `npm run emulators:save` in another terminal. To start again from nothing, stop the emulators, delete the `emulator-data/` folder and run `node scripts/seed-courses.js` again. `firebase emulators:start` on its own still starts empty and saves nothing. The folder holds the emulator's sign-in accounts with their passwords in plain text (made-up accounts). Don't share the folder, and don't force-add it to git (`git add -f`); the live site never uses it.
 
 If the app shows old data after a restart, clear the site data for 127.0.0.1:5000. The browser keeps an offline copy of Firestore.
+
+**Try it**
+
+*An account.* The app starts with no accounts. Open http://127.0.0.1:5000, tap "Create account" and enter any made-up email and a password of at least 6 characters (these exist only on your machine's emulators). You land on club setup.
+
+*Sample data.* The app starts with no courses until you run the seed in step 4.2 (`node scripts/seed-courses.js`): that loads Drumlins and Farmington Woods and eight placeholder courses, and nothing else. It creates no clubs, so add a few yourself on club setup, for example a Driver (240), a 7 Iron (150) and a Pitching Wedge (110), with the yards you carry each. Handicap is optional.
+
+*A round.* From the dashboard start a round, pick **Drumlins**, and begin at hole 1. On the hole screen try, in this order:
+
+1. **Tee shot**: the hole's yardage and the Tee lie are filled in; you get a club from your own clubs. **Next shot →** goes on to the approach.
+2. **Approach shot**: enter a distance to the pin and pick the lie.
+3. **Short game, within 30 yards**: tap on the map where the ball is to get a putt, bump & run, chip or pitch.
+4. **Read the green**: slope arrows, the putting line and a speed.
+5. Enter a score for the hole, then **Next hole →** (it asks to confirm if you skip) and **← Previous hole** to look back at the earlier hole.
+6. **End round**, then open the round from the dashboard's history to see every hole's score.
+
+*GPS without being on the course.* On the recommendation page, "Use my location" fills the distance to the middle of the green of the hole you are on, from the phone's GPS. To fake a position in Chrome: open DevTools (F12) → the three-dot menu → More tools → Sensors → Location → **Other…**, enter latitude `43.016864`, longitude `-76.106088` (near the hole 1 green) and accuracy `5`, then tap "Use my location". The distance fills in with "±5 yds"-style accuracy. Set the accuracy to something large, such as `50` (metres), and the weak-signal message appears instead, because the app fills nothing when the accuracy is worse than ±30 yards (an accuracy over about 28 m; the limit is `MAX_ACCURACY_YARDS` in `src/assets/geo.js`).
 
 **5. Run the tests** (stop the emulators first: the smoke test needs those ports free, and the rules test refuses to start while they are up). Each command ends with its own pass or fail: the logic tests print their pass and fail counts, the rules test ends with "Script exited successfully (code 0)" and a "Cleanup" line, and the smoke test prints PASS lines ending with "emulators stopped, ports released". A non-zero exit code or a FAIL line means a failure.
 
